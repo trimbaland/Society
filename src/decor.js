@@ -95,14 +95,39 @@ export function envelopeMap(){return texture((g,w,h)=>{
   g.fillStyle='#934739';g.beginPath();g.arc(w*.5,h*.57,h*.093,0,Math.PI*2);g.fill();g.strokeStyle='#5e251e';g.lineWidth=3;g.stroke();g.fillStyle='#c78360';g.font='italic 29px Georgia';g.textAlign='center';g.fillText('A',w*.5,h*.605);
 },512,300)}
 export function gardenMap(){return texture((g,w,h)=>{
-  const r=random(1924),grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#b2c4cd');grad.addColorStop(.46,'#e2dfc6');grad.addColorStop(.49,'#b3b99a');grad.addColorStop(1,'#7c9065');g.fillStyle=grad;g.fillRect(0,0,w,h);
-  function hill(base,color){g.fillStyle=color;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=12)g.lineTo(x,base+Math.sin(x*.022)*10+Math.sin(x*.007+base)*20);g.lineTo(w,h);g.closePath();g.fill();}
-  hill(h*.48,'#a5ab93');hill(h*.57,'#839274');hill(h*.67,'#6d8760');
-  // Impressionistic clipped shrubs, foliage and lawn beyond the glazing.
-  for(let b=0;b<3;b++)for(let i=0;i<95;i++){const x=r()*w,y=h*(.42+b*.1)+r()*h*.12,rad=4+b*3+r()*8;g.fillStyle=['#526b50','#708362','#839377','#9fa886','#68795a'][Math.floor(r()*5)];g.beginPath();g.ellipse(x,y,rad*.85,rad,0,0,Math.PI*2);g.fill();}
-  const path=g.createLinearGradient(0,h*.6,0,h);path.addColorStop(0,'#b4b09a');path.addColorStop(1,'#c3b598');g.fillStyle=path;g.beginPath();g.moveTo(w*.50,h*.58);g.lineTo(w*.54,h*.58);g.lineTo(w*.77,h);g.lineTo(w*.32,h);g.closePath();g.fill();
-  flecks(g,w,h,r,22000,.10);
-},768,512)}
+  const r=random(1924),sky=g.createLinearGradient(0,0,0,h*.55);sky.addColorStop(0,'#b6c4c8');sky.addColorStop(.60,'#dae1d3');sky.addColorStop(1,'#e8dfc3');g.fillStyle=sky;g.fillRect(0,0,w,h);
+  function hill(base,color,seed){g.fillStyle=color;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=10)g.lineTo(x,base+Math.sin(x*.011+seed)*8+Math.sin(x*.004+seed)*12);g.lineTo(w,h);g.closePath();g.fill();}
+  hill(h*.42,'#aab29a',1);hill(h*.49,'#939f84',2);
+  function tree(x,y,rx,ry,colors){
+    g.fillStyle='#655b43';g.fillRect(x-rx*.045,y-ry*.55,rx*.09,ry*.57);
+    // Irregular tree silhouette with layered brush-like crowns; no repeated photo per window.
+    for(let n=0;n<120;n++){
+      const a=r()*Math.PI*2,d=Math.sqrt(r()),px=x+Math.cos(a)*rx*d,py=y-ry*.79+Math.sin(a)*ry*.60*d;
+      const sz=rx*(.08+r()*.22);g.fillStyle=colors[Math.floor(r()*colors.length)];g.beginPath();g.ellipse(px,py,sz,sz*(.65+r()*.7),r()*Math.PI,0,Math.PI*2);g.fill();
+    }
+  }
+  for(let i=0;i<35;i++)tree(r()*w,h*(.53+r()*.045),12+r()*25,35+r()*45,['#879578','#929e80','#a6ae92','#778a72']);
+  const lawn=g.createLinearGradient(0,h*.53,0,h);lawn.addColorStop(0,'#8d9c78');lawn.addColorStop(.49,'#7d9163');lawn.addColorStop(1,'#677e4e');g.fillStyle=lawn;g.fillRect(0,h*.565,w,h*.435);
+  // Distinct foreground groups and distant trees. A single gently curving gravel walk.
+  for(const [x,y,rx,ry] of [[.08,.68,.057,.31],[.18,.61,.046,.25],[.82,.65,.055,.29],[.91,.72,.065,.35],[.98,.63,.04,.23]])tree(w*x,h*y,w*rx,h*ry,['#536b4d','#668057','#7c9066','#809473','#476447']);
+  const path=g.createLinearGradient(0,h*.53,0,h);path.addColorStop(0,'#b5b09b');path.addColorStop(1,'#c7bba0');g.fillStyle=path;
+  g.beginPath();g.moveTo(w*.58,h*.565);g.bezierCurveTo(w*.60,h*.64,w*.61,h*.80,w*.53,h);g.lineTo(w*.70,h);g.bezierCurveTo(w*.68,h*.81,w*.63,h*.66,w*.59,h*.565);g.closePath();g.fill();
+  for(let i=0;i<26000;i++){const x=r()*w,y=h*.57+r()*h*.43;g.strokeStyle=r()<.5?'#304d3222':'#c2c69729';g.lineWidth=.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-.5)*2,y-(y/h)*2.7);g.stroke();}
+  flecks(g,w,h,r,36000,.085);
+},1536,512)}
+// One wavy fabric curtain, shaped around a sewn tieback. Shared by the four window panels.
+export function curtainMesh(){
+  const across=24,vertical=16,positions=[],uv=[],indices=[];
+  for(let j=0;j<=vertical;j++){
+    const v=j/vertical,waist=Math.exp(-(((v-.40)/.12)**2)),width=.54-.24*waist;
+    for(let i=0;i<=across;i++){
+      const u=i/across,fold=Math.sin(u*Math.PI*2*6+v*.7),depth=.025+fold*(.056-.023*waist);
+      positions.push(depth,(v-.5)*1.97, (u-.5)*width);uv.push(u,v);
+      if(i<across&&j<vertical){const n=j*(across+1)+i;indices.push(n,n+1,n+across+1,n+1,n+across+2,n+across+1);}
+    }
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
+}
 // An invented, intentionally illustrative ancestor study; no likeness or external imagery.
 export function portraitMap(){return texture((g,w,h)=>{
   const r=random(1854),grad=g.createRadialGradient(w*.52,h*.33,8,w*.50,h*.5,h*.68);grad.addColorStop(0,'#746246');grad.addColorStop(1,'#211d19');g.fillStyle=grad;g.fillRect(0,0,w,h);

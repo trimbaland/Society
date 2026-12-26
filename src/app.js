@@ -3,6 +3,7 @@ import {CHAPTERS,PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
 const $=id=>document.getElementById(id);
 const root=$('root'), journal=$('journal'),settings=$('settings'),confirm=$('confirm-reset');
+const portable=document.documentElement.dataset.review==='portable';
 let state=null,mode=null,tab='evidence',saveFailed=false;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function add(parent,...children){parent.append(...children);return parent;}
@@ -20,7 +21,7 @@ function home(){
   const actions=el('div','start-actions');
   add(actions,button(story.revision?'Continue the weekend':'Begin the weekend','primary',()=>start('story')),button(slice.revision?'Continue the library excerpt':'Play the library excerpt','secondary',()=>start('slice')));
   const xr=el('a','secondary','Explore the 3D library');xr.href='./library.html';actions.append(xr);copy.append(actions);
-  const a=el('p','small','Short narrative prototype with five abbreviated chapters. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
+  const a=el('p','small',portable?'Portable offline review. Keep both HTML files together for the 3D view. File-origin saves vary by browser.':'Short narrative prototype with five abbreviated chapters. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
   add(visual,el('figcaption',null,'A letter, an invitation and a choice.'));
   add(hero,copy,visual);root.append(hero);
 }
@@ -85,7 +86,7 @@ for(const b of journal.querySelectorAll('[data-tab]'))b.addEventListener('click'
 $('settings-button').addEventListener('click',()=>settings.showModal());
 $('return-home').addEventListener('click',()=>{settings.close();home();focusHeading();});
 $('reset-save').addEventListener('click',()=>{settings.close();confirm.showModal();});
-$('reset-confirm').addEventListener('click',()=>{if(mode){clearState(mode);state=createState(mode);saveFailed=false;render();}confirm.close();focusHeading();notify('Progress reset.');});
+$('reset-confirm').addEventListener('click',()=>{let cleared=true;if(mode){cleared=clearState(mode);state=createState(mode);saveFailed=!cleared;render();}confirm.close();focusHeading();notify(cleared?'Progress reset.':'Session reset; saved progress could not be cleared.');});
 try{$('large-text').checked=localStorage.getItem('society:large')==='1';}catch{}
 document.body.classList.toggle('large',$('large-text').checked);
 $('large-text').addEventListener('change',()=>{document.body.classList.toggle('large',$('large-text').checked);try{localStorage.setItem('society:large',$('large-text').checked?'1':'0')}catch{}});

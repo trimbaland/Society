@@ -2,7 +2,7 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.1 — material and evidence interaction checkpoint
+## v0.2.2 — material and evidence interaction checkpoint
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
@@ -19,6 +19,12 @@ Requires Python 3 and a modern browser. There are no package dependencies for th
     python3 -m http.server 8080
 
 Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The repository does not enable hosting; choose a deployment/test route first. No accounts or external services are required in runtime.
+
+## Portable review (no hosting needed)
+
+    python3 tools/build_review.py evidence/portable
+
+Extract `evidence/Society-Portable-Review.zip` and open either self-contained HTML page in a modern browser. Keep both files together to navigate between the flat story and 3D preview. The pages are built from the current source, not separate mockups. They work without network access for desktop/phone preview; file-origin storage may differ or be blocked, and immersive VR still requires the standard build on trusted HTTPS. The Actions artifact includes these files and measured QA. 
 
 ## Tests
 

@@ -32,7 +32,7 @@ function updateFlat(){
   for(const f of factList(state))notebook.append(elem('h3',null,f.title),elem('p',null,f.body),elem('p','entry-meta','Source: '+f.source));
   for(const p of promiseList(state))notebook.append(elem('h3',null,p.title),elem('p',null,p.body));
   out.append(notebook);
-  const reset=btn('Reset library excerpt','secondary danger',()=>{if(confirm('Reset the saved library excerpt on this device?')){clearState('slice');state=createState('slice');panelMode='story';updateFlat();applyStaging();drawPanel();}});
+  const reset=btn('Reset library excerpt','secondary danger',()=>{if(confirm('Reset the saved library excerpt on this device?')){const cleared=clearState('slice');state=createState('slice');panelMode='story';updateFlat();applyStaging();drawPanel();status.textContent=cleared?'Library progress reset.':'Session reset; saved progress could not be cleared.';}});
   out.append(reset);
   $('inspect-letter').disabled=!choicesFor(state).some(x=>x.id==='inspect');
 }
@@ -54,7 +54,7 @@ function setView(which){
   activeSpot=which;const s=SPOTS[which];
   if(session||!camera)return;
   camera.position.set(s.x,1.56,s.z);
-  if(which==='desk'){camera.fov=72;camera.lookAt(.14,1.02,-.72);}else{camera.fov=63;camera.lookAt(-.15,1.20,-1.30);}
+  if(which==='desk'){camera.fov=72;camera.lookAt(.14,.95,-.72);}else{camera.fov=63;camera.lookAt(-.15,1.20,-1.30);}
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function setupRenderer(){
@@ -230,11 +230,12 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.1 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.2 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
   const b=$('xr-button');
+  if(location.protocol==='file:'){b.textContent='VR requires trusted HTTPS';b.disabled=true;status.textContent='Portable offline 3D preview. Immersive VR requires the repository build on trusted HTTPS. File-origin saves vary by browser.';return;}
   if(!renderer||!navigator.xr){b.textContent='VR unavailable here';b.disabled=true;return;}
   try{
     if(!await navigator.xr.isSessionSupported('immersive-vr')){b.textContent='VR unavailable here';return;}

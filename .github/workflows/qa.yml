@@ -26,6 +26,9 @@ jobs:
       - run: pip install 'playwright==1.58.0'
       - run: python -m playwright install --with-deps chromium
       - run: python tools/browser_qa.py
+      - name: Write measured QA summary
+        if: always()
+        run: python tools/qa_summary.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

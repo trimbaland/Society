@@ -1,6 +1,6 @@
 // Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
-import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape} from './decor.js';
+import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh} from './decor.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
 const T=globalThis.THREE;
@@ -37,9 +37,10 @@ export function buildRoom(scene){
   box(3.4,.51,0,.15,1.02,6.6,wall);box(3.4,3.15,0,.15,.7,6.6,wall);
   for(const z of [-3.02,0,3.02])box(3.4,1.92,z,.15,1.83,.56,wall);
   const windowMat=new T.MeshBasicMaterial({map:gardenMap()});
-  const drape=mat('drape','#746652',{map:leatherTex}),drapeDark=mat('drapeDark','#554837',{map:leatherTex});
+  // A single continuous proxy garden is visible through both openings, not the same picture twice.
+  mesh(new T.PlaneGeometry(5.66,1.92),windowMat,3.49,1.91,0,0,-Math.PI/2);
+  const drape=mat('drape','#82715b',{map:leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
   for(const z of [-1.52,1.52]){
-    mesh(new T.PlaneGeometry(2.45,1.92),windowMat,3.49,1.91,z,0,-Math.PI/2);
     box(3.25,1.00,z,.37,.11,2.56,cream);box(3.28,2.86,z,.17,.13,2.54,cream);
     for(const zz of [z-1.22,z,z+1.22])box(3.28,1.93,zz,.12,1.91,.067,cream);
     box(3.28,1.90,z,.12,.065,2.45,cream);
@@ -47,12 +48,9 @@ export function buildRoom(scene){
     cyl(3.05,2.99,z,.035,2.85,brass,Math.PI/2);for(const zz of [z-1.45,z+1.45])oval(3.05,2.99,zz,.052,.052,.052,brass);
     for(const sign of [-1,1]){
       const zz=z+sign*1.22;
-      for(let j=0;j<7;j++){
-        const a=(j-3)*.07;round(3.13+(j%2)*.045,2.34,zz+a,.18,1.23,.10,j%2?drapeDark:drape);
-        round(3.13+(j%2)*.045,1.31,zz+sign*.09+a*.67,.20,1.08,.085,j%2?drapeDark:drape);
-      }
-      box(2.998,1.75,zz+sign*.05,.024,.047,.39,brass);
-      oval(2.98,1.65,zz+sign*.1,.024,.09,.024,brass);
+      batch(curtain,drape,3.12,1.98,zz,1,1,1);
+      box(3.02,1.78,zz,.025,.045,.29,brassDark);
+      oval(3.00,1.68,zz+sign*.08,.023,.081,.023,brass);
     }
   }
   // Multilayer panelling and cornice; window/door trim in cream and stained oak.

@@ -3,6 +3,7 @@ import json, pathlib, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=ROOT/'evidence';OUT.mkdir(exist_ok=True)
+subprocess.run([sys.executable,str(ROOT/'tools/build_review.py'),str(OUT/'portable')],check=True)
 PORT=8765
 server=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 url=f'http://127.0.0.1:{PORT}/'
@@ -26,6 +27,7 @@ try:
         page.wait_for_timeout(500)
         metrics=page.evaluate('societyQA.getMetrics()');report['doorway_metrics']=metrics
         check('Room rendered in actual WebGL',metrics and metrics['calls']>0 and metrics['triangles']>0)
+        check('Scene caption does not obstruct the 3D view',page.evaluate("document.querySelector('#view').getBoundingClientRect().bottom <= document.querySelector('#scene-caption').getBoundingClientRect().top"))
         check('Room stays under provisional desktop geometry ceiling',metrics['calls']<=115 and metrics['triangles']<=100000)
         check('Sealed letter and Thomas at start',page.evaluate('societyQA.getStaging()')=={'envelope':True,'openLetter':False,'thomas':True})
         page.locator('#view canvas').screenshot(path=str(OUT/'library-doorway.jpg'),type='jpeg',quality=92)
@@ -110,7 +112,24 @@ try:
         check('Offline reload and resume after cached install',mp.get_by_role('heading',name='What is owed').is_visible())
         mobile.set_offline(False)
         check('No mobile script or resource errors',not mobile_errors)
-        mobile.close();browser.close()
+        mobile.close()
+        # The portable review package must work offline with no server.
+        files=browser.new_context(viewport={'width':390,'height':844},has_touch=True,offline=True)
+        file_errors=[];fp=files.new_page();fp.on('pageerror',lambda e:file_errors.append(str(e)))
+        fp.goto((OUT/'portable/Society-Phone-Review.html').as_uri(),wait_until='load')
+        fp.get_by_role('button',name='Play the library excerpt').click()
+        fp.get_by_role('button',name='Examine the envelope.').click()
+        check('Portable phone file plays the same story offline',fp.locator('.evidence-paper').is_visible())
+        fp.screenshot(path=str(OUT/'portable-phone-letter.png'),full_page=True)
+        fp.get_by_role('button',name='Settings').click()
+        fp.get_by_role('button',name='Return to title').click()
+        fp.get_by_role('link',name='Explore the 3D library').click();fp.wait_for_function('window.societyQA && societyQA.roomReady()')
+        fp.wait_for_function('societyQA.getMetrics().triangles>0')
+        check('Portable 3D file renders WebGL offline',fp.evaluate('societyQA.getMetrics().triangles')>0)
+        check('Portable file explains secure XR requirement',fp.get_by_role('button',name='VR requires trusted HTTPS').is_disabled())
+        fp.locator('#view canvas').screenshot(path=str(OUT/'portable-library.jpg'),type='jpeg',quality=92)
+        check('Portable file has no script errors',not file_errors)
+        files.close();browser.close()
 finally:
     server.terminate()
     (OUT/'browser-report.json').write_text(json.dumps(report,indent=2))

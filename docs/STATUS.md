@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.1 — visual corrections, material and evidence pass
+# Development checkpoint 0.2.2 — review package and visual corrections
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -14,10 +14,14 @@ The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending cl
 
 [v0.2.0 passed 19 Node and 20 browser checks](https://github.com/trimbaland/Society/actions/runs/51919680473), with [actual runtime evidence](https://github.com/trimbaland/Society/actions/runs/51919680473/artifacts/17901116173). Desktop doorway: 87 calls / 69,242 triangles; desk: 78 calls / 66,590 triangles. The review found separated shoes/trouser hems, a cropped left edge of the desktop panel, and a desk view too tight on the character. The v0.2.1 pass corrects mesh connection, balances the head, simplifies repeated geometry, reframes desk/panel, and paints consistent window-light shapes into floor/rug maps. These are authored lighting approximations, not validated lightmaps. Added XR session record retained across exit (interval history, pose availability and per-hand tracking/release counts), and a [physical Quest test protocol](QUEST_TEST.md).
 
+## Additional review fixes
+
+[v0.2.1 passed 21 Node and 22 browser assertions](https://github.com/trimbaland/Society/actions/runs/51950901409). [Actual runtime evidence](https://github.com/trimbaland/Society/actions/runs/51950901409/artifacts/17913187240). Both named views were 94 calls / 51,708 triangles / 11 programs. Review confirmed the character is grounded and the panel fits; the reverse and window views revealed repeated garden images and stiff segmented curtains, and the caption partly covered the envelope. v0.2.2 uses a single continuous garden proxy, wavy curtain geometry, a slightly reframed desk, and a caption outside the canvas. A repeatable portable review builder creates offline self-contained phone and library HTML from the same source, with explicit file-origin storage and HTTPS XR caveats. Fixed blocked localStorage access so it cannot crash or silently claim reset success. CI tests the portable pages offline; the workflow summary links the actual evidence artifact.
+
 ## Verification
 
-- 21/21 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
-- Latest CI captures actual 3D doorway, desk, open-letter, reverse, window and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, panel framing, actual letter projection, offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
+- 22/22 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
+- Latest CI captures actual 3D doorway, desk, open-letter, reverse, window and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, panel framing, actual letter projection, unobstructed caption, portable file mode and offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
 - Desktop software-WebGL views are proxies for layout and geometry only; never infer Quest timing from them.
 
 ## Remaining gates and limitations

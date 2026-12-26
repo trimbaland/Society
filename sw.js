@@ -1,4 +1,4 @@
-const CACHE='society-0.2.1-r1';
+const CACHE='society-0.2.2-r1';
 const FILES=['./','./index.html','./library.html','./src/style.css','./src/app.js','./src/core.js','./src/save.js','./src/library.js','./src/room.js','./src/decor.js','./src/staging.js','./src/telemetry.js','./src/pinch.js','./story/content.js','./vendor/three.min.js','./manifest.webmanifest','./assets/icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('society-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

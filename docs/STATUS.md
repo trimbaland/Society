@@ -6,7 +6,7 @@ Story schema/reducer, 21 nodes, 46 authored edges, four ending classes, alternat
 ## Verified locally
 - Node test suite: 15/15 passed. 1,867 guard-equivalent reachable states, all 21 nodes, all 46 authored choice edges and all four story endings reached. The projection retains fields relevant to existing guards; it does not enumerate every possible cosmetic event trace.
 - Syntax checks for JS passed.
-- Browser QA was blocked locally: Chromium executable is unavailable in the workspace; separate browser cannot reach its localhost. The GitHub Actions workflow runs actual Chromium software WebGL and mobile smoke tests. Consult workflow results and screenshots before representing the graphics as reviewed.
+- Browser QA was blocked locally: Chromium executable is unavailable in the workspace; separate browser cannot reach its localhost. The first GitHub Actions run passed the story job but its browser installer did not support the new Ubuntu 26.04 default runner. The browser job is now pinned to Ubuntu 24.04 for a compatibility retry. Consult workflow results and screenshots before representing the graphics as reviewed.
 
 ## Not verified / limitations
 - Physical Quest 3S: no session, hand tracking, locomotion comfort, CPU/GPU metrics or thermal soak tested.

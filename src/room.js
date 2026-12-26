@@ -1,6 +1,6 @@
 // Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
-import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox} from './decor.js';
+import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape} from './decor.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
 const T=globalThis.THREE;
@@ -18,7 +18,7 @@ export function buildRoom(scene){
   const wood=mat('wood','#e0c3aa',{map:woodTex}),trim=mat('trim','#ffdfb6',{map:woodTex}),dark=mat('dark','#a17e64',{map:woodTex}),panel=mat('panel','#e7c7a6',{map:woodTex});
   const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#bd9b58'),brassDark=mat('brassDark','#866c3c'),stone=mat('stone','#bdb09b'),black=mat('black','#252b28');
   const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#8d554d',{map:leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
-  const boxGeo=new T.BoxGeometry(1,1,1),roundGeo=roundedBox(.18,5),sphereGeo=new T.SphereGeometry(1,16,10),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
+  const boxGeo=new T.BoxGeometry(1,1,1),roundGeo=roundedBox(.18,4),sphereGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
   function batch(geo,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){
     tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix();
     if(!batches.has(geo))batches.set(geo,new Map());const group=batches.get(geo);if(!group.has(m))group.set(m,[]);group.get(m).push(tmp.matrix.clone());
@@ -119,9 +119,9 @@ export function buildRoom(scene){
   for(const x of [dx-.69,dx+.69])for(const z of [dz-.34,dz+.34]){batch(turned,wood,x,.045,z,1,1,1);box(x,.58,z,.15,.12,.15,trim);}
   for(const x of [dx-.48,dx,dx+.48]){box(x,.63,dz+.397,.43,.115,.035,panel);box(x,.63,dz+.421,.39,.082,.022,dark);box(x,.63,dz+.438,.35,.059,.013,wood);box(x,.63,dz+.452,.085,.027,.014,brassDark);ring(x,.619,dz+.468,.045,.026,.040,brass);}
   // Leather-topped blotter and real separate closed/open letter meshes.
-  round(dx,.826,dz+.13,.91,.022,.53,greenDark);
-  for(const x of [dx-.429,dx+.429])box(x,.841,dz+.13,.013,.006,.492,brassDark);
-  for(const z of [dz-.125,dz+.385])box(dx,.841,z,.85,.006,.013,brassDark);
+  round(dx,.826,dz+.17,.91,.022,.56,greenDark);
+  for(const x of [dx-.429,dx+.429])box(x,.841,dz+.17,.013,.006,.525,brassDark);
+  for(const z of [dz-.095,dz+.435])box(dx,.841,z,.85,.006,.013,brassDark);
   const letter=mesh(new T.PlaneGeometry(.31,.19),new T.MeshLambertMaterial({map:letterMap(LETTER_QUOTE),side:T.DoubleSide}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z,-Math.PI/2,0,-.08);
   const envelope=mesh(new T.PlaneGeometry(.30,.18),new T.MeshLambertMaterial({map:envelopeMap(),side:T.DoubleSide}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z,-Math.PI/2,0,-.08);
   letter.name='Open letter';envelope.name='Sealed envelope';letter.visible=false;
@@ -163,33 +163,48 @@ export function buildRoom(scene){
   oval(-1.42,1.04,2.95,.044,.044,.041,brass);
   // Thomas: provisional original, clothed scale/pose study; not a production face or rig.
   const actor=new T.Group();actor.position.set(.98,0,-.77);scene.add(actor);
+  // A single diffuse footprint follows visibility; no realtime shadow pass.
+  const contact=new T.Mesh(new T.PlaneGeometry(.78,.70),new T.MeshBasicMaterial({map:contactMap(),transparent:true,depthWrite:false}));
+  contact.rotation.x=-Math.PI/2;contact.position.set(-.08,.016,.025);actor.add(contact);
   function part(geo,m,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,parent=actor){const p=new T.Mesh(geo,m);p.position.set(x,y,z);p.scale.set(sx,sy,sz);p.rotation.set(rx,ry,rz);parent.add(p);return p;}
-  const suit=mat('suit','#333a35',{map:leatherTex}),suitShade=mat('suitShade','#252e29'),shirt=mat('shirt','#eee9d9'),skin=mat('skin','#bc9678'),skinShade=mat('skinShade','#9a745c'),hair=mat('hair','#4a3b2c'),eye=mat('eye','#493c31');
+
+  const suit=mat('suit','#353d37',{map:leatherTex}),suitShade=mat('suitShade','#232b27'),shirt=mat('shirt','#ede6d6'),skin=mat('skin','#bc997c'),skinShade=mat('skinShade','#a78268'),hair=mat('hair','#45362b'),eye=mat('eye','#4d3b32');
+  const shoe=mat('shoe','#202522'),sole=mat('sole','#111915');
   const torso=new T.Group();torso.position.y=1.22;actor.add(torso);
-  part(roundGeo,suit,0,0,0,.37,.57,.23,0,0,0,torso);
-  part(roundGeo,shirt,0,.105,.125,.11,.27,.027,0,0,0,torso);
+  part(roundGeo,suit,0,0,0,.36,.57,.22,0,0,0,torso);
+  part(roundGeo,suitShade,0,-.20,.015,.34,.23,.23,0,0,0,torso);
+  // White bib, turned collar and dark bow tie, with a closed dark waistcoat below.
+  part(roundGeo,shirt,0,.142,.117,.105,.205,.018,0,0,0,torso);
   for(const sign of [-1,1]){
-    part(roundGeo,suitShade,sign*.065,.075,.142,.065,.24,.025,0,0,sign*.29,torso);
-    part(roundGeo,shirt,sign*.041,.244,.139,.056,.055,.026,0,0,sign*.32,torso);
-    // Sleeves slope inward toward folded hands rather than a T-pose.
-    part(sphereGeo,suit,sign*.195,.08,0,.075,.20,.075,0,0,sign*-.09,torso);
-    part(sphereGeo,suit,sign*.185,-.17,.10,.065,.16,.068,-.65,0,sign*-.27,torso);
-    part(roundGeo,shirt,sign*.132,-.258,.19,.065,.07,.075,-.3,0,0,torso);
-    part(sphereGeo,skin,sign*.078,-.27,.222,.063,.036,.035,0,0,sign*.15,torso);
-    part(new T.CylinderGeometry(.085,.061,.67,12),suit,sign*.099,.61,0,1,1,1,0,0,sign*.018);
-    part(roundGeo,black,sign*.10,.105,.05,.15,.135,.27);
+    part(roundGeo,suitShade,sign*.080,.07,.119,.042,.30,.022,0,0,sign*.23,torso);
+    part(roundGeo,shirt,sign*.035,.244,.125,.052,.042,.022,0,0,sign*.35,torso);
+    part(roundGeo,suitShade,sign*.027,.202,.137,.05,.029,.021,0,0,-sign*.20,torso);
+    // Sleeves and narrowed cuffs meet naturally angled hands at the waist.
+    part(sphereGeo,suit,sign*.195,.08,0,.070,.205,.070,0,0,sign*-.10,torso);
+    part(sphereGeo,suit,sign*.165,-.17,.09,.057,.147,.061,-.72,0,sign*-.42,torso);
+    part(roundGeo,shirt,sign*.106,-.25,.174,.056,.046,.052,-.3,0,0,torso);
+    part(sphereGeo,skin,sign*.061,-.269,.201,.058,.026,.030,0,0,sign*.12,torso);
+    // Connect shoes and trouser hems. Sole starts at the floor, leg ends inside shoe upper.
+    part(new T.CylinderGeometry(.077,.053,.825,12),suit,sign*.092,.548,0,1,1,1,0,0,sign*.014);
+    part(roundGeo,sole,sign*.096,.032,.055,.142,.054,.255);
+    part(roundGeo,shoe,sign*.096,.097,.048,.135,.144,.247);
+    part(sphereGeo,shoe,sign*.096,.078,.131,.069,.055,.093);
   }
-  for(const y of [-.08,-.18])part(sphereGeo,brassDark,0,y,.131,.010,.010,.007,0,0,0,torso);
-  part(roundGeo,suitShade,0,.175,.150,.086,.038,.022,0,0,0,torso);
-  const head=new T.Group();head.position.set(0,1.64,.015);actor.add(head);
-  part(sphereGeo,skin,0,0,0,.115,.151,.100,0,0,0,head);
-  part(sphereGeo,skinShade,0,-.055,.024,.087,.081,.079,0,0,0,head);
-  part(sphereGeo,skin,0,-.016,.098,.022,.032,.037,0,0,0,head);
-  part(sphereGeo,hair,0,.088,-.017,.119,.079,.102,0,0,0,head);
-  part(sphereGeo,hair,-.026,.091,.053,.085,.039,.060,0,0,-.27,head);
-  for(const sign of [-1,1]){part(sphereGeo,skin,sign*.111,-.002,0,.019,.035,.026,0,0,0,head);part(sphereGeo,eye,sign*.044,.014,.091,.014,.008,.005,0,0,0,head);part(roundGeo,hair,sign*.044,.032,.089,.036,.008,.009,0,0,sign*.08,head);}
-  part(roundGeo,skinShade,0,-.076,.091,.051,.007,.008,0,0,0,head);
-  part(new T.CylinderGeometry(.055,.058,.11,10),skin,0,1.50,0);
+  part(roundGeo,suitShade,0,.203,.145,.031,.032,.020,0,0,0,torso);
+  for(const y of [.012,-.088,-.188])part(sphereGeo,brassDark,0,y,.127,.008,.008,.005,0,0,0,torso);
+  part(new T.CylinderGeometry(.043,.05,.116,12),skin,0,1.51,0);
+  const head=new T.Group();head.position.set(0,1.65,.015);actor.add(head);
+  part(headShape(),skin,0,0,0,1,1,1,0,0,0,head);
+  // Hair follows a cap rather than a sphere entirely covering the face.
+  const hairCap=new T.SphereGeometry(1,20,12,0,Math.PI*2,0,1.24);
+  part(hairCap,hair,0,.013,-.006,.093,.126,.093,0,0,0,head);
+  part(sphereGeo,hair,-.021,.103,.038,.067,.029,.050,0,0,-.24,head);
+  for(const sign of [-1,1]){
+    part(sphereGeo,skin,sign*.085,-.006,-.001,.013,.028,.022,0,0,0,head);
+    part(sphereGeo,eye,sign*.035,.015,.079,.012,.0047,.004,0,0,sign*.02,head);
+    part(roundGeo,hair,sign*.035,.030,.079,.028,.005,.005,0,0,sign*.06,head);
+  }
+  part(roundGeo,skinShade,0,-.055,.083,.038,.004,.005,0,0,0,head);
   actor.name='Thomas provisional character study';
   // Static instances are allocated once, with conservative bounds. Three r128 does not cull instance meshes.
   for(const [geo,group] of batches)for(const [m,matrices] of group){const inst=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}

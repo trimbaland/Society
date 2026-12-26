@@ -28,9 +28,24 @@ function ao(g,x,y,w,h,opacity){g.save();g.translate(x,y);g.scale(w,h);const radi
 function contacts(g,w,h,worldWidth,worldDepth,centerX=0,centerZ=0){
   const p=(x,z,rx,rz,a)=>ao(g,((x-centerX)/worldWidth+.5)*w,((z-centerZ)/worldDepth+.5)*h,rx/worldWidth*w,rz/worldDepth*h,a);
   // Fixed room furniture footprints; cheap world-aligned diffuse contact gradients, not live shadows.
-  p(-.35,-.32,.99,.63,.36);for(const x of [-1.04,.34])for(const z of [-.66,.02])p(x,z,.21,.23,.47);
-  p(-1.61,.91,.56,.52,.45);p(1.82,.56,.56,.53,.45);p(-2.87,-.39,.53,.97,.45);
+  p(-.35,-.32,.99,.63,.47);p(-.86,-.32,1.15,.57,.17);for(const x of [-1.04,.34])for(const z of [-.66,.02])p(x,z,.21,.23,.47);
+  p(-1.61,.91,.56,.52,.54);p(1.82,.56,.56,.53,.54);p(-2.87,-.39,.53,.97,.45);
   p(-2.18,-2.80,1.08,.44,.47);p(2.18,-2.80,1.08,.44,.47);p(0,-2.80,.95,.46,.39);
+}
+
+function daylightPattern(g,w,h,worldWidth,worldDepth,centerX=0,centerZ=0){
+  g.save();g.translate((.5-centerX/worldWidth)*w,(.5-centerZ/worldDepth)*h);g.scale(w/worldWidth,h/worldDepth);
+  // Approximate sun vector (4.5,4,0), window openings at x=3.49 and y=1.02..2.85.
+  // This is a deterministic diffuse texture study, not a physically solved lightmap.
+  for(const z of [-1.52,1.52])for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+    const y0=1.05+row*.91,y1=y0+.84,z0=z-1.19+col*.60,z1=z0+.55;
+    const xa=3.49-y1*1.125,xb=3.49-y0*1.125;
+    // Multiple low-alpha expanded layers soften the architectural silhouette.
+    for(const [blur,a] of [[.045,.032],[.022,.062],[0,.11]]){
+      g.fillStyle='rgba(255,233,178,'+a+')';g.fillRect(xa-blur,z0-blur,xb-xa+2*blur,z1-z0+2*blur);
+    }
+  }
+  g.restore();
 }
 export function floorMap(){return texture((g,w,h)=>{
   const r=random(1870),colors=['#5f412e','#80583a','#6f4a31','#936741','#70462e','#503b2b','#83583b'];
@@ -42,6 +57,7 @@ export function floorMap(){return texture((g,w,h)=>{
     const gloss=g.createLinearGradient(0,y,0,y+ph);gloss.addColorStop(0,'#e5bf9433');gloss.addColorStop(.4,'#e5bf9407');gloss.addColorStop(1,'#29201855');g.fillStyle=gloss;g.fillRect(x+1,y+1,pw-2,ph-2);
     for(let i=0;i<8;i++){const yy=y+2+r()*(ph-4);g.strokeStyle='rgba(38,24,15,'+(.04+r()*.12)+')';g.lineWidth=.6;g.beginPath();g.moveTo(x,yy);g.bezierCurveTo(x+pw*.32,yy+(r()-.5)*3,x+pw*.68,yy+(r()-.5)*3,x+pw,yy);g.stroke();}
   }
+  daylightPattern(g,w,h,6.8,6.6);
   contacts(g,w,h,6.8,6.6);
   // Broad dull daylight variation across the room, texture-only and stationary.
   const day=g.createLinearGradient(0,0,w,0);day.addColorStop(0,'rgba(27,18,14,.32)');day.addColorStop(.49,'rgba(0,0,0,0)');day.addColorStop(1,'rgba(246,219,168,.14)');g.fillStyle=day;g.fillRect(0,0,w,h);flecks(g,w,h,r,15000,.045);
@@ -57,6 +73,7 @@ export function rugMap(){return texture((g,w,h)=>{
   g.save();g.translate(w/2,h/2);for(let n=0;n<3;n++){g.fillStyle=['#a47b52','#782f32','#283936'][n];g.beginPath();for(let i=0;i<64;i++){const a=i/64*Math.PI*2,rr=(1+.09*Math.sin(8*a))*(1-n*.20);const x=Math.cos(a)*w*.22*rr,y=Math.sin(a)*h*.30*rr;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();g.fill();}for(let i=0;i<12;i++){const a=i*Math.PI/6;flower(g,Math.cos(a)*w*.13,Math.sin(a)*h*.19,1.05,'#b28b5b');}flower(g,0,0,3,'#9b624c',8);g.restore();
   for(let x=50;x<w-40;x+=26){flower(g,x,48,.65,'#d1ac78');flower(g,x,h-48,.65,'#d1ac78');}for(let y=76;y<h-65;y+=26){flower(g,48,y,.65,'#d1ac78');flower(g,w-48,y,.65,'#d1ac78');}
   // Woven variation and fixed contact under the desk / chairs.
+  daylightPattern(g,w,h,3.9,3.4,-.15,0);
   contacts(g,w,h,3.9,3.4,-.15,0);flecks(g,w,h,r,45000,.10);
 },1024,896)}
 export function leatherMap(){return texture((g,w,h)=>{
@@ -107,4 +124,26 @@ export function roundedBox(radiusRatio=.14,segments=5){
   const r=radiusRatio,inner=.5-r,v=new T.Vector3(),c=new T.Vector3();
   for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);c.set(T.MathUtils.clamp(v.x,-inner,inner),T.MathUtils.clamp(v.y,-inner,inner),T.MathUtils.clamp(v.z,-inner,inner));v.sub(c).normalize().multiplyScalar(r).add(c);a.setXYZ(i,v.x,v.y,v.z);}
   g.computeVertexNormals();return g;
+}
+
+// Rendered separately only under the provisional actor. It disappears with him.
+export function contactMap(){return texture((g,w,h)=>{
+  const p=g.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.49);p.addColorStop(0,'rgba(24,16,10,.70)');p.addColorStop(.36,'rgba(24,16,10,.48)');p.addColorStop(1,'rgba(24,16,10,0)');g.fillStyle=p;g.fillRect(0,0,w,h);
+},128,128)}
+// One smooth mesh with integrated nose/cheek/jaw proportions, replacing floating feature balls.
+export function headShape(){
+  const geo=new T.SphereGeometry(1,28,20),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const narrow=1-.16*Math.max(0,-y);
+    let zz=z*.085;
+    if(z>0){
+      const nose=Math.exp(-(x*x/.045+(y+.10)*(y+.10)/.075))*.022;
+      const chin=Math.exp(-(x*x/.40+(y+.7)*(y+.7)/.08))*.010;
+      const sockets=Math.exp(-((Math.abs(x)-.43)**2/.025+(y-.12)**2/.035))*.006;
+      zz+=nose+chin-sockets;
+    }
+    p.setXYZ(i,x*.087*narrow,y*.126,zz);
+  }
+  geo.computeVertexNormals();return geo;
 }

@@ -4,10 +4,12 @@ import {loadState,saveState,clearState} from './save.js';
 import {buildRoom,SPOTS} from './room.js';
 import {PinchGate,spotOffset} from './pinch.js';
 import {deriveStaging,isNearLetter,LETTER_POSITION} from './staging.js';
+import {SessionTelemetry,formatTelemetry} from './telemetry.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const telemetry=new SessionTelemetry();
 const gates=new Map(), hands=new Map(), trackerOrigin=new T.Vector3(), trackerTip=new T.Vector3();
 const ray=new T.Raycaster(), mouse=new T.Vector2();
 const stage=$('view'), status=$('xr-status');
@@ -52,8 +54,8 @@ function setView(which){
   activeSpot=which;const s=SPOTS[which];
   if(session||!camera)return;
   camera.position.set(s.x,1.56,s.z);
-  if(which==='desk')camera.lookAt(-.15,.88,-.75);else camera.lookAt(-.15,1.20,-1.30);
-  camera.updateMatrixWorld();
+  if(which==='desk'){camera.fov=72;camera.lookAt(.14,1.02,-.72);}else{camera.fov=63;camera.lookAt(-.15,1.20,-1.30);}
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function setupRenderer(){
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -67,7 +69,7 @@ function setupRenderer(){
   panelCtx=panelCanvas.getContext('2d');panelTexture=new T.CanvasTexture(panelCanvas);
   panelTexture.encoding=T.sRGBEncoding;panelTexture.minFilter=T.LinearFilter;panelTexture.magFilter=T.LinearFilter;panelTexture.generateMipmaps=false;
   panel=new T.Mesh(new T.PlaneGeometry(1.02,1.02),new T.MeshBasicMaterial({map:panelTexture,side:T.DoubleSide}));
-  panel.name='Story panel';panel.scale.setScalar(.91);panel.position.set(0,1.45,.8);scene.add(panel);
+  panel.name='Story panel';panel.scale.setScalar(.88);panel.position.set(0,1.45,.8);scene.add(panel);
   const fadeMat=new T.MeshBasicMaterial({color:'#000000',side:T.BackSide,transparent:true,opacity:0,depthTest:false,depthWrite:false});
   fade=new T.Mesh(new T.SphereGeometry(.30,12,8),fadeMat);fade.renderOrder=999;fade.frustumCulled=false;scene.add(fade);
   for(const key of ['left','right']){
@@ -110,7 +112,8 @@ function drawPanel(){
     g.fillStyle=isHover?'#d9c599':sub?'#304d42':'#f2ead8';g.fillRect(x,y,width,height);
     g.strokeStyle=isHover?'#f8e9ba':'#a3834e';g.lineWidth=isHover?4:2;g.strokeRect(x,y,width,height);
     g.fillStyle=isHover||!sub?'#203c31':'#f6ead1';g.font=sub?'600 27px Arial':'32px Arial';
-    wrapText(g,label,x+19,y+(height>=92?36:height/2+10),width-38,35,2);
+    const multiline=g.measureText(label).width>width-38;
+    wrapText(g,label,x+19,y+(multiline?30:height/2+10),width-38,32,2);
     panelTargets.push({id,x,y,w:width,h:height});
   }
   if(panelMode==='journal'){
@@ -168,7 +171,7 @@ function select(target){
 function anchorAt(head,direction){
   direction.y=0;if(direction.lengthSq()<.001)direction.set(0,0,-1);direction.normalize();
   const right=new T.Vector3().crossVectors(direction,new T.Vector3(0,1,0)).normalize();
-  panel.position.copy(head).addScaledVector(direction,1.30).addScaledVector(right,-.49);
+  panel.position.copy(head).addScaledVector(direction,1.40).addScaledVector(right,-.34);
   panel.position.y=Math.max(.82,head.y-.21);panel.lookAt(head.x,panel.position.y,head.z);panel.updateMatrixWorld(true);
 }
 function anchorPanel(viewer){
@@ -184,19 +187,19 @@ function updateHands(frame,ref,now){
     const side=source.handedness,h=hands.get(side),gate=gates.get(side);seen.add(side);
     let a,b,base;
     try{a=frame.getJointPose(source.hand.get('index-finger-tip'),ref);b=frame.getJointPose(source.hand.get('thumb-tip'),ref);base=frame.getJointPose(source.hand.get('index-finger-phalanx-proximal'),ref);}catch{}
-    if(!a||!b||!base||travel){if(gate.hover)shouldRedraw=true;gate.update({valid:false});h.group.visible=false;continue;}
+    if(!a||!b||!base||travel){telemetry.hand(side,Boolean(a&&b&&base));if(gate.hover)shouldRedraw=true;gate.update({valid:false});h.group.visible=false;continue;}
     const v=a.transform.position,u=b.transform.position,r=base.transform.position;
     trackerTip.set(v.x,v.y,v.z).add(rig.position);trackerOrigin.set(r.x,r.y,r.z).add(rig.position);
     const dir=trackerTip.clone().sub(trackerOrigin).normalize();
-    if(dir.lengthSq()<.01){gate.update({valid:false});h.group.visible=false;continue;}
-    ray.set(trackerTip,dir);const hit=targetAt(ray,trackerTip);
+    if(dir.lengthSq()<.01){telemetry.hand(side,false);gate.update({valid:false});h.group.visible=false;continue;}
+    telemetry.hand(side,true);ray.set(trackerTip,dir);const hit=targetAt(ray,trackerTip);
     const prev=gate.hover,result=gate.update({valid:true,distance:Math.hypot(v.x-u.x,v.y-u.y,v.z-u.z),target:hit?.id??null,now});
     if(prev!==gate.hover)shouldRedraw=true;
     h.group.visible=true;h.tip.position.copy(trackerTip);
     const end=hit?.point??trackerTip.clone().addScaledVector(dir,.65);h.points.set([trackerTip.x,trackerTip.y,trackerTip.z,end.x,end.y,end.z]);h.line.geometry.attributes.position.needsUpdate=true;h.line.geometry.computeBoundingSphere();
-    if(result){select(result);shouldRedraw=true;}
+    if(result){telemetry.release(side,result.endsWith(':inspect'));select(result);shouldRedraw=true;}
   }
-  for(const [side,h] of hands)if(!seen.has(side)){const g=gates.get(side);if(g.hover)shouldRedraw=true;g.update({valid:false});h.group.visible=false;}
+  for(const [side,h] of hands)if(!seen.has(side)){telemetry.hand(side,false);const g=gates.get(side);if(g.hover)shouldRedraw=true;g.update({valid:false});h.group.visible=false;}
   if(shouldRedraw)drawPanel();
 }
 function renderFrame(now,frame){
@@ -204,6 +207,7 @@ function renderFrame(now,frame){
   if(lastFrame>0&&now>lastFrame&&now-lastFrame<2000){frameSamples.push(now-lastFrame);if(frameSamples.length>600)frameSamples.shift();}lastFrame=now;
   if(session&&frame){
     const ref=renderer.xr.getReferenceSpace(),viewer=ref&&frame.getViewerPose(ref);
+    telemetry.frame(now,Boolean(viewer));
     if(viewer){
       const p=viewer.transform.position;
       if(panelNeedsAnchor){const offset=spotOffset(p,SPOTS[activeSpot]);rig.position.set(offset.x,0,offset.z);rig.updateMatrixWorld(true);anchorPanel(viewer);}
@@ -215,18 +219,18 @@ function renderFrame(now,frame){
         if(dt>=360){travel=null;fade.visible=false;}
       }
       if(ref)updateHands(frame,ref,now);
-    }else for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}
+    }else for(const [side,g] of gates){telemetry.hand(side,false);g.reset();hands.get(side).group.visible=false;}
   }
   if(room?.actor.visible){
     const t=now*.001,dx=camera.position.x-room.actor.position.x,dz=camera.position.z-room.actor.position.z;
     room.head.rotation.y=Math.max(-.35,Math.min(.35,Math.atan2(dx,dz)));
-    if(!reducedMotion){room.torso.position.y=1.22+Math.sin(t*1.6)*.003;room.head.position.y=1.64+Math.sin(t*1.6)*.002;}
+    if(!reducedMotion){room.torso.position.y=1.22+Math.sin(t*1.6)*.003;room.head.position.y=1.65+Math.sin(t*1.6)*.002;}
   }
   renderer.render(scene,camera);
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.0 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.'].join('\n');
+    $('metrics').textContent=['Build 0.2.1 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -239,8 +243,8 @@ async function configureXR(){
       if(session){await session.end();return;}
       try{
         session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor','hand-tracking']});
-        session.addEventListener('end',()=>{session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
-        await renderer.xr.setSession(session);
+        session.addEventListener('end',()=>{telemetry.stop(performance.now());session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
+        await renderer.xr.setSession(session);telemetry.start(performance.now());
         if(session.supportedFrameRates?.includes(72)&&session.updateTargetFrameRate)try{await session.updateTargetFrameRate(72);}catch{}
         panel.visible=true;panelNeedsAnchor=true;frameSamples=[];lastFrame=0;b.textContent='Exit VR';drawPanel();
         status.textContent='In VR: point at a choice or bring one index finger near the envelope. Hover, pinch, then release on the same target. Reposition moves the panel, not you.';
@@ -263,4 +267,12 @@ globalThis.societyQA={
   setView,roomReady:()=>Boolean(room),
   // Desktop mock-up of the actual XR canvas, for visual QA only. No XR claims.
   previewPanel:(show)=>{if(session||!panel)return;panel.visible=Boolean(show);if(show){anchorAt(camera.position.clone(),camera.getWorldDirection(new T.Vector3()));drawPanel();}},
+  qaView:(which)=>{
+    if(session||!camera)return;camera.fov=68;
+    if(which==='reverse'){camera.position.set(1.4,1.56,-2.06);camera.lookAt(-1.45,1.22,2.75);}
+    else if(which==='window'){camera.position.set(-1.4,1.56,1.75);camera.lookAt(3.4,1.65,-.65);}
+    else return;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  },
+  panelBounds:()=>{if(!panel||!panel.visible)return null;panel.updateMatrixWorld(true);const points=[];for(const x of [-.51,.51])for(const y of [-.51,.51]){const p=panel.localToWorld(new T.Vector3(x,y,0)).project(camera);points.push({x:p.x,y:p.y});}return {left:Math.min(...points.map(p=>p.x)),right:Math.max(...points.map(p=>p.x)),bottom:Math.min(...points.map(p=>p.y)),top:Math.max(...points.map(p=>p.y))};},
 };

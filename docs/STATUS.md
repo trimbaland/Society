@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.0 — material, staging and evidence pass
+# Development checkpoint 0.2.1 — visual corrections, material and evidence pass
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -10,10 +10,14 @@ The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending cl
 - A closer desk spot enables experimental one-hand near-letter selection, while pointing and explicit menu actions continue to work. One semantic selection on stable pinch release, no direct grabbing or physics. Side-anchored, repositionable VR panel should leave more of the view available; physical validation required.
 - Baseline CI: [15 Node and 13 browser checks passed](https://github.com/trimbaland/Society/actions/runs/51918528216), [v0.1 actual renders](https://github.com/trimbaland/Society/actions/runs/51918528216/artifacts/17900089048). Baseline desktop room 43 calls / 7,368 triangles / 10 programs.
 
+## Self-review corrections from v0.2.0
+
+[v0.2.0 passed 19 Node and 20 browser checks](https://github.com/trimbaland/Society/actions/runs/51919680473), with [actual runtime evidence](https://github.com/trimbaland/Society/actions/runs/51919680473/artifacts/17901116173). Desktop doorway: 87 calls / 69,242 triangles; desk: 78 calls / 66,590 triangles. The review found separated shoes/trouser hems, a cropped left edge of the desktop panel, and a desk view too tight on the character. The v0.2.1 pass corrects mesh connection, balances the head, simplifies repeated geometry, reframes desk/panel, and paints consistent window-light shapes into floor/rug maps. These are authored lighting approximations, not validated lightmaps. Added XR session record retained across exit (interval history, pose availability and per-hand tracking/release counts), and a [physical Quest test protocol](QUEST_TEST.md).
+
 ## Verification
 
-- 19/19 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
-- Latest CI captures actual 3D doorway, desk, open-letter and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
+- 21/21 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
+- Latest CI captures actual 3D doorway, desk, open-letter, reverse, window and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, panel framing, actual letter projection, offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
 - Desktop software-WebGL views are proxies for layout and geometry only; never infer Quest timing from them.
 
 ## Remaining gates and limitations

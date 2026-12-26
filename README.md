@@ -2,7 +2,7 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.0 — material and evidence interaction checkpoint
+## v0.2.1 — material and evidence interaction checkpoint
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
@@ -31,7 +31,7 @@ Optional actual browser QA (local or Actions; Chromium installation required):
     python -m playwright install chromium
     python tools/browser_qa.py
 
-The QA workflow uploads screenshots and a browser report; these are desktop software-WebGL proxies, not evidence of physical headset performance. See docs/STATUS.md for the test status and remaining gates.
+The QA workflow uploads screenshots and a browser report; these are desktop software-WebGL proxies, not evidence of physical headset performance. See docs/STATUS.md for the test status and remaining gates, and docs/QUEST_TEST.md for the headset test protocol. XR intervals and per-hand tracking counters remain available after exit.
 
 ## Architecture
 

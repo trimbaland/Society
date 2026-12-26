@@ -5,9 +5,11 @@ import {buildRoom,SPOTS} from './room.js';
 import {PinchGate,spotOffset} from './pinch.js';
 import {deriveStaging,isNearLetter,LETTER_POSITION} from './staging.js';
 import {SessionTelemetry,formatTelemetry} from './telemetry.js';
+import {GARDEN_JPEG,PORTRAIT_JPEG} from '../assets/library-art.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
+let pointerHover=false;const viewerWorld=new T.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const telemetry=new SessionTelemetry();
 const gates=new Map(), hands=new Map(), trackerOrigin=new T.Vector3(), trackerTip=new T.Vector3();
@@ -38,7 +40,7 @@ function updateFlat(){
 }
 function applyStaging(){
   if(!room)return;const v=deriveStaging(state);
-  room.envelope.visible=v.envelope;room.letter.visible=v.openLetter;room.actor.visible=v.thomas;
+  pointerHover=false;room.letterHover.visible=false;renderer.domElement.style.cursor='default';room.envelope.visible=v.envelope;room.letter.visible=v.openLetter;room.actor.visible=v.thomas;
   $('scene-caption').textContent=state.node==='hale_library'?'Mrs Hale speaks off-screen in this prototype.':'Runtime view • Material and character study (not final artwork)';
 }
 function act(id,revision,node){
@@ -51,20 +53,25 @@ function act(id,revision,node){
 }
 function setView(which){
   if(!SPOTS[which])return;
-  activeSpot=which;const s=SPOTS[which];
+  activeSpot=which;pointerHover=false;const s=SPOTS[which];
   if(session||!camera)return;
   camera.position.set(s.x,1.56,s.z);
   if(which==='desk'){camera.fov=72;camera.lookAt(.14,.95,-.72);}else{camera.fov=63;camera.lookAt(-.15,1.20,-1.30);}
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
-function setupRenderer(){
+function loadArtImage(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
+async function setup(){
+  const [garden,portrait]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG)]);
+  setupRenderer({garden,portrait});await configureXR();
+}
+function setupRenderer(art){
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.NoToneMapping;
   renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
   scene=new T.Scene();rig=new T.Group();scene.add(rig);
   camera=new T.PerspectiveCamera(63,1,.05,30);rig.add(camera);
-  room=buildRoom(scene);
+  room=buildRoom(scene,art);
   panelCanvas=document.createElement('canvas');panelCanvas.width=1024;panelCanvas.height=1024;
   panelCtx=panelCanvas.getContext('2d');panelTexture=new T.CanvasTexture(panelCanvas);
   panelTexture.encoding=T.sRGBEncoding;panelTexture.minFilter=T.LinearFilter;panelTexture.magFilter=T.LinearFilter;panelTexture.generateMipmaps=false;
@@ -82,12 +89,16 @@ function setupRenderer(){
   const resize=()=>{if(session)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   const observer=new ResizeObserver(resize);observer.observe(stage);resize();
   // Compile all known materials before presenting; a physical device test is still required.
-  room.letter.visible=true;room.envelope.visible=true;room.actor.visible=true;for(const h of hands.values())h.group.visible=true;renderer.compile(scene,camera);
+  room.letter.visible=true;room.envelope.visible=true;room.letterHover.visible=true;room.actor.visible=true;for(const h of hands.values())h.group.visible=true;renderer.compile(scene,camera);
   for(const h of hands.values())h.group.visible=false;panel.visible=false;fade.visible=false;applyStaging();
-  renderer.domElement.addEventListener('pointerup',e=>{
-    if(session)return;const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);
-    if(choicesFor(state).some(x=>x.id==='inspect')&&ray.intersectObject(room.letterHit,false).length)act('inspect',state.revision,state.node);
-  });
+  function pointerHitsLetter(e){
+    if(session||state.node!=='letter_entry')return false;
+    const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);
+    return ray.intersectObject(room.letterHit,false).length>0;
+  }
+  renderer.domElement.addEventListener('pointermove',e=>{pointerHover=pointerHitsLetter(e);renderer.domElement.style.cursor=pointerHover?'pointer':'default';});
+  renderer.domElement.addEventListener('pointerleave',()=>{pointerHover=false;renderer.domElement.style.cursor='default';});
+  renderer.domElement.addEventListener('pointerup',e=>{if(pointerHitsLetter(e))act('inspect',state.revision,state.node);});
   renderer.setAnimationLoop(renderFrame);
 }
 function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines=5){
@@ -204,6 +215,7 @@ function updateHands(frame,ref,now){
 }
 function renderFrame(now,frame){
   renderedFrameCount++;
+  if(!session)camera.getWorldPosition(viewerWorld);
   if(lastFrame>0&&now>lastFrame&&now-lastFrame<2000){frameSamples.push(now-lastFrame);if(frameSamples.length>600)frameSamples.shift();}lastFrame=now;
   if(session&&frame){
     const ref=renderer.xr.getReferenceSpace(),viewer=ref&&frame.getViewerPose(ref);
@@ -218,19 +230,24 @@ function renderFrame(now,frame){
         fade.position.set(p.x+rig.position.x,p.y,p.z+rig.position.z);
         if(dt>=360){travel=null;fade.visible=false;}
       }
+      viewerWorld.set(p.x,p.y,p.z).add(rig.position);
       if(ref)updateHands(frame,ref,now);
     }else for(const [side,g] of gates){telemetry.hand(side,false);g.reset();hands.get(side).group.visible=false;}
   }
+  room.letterHover.visible=state.node==='letter_entry'&&!travel&&(session?[...gates.values()].some(g=>g.hover==='choice:'+state.revision+':inspect'||g.target==='choice:'+state.revision+':inspect'):pointerHover);
   if(room?.actor.visible){
-    const t=now*.001,dx=camera.position.x-room.actor.position.x,dz=camera.position.z-room.actor.position.z;
-    room.head.rotation.y=Math.max(-.35,Math.min(.35,Math.atan2(dx,dz)));
+    const t=now*.001,dx=viewerWorld.x-room.actor.position.x,dz=viewerWorld.z-room.actor.position.z;
+    const yaw=Math.max(-.42,Math.min(.42,Math.atan2(dx,dz)));
+    const pitch=state.node==='letter_read'?.13:Math.max(-.14,Math.min(.14,Math.atan2(1.65-viewerWorld.y,Math.hypot(dx,dz))));
+    room.head.rotation.y=reducedMotion?yaw:room.head.rotation.y+(yaw-room.head.rotation.y)*.09;
+    room.head.rotation.x=reducedMotion?pitch:room.head.rotation.x+(pitch-room.head.rotation.x)*.09;
     if(!reducedMotion){room.torso.position.y=1.22+Math.sin(t*1.6)*.003;room.head.position.y=1.65+Math.sin(t*1.6)*.002;}
   }
   renderer.render(scene,camera);
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.2 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.3 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -257,11 +274,13 @@ $('door-view').onclick=()=>setView('door');$('desk-view').onclick=()=>setView('d
 $('inspect-letter').onclick=()=>{if(choicesFor(state).some(x=>x.id==='inspect'))act('inspect',state.revision,state.node);};
 $('copy-diagnostics').onclick=async()=>{try{await navigator.clipboard.writeText($('metrics').textContent);status.textContent='Diagnostics copied.';}catch{status.textContent='Select the diagnostics text to copy it.';}};
 updateFlat();
-try{setupRenderer();configureXR();}catch(e){status.textContent='3D preview unavailable: '+e.message+' The narrative options remain playable.';$('xr-button').textContent='3D unavailable';$('xr-button').disabled=true;console.error(e);}
+setup().catch(e=>{status.textContent='3D preview unavailable: '+e.message+' The narrative options remain playable.';$('xr-button').textContent='3D unavailable';$('xr-button').disabled=true;console.error(e);});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 // Read-only test hook for deterministic, actual-runtime camera capture.
 globalThis.societyQA={
   getState:()=>JSON.parse(JSON.stringify(state)),
+  getArtSources:()=>room?.artSources,
+  hasLetterHover:()=>Boolean(room?.letterHover.visible),
   getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,
   getStaging:()=>room?{envelope:room.envelope.visible,openLetter:room.letter.visible,thomas:room.actor.visible}:null,
   letterPoint:()=>{if(!room||!renderer)return null;const p=room.letterHit.getWorldPosition(new T.Vector3()).project(camera),rect=renderer.domElement.getBoundingClientRect();return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};},

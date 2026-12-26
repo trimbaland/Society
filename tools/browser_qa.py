@@ -1,5 +1,5 @@
 """Actual Chromium screenshots, browser smoke tests and offline regression; not Quest timings."""
-import json, pathlib, subprocess, sys, time, urllib.request
+import json, os, pathlib, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=ROOT/'evidence';OUT.mkdir(exist_ok=True)
@@ -16,7 +16,7 @@ try:
         try:urllib.request.urlopen(url,timeout=1);break
         except Exception:time.sleep(.1)
     with sync_playwright() as p:
-        browser=p.chromium.launch(args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        browser=p.chromium.launch(executable_path=os.environ.get('SOCIETY_CHROMIUM') or None,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         context=browser.new_context(viewport={'width':1400,'height':1000},device_scale_factor=1,service_workers='block')
         errors=[]
         page=context.new_page()
@@ -27,6 +27,7 @@ try:
         page.wait_for_timeout(500)
         metrics=page.evaluate('societyQA.getMetrics()');report['doorway_metrics']=metrics
         check('Room rendered in actual WebGL',metrics and metrics['calls']>0 and metrics['triangles']>0)
+        check('Both original artwork textures decoded',page.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
         check('Scene caption does not obstruct the 3D view',page.evaluate("document.querySelector('#view').getBoundingClientRect().bottom <= document.querySelector('#scene-caption').getBoundingClientRect().top"))
         check('Room stays under provisional desktop geometry ceiling',metrics['calls']<=115 and metrics['triangles']<=100000)
         check('Sealed letter and Thomas at start',page.evaluate('societyQA.getStaging()')=={'envelope':True,'openLetter':False,'thomas':True})
@@ -47,7 +48,13 @@ try:
         letter_point=page.evaluate('societyQA.letterPoint()')
         frame_bounds=page.locator('#view canvas').bounding_box()
         check('Letter projects into the desk preview',frame_bounds['x']<=letter_point['x']<=frame_bounds['x']+frame_bounds['width'] and frame_bounds['y']<=letter_point['y']<=frame_bounds['y']+frame_bounds['height'])
+        page.mouse.move(letter_point['x'],letter_point['y'])
+        page.wait_for_function('societyQA.hasLetterHover()')
+        check('Hover identifies the eligible letter',page.evaluate('societyQA.hasLetterHover()'))
+        page.locator('#view canvas').screenshot(path=str(OUT/'library-letter-hover.jpg'),type='jpeg',quality=92)
         page.mouse.click(letter_point['x'],letter_point['y'])
+        page.wait_for_function('!societyQA.hasLetterHover()')
+        check('Letter hover clears after inspection',not page.evaluate('societyQA.hasLetterHover()'))
         check('Actual canvas pointer on envelope enters shared node',page.evaluate('societyQA.getState().node')=='letter_read')
         check('Open letter replaces sealed envelope',page.evaluate('societyQA.getStaging()')=={'envelope':False,'openLetter':True,'thomas':True})
         check('Accessible readable evidence panel',page.locator('.evidence-paper').is_visible())
@@ -126,6 +133,7 @@ try:
         fp.get_by_role('link',name='Explore the 3D library').click();fp.wait_for_function('window.societyQA && societyQA.roomReady()')
         fp.wait_for_function('societyQA.getMetrics().triangles>0')
         check('Portable 3D file renders WebGL offline',fp.evaluate('societyQA.getMetrics().triangles')>0)
+        check('Portable artwork decodes offline',fp.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
         check('Portable file explains secure XR requirement',fp.get_by_role('button',name='VR requires trusted HTTPS').is_disabled())
         fp.locator('#view canvas').screenshot(path=str(OUT/'portable-library.jpg'),type='jpeg',quality=92)
         check('Portable file has no script errors',not file_errors)

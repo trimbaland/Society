@@ -1,11 +1,11 @@
 // Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
-import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh} from './decor.js';
+import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh,jacketShape} from './decor.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
 const T=globalThis.THREE;
 export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:.69,label:'Desk'}};
-export function buildRoom(scene){
+export function buildRoom(scene,art={}){
   const rng=random(1924);
   scene.background=new T.Color('#253228');
   const sky=new T.HemisphereLight('#fff0d9','#6e6251',.72);scene.add(sky);
@@ -36,7 +36,8 @@ export function buildRoom(scene){
   box(0,1.75,-3.3,6.85,3.5,.15,wall);box(-3.4,1.75,0,.15,3.5,6.6,wall);box(0,1.75,3.3,6.8,3.5,.15,wall);
   box(3.4,.51,0,.15,1.02,6.6,wall);box(3.4,3.15,0,.15,.7,6.6,wall);
   for(const z of [-3.02,0,3.02])box(3.4,1.92,z,.15,1.83,.56,wall);
-  const windowMat=new T.MeshBasicMaterial({map:gardenMap()});
+  function artMap(image,fallback){if(!image)return fallback();const t=new T.Texture(image);t.encoding=T.sRGBEncoding;t.anisotropy=4;t.needsUpdate=true;return t;}
+  const windowMat=new T.MeshBasicMaterial({map:artMap(art.garden,gardenMap)});
   // A single continuous proxy garden is visible through both openings, not the same picture twice.
   mesh(new T.PlaneGeometry(5.66,1.92),windowMat,3.49,1.91,0,0,-Math.PI/2);
   const drape=mat('drape','#82715b',{map:leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
@@ -106,7 +107,7 @@ export function buildRoom(scene){
   box(0,2.14,-3.17,1.15,1.32,.08,dark);box(0,2.14,-3.12,1.10,1.27,.065,brassDark);
   for(const x of [-.51,.51]){box(x,2.14,-3.067,.073,1.22,.055,brass);box(x*.89,2.14,-3.041,.018,1.15,.023,brassDark);}
   for(const y of [1.53,2.75]){box(0,y,-3.067,1.10,.066,.055,brass);box(0,2.14+(y-2.14)*.9,-3.041,.94,.018,.026,brassDark);}
-  mesh(new T.PlaneGeometry(.91,1.09),new T.MeshBasicMaterial({map:portraitMap()}),0,2.14,-3.04);
+  mesh(new T.PlaneGeometry(.91,1.09),new T.MeshBasicMaterial({map:artMap(art.portrait,portraitMap)}),0,2.14,-3.04);
   const clockFace=texture((g,w,h)=>{g.fillStyle='#e2d5b1';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#433b32';g.font='24px Georgia';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;g.fillText(String(i),w/2+Math.sin(a)*w*.36,h/2-Math.cos(a)*h*.36);}g.strokeStyle='#49382b';g.lineWidth=4;g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w*.37,h*.33);g.moveTo(w/2,h/2);g.lineTo(w*.70,h*.37);g.stroke();},128,128);
   round(0,1.24,-2.70,.34,.27,.15,dark);ring(0,1.27,-2.615,.118,.118,.095,brass);mesh(new T.CircleGeometry(.107,24),new T.MeshBasicMaterial({map:clockFace}),0,1.27,-2.603);
   for(const x of [-.65,.65]){cyl(x,1.16,-2.68,.075,.035,brass);cyl(x,1.27,-2.68,.025,.20,brass);cyl(x,1.385,-2.68,.047,.035,brass);cyl(x,1.455,-2.68,.022,.12,cream);}
@@ -124,6 +125,13 @@ export function buildRoom(scene){
   const envelope=mesh(new T.PlaneGeometry(.30,.18),new T.MeshLambertMaterial({map:envelopeMap(),side:T.DoubleSide}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z,-Math.PI/2,0,-.08);
   letter.name='Open letter';envelope.name='Sealed envelope';letter.visible=false;
   const letterHit=mesh(new T.BoxGeometry(.37,.10,.25),new T.MeshBasicMaterial({visible:false}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z);letterHit.name='Letter hit area';
+  const brackets=new T.BufferGeometry(),marks=[];
+  for(const x of [-1,1])for(const z of [-1,1]){
+    marks.push(x*.186,.003,z*.121,x*.139,.003,z*.121,x*.186,.003,z*.121,x*.186,.003,z*.08);
+  }
+  brackets.setAttribute('position',new T.Float32BufferAttribute(marks,3));
+  const letterHover=new T.LineSegments(brackets,new T.LineBasicMaterial({color:'#f6dfa4'}));
+  letterHover.position.set(LETTER_POSITION.x,LETTER_POSITION.y+.015,LETTER_POSITION.z);letterHover.visible=false;scene.add(letterHover);
   round(dx+.55,.839,dz-.11,.28,.066,.36,redDark);box(dx+.55,.875,dz-.11,.249,.042,.330,cream);box(dx+.55,.901,dz-.11,.282,.015,.362,red);
   box(dx+.55,.875,dz-.279,.28,.057,.024,redDark);
   // Porcelain, saucer, teaspoon, tray and brass-shaded lamp.
@@ -169,8 +177,7 @@ export function buildRoom(scene){
   const suit=mat('suit','#353d37',{map:leatherTex}),suitShade=mat('suitShade','#232b27'),shirt=mat('shirt','#ede6d6'),skin=mat('skin','#bc997c'),skinShade=mat('skinShade','#a78268'),hair=mat('hair','#45362b'),eye=mat('eye','#4d3b32');
   const shoe=mat('shoe','#202522'),sole=mat('sole','#111915');
   const torso=new T.Group();torso.position.y=1.22;actor.add(torso);
-  part(roundGeo,suit,0,0,0,.36,.57,.22,0,0,0,torso);
-  part(roundGeo,suitShade,0,-.20,.015,.34,.23,.23,0,0,0,torso);
+  part(jacketShape(),suit,0,0,0,1,1,1,0,0,0,torso);
   // White bib, turned collar and dark bow tie, with a closed dark waistcoat below.
   part(roundGeo,shirt,0,.142,.117,.105,.205,.018,0,0,0,torso);
   for(const sign of [-1,1]){
@@ -206,5 +213,5 @@ export function buildRoom(scene){
   actor.name='Thomas provisional character study';
   // Static instances are allocated once, with conservative bounds. Three r128 does not cull instance meshes.
   for(const [geo,group] of batches)for(const [m,matrices] of group){const inst=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}
-  return {letter,envelope,letterHit,actor,torso,head,spots:SPOTS,floor};
+  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait)}};
 }

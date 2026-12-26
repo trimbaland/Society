@@ -1,5 +1,6 @@
 // Original, deterministic material studies for the library scale proof.
 // Generated at load from small canvas maps; no network assets or shader compilation during choices.
+import {sunVisibility} from './lighting.js';
 const T=globalThis.THREE;
 export function random(seed=1924){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 export function texture(draw,w=512,h=512){
@@ -33,19 +34,18 @@ function contacts(g,w,h,worldWidth,worldDepth,centerX=0,centerZ=0){
   p(-2.18,-2.80,1.08,.44,.47);p(2.18,-2.80,1.08,.44,.47);p(0,-2.80,.95,.46,.39);
 }
 
+let daylightMask;
 function daylightPattern(g,w,h,worldWidth,worldDepth,centerX=0,centerZ=0){
-  g.save();g.translate((.5-centerX/worldWidth)*w,(.5-centerZ/worldDepth)*h);g.scale(w/worldWidth,h/worldDepth);
-  // Approximate sun vector (4.5,4,0), window openings at x=3.49 and y=1.02..2.85.
-  // This is a deterministic diffuse texture study, not a physically solved lightmap.
-  for(const z of [-1.52,1.52])for(let row=0;row<2;row++)for(let col=0;col<4;col++){
-    const y0=1.05+row*.91,y1=y0+.84,z0=z-1.19+col*.60,z1=z0+.55;
-    const xa=3.49-y1*1.125,xb=3.49-y0*1.125;
-    // Multiple low-alpha expanded layers soften the architectural silhouette.
-    for(const [blur,a] of [[.045,.032],[.022,.062],[0,.11]]){
-      g.fillStyle='rgba(255,233,178,'+a+')';g.fillRect(xa-blur,z0-blur,xb-xa+2*blur,z1-z0+2*blur);
+  // Shared map for both surfaces prevents the beam from breaking at the rug edge.
+  if(!daylightMask){
+    const c=document.createElement('canvas');c.width=192;c.height=192;const ctx=c.getContext('2d'),pixels=ctx.createImageData(c.width,c.height);
+    for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+      const x=((i+.5)/c.width-.5)*6.8,z=((j+.5)/c.height-.5)*6.6,k=4*(j*c.width+i);
+      pixels.data[k]=255;pixels.data[k+1]=226;pixels.data[k+2]=168;pixels.data[k+3]=Math.round(96*sunVisibility(x,z));
     }
+    ctx.putImageData(pixels,0,0);daylightMask=c;
   }
-  g.restore();
+  g.drawImage(daylightMask,((centerX-worldWidth/2)/6.8+.5)*192,((centerZ-worldDepth/2)/6.6+.5)*192,worldWidth/6.8*192,worldDepth/6.6*192,0,0,w,h);
 }
 export function floorMap(){return texture((g,w,h)=>{
   const r=random(1870),colors=['#5f412e','#80583a','#6f4a31','#936741','#70462e','#503b2b','#83583b'];
@@ -171,4 +171,22 @@ export function headShape(){
     p.setXYZ(i,x*.087*narrow,y*.126,zz);
   }
   geo.computeVertexNormals();return geo;
+}
+
+// Rounded tailored jacket with continuously changing cross-sections, not intersecting boxes.
+export function jacketShape(){
+  const rings=[[-.285,.162,.100],[-.22,.173,.104],[-.095,.151,.099],[.05,.169,.108],[.17,.184,.105],[.235,.17,.087],[.285,.071,.055]];
+  const n=20,positions=[],uv=[],indices=[];
+  const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),.70);
+  for(let j=0;j<rings.length;j++){
+    const [y,w,d]=rings[j];
+    for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;positions.push(w*curve(Math.cos(a)),y,d*curve(Math.sin(a)));uv.push(i/n,j/(rings.length-1));
+      if(j<rings.length-1&&i<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
+    }
+  }
+  for(const j of [0,rings.length-1]){
+    const k=positions.length/3;positions.push(0,rings[j][0],0);uv.push(.5,j===0?0:1);
+    for(let i=0;i<n;i++){const v=j*(n+1)+i;if(j===0)indices.push(k,v,v+1);else indices.push(k,v+1,v);}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();return geo;
 }

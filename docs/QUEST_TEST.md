@@ -1,4 +1,4 @@
-# Quest 3S hands-only test — v0.2.2
+# Quest 3S hands-only test — v0.2.3
 
 **Status:** physical device not yet tested. No hosting enabled by this checkpoint. Use a trusted HTTPS test origin serving the repository's exact branch build. The localhost exception is local to the computer running the browser, not the headset. A development-only, reachable secure origin must be chosen separately; do not make a public game release merely to run this test.
 

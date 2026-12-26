@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.2 — review package and visual corrections
+# Development checkpoint 0.2.3 — artwork, light and character presentation
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -18,12 +18,20 @@ The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending cl
 
 [v0.2.1 passed 21 Node and 22 browser assertions](https://github.com/trimbaland/Society/actions/runs/51950901409). [Actual runtime evidence](https://github.com/trimbaland/Society/actions/runs/51950901409/artifacts/17913187240). Both named views were 94 calls / 51,708 triangles / 11 programs. Review confirmed the character is grounded and the panel fits; the reverse and window views revealed repeated garden images and stiff segmented curtains, and the caption partly covered the envelope. v0.2.2 uses a single continuous garden proxy, wavy curtain geometry, a slightly reframed desk, and a caption outside the canvas. A repeatable portable review builder creates offline self-contained phone and library HTML from the same source, with explicit file-origin storage and HTTPS XR caveats. Fixed blocked localStorage access so it cannot crash or silently claim reset success. CI tests the portable pages offline; the workflow summary links the actual evidence artifact.
 
+## v0.2.3 changes
+
+- Replaced the procedural distant garden and ancestor canvas with embedded original generated art, with procedural fallback and [provenance](ARTWORK.md). Decoding before renderer startup keeps the scene free of late texture decoding. The garden is still a flat far-field proxy.
+- The static analytic light mask projects the window panes and mullions onto floor and rug, including approximate occlusion from desk, chair and sofa volumes. Shared coordinates keep the rug aligned; it is not a physically solved GI bake.
+- Tailored jacket cross-sections, damped gaze toward the actual viewer world position (including XR rig offset), and a downward glance at the letter. No new rig, lip sync, or narrative changes.
+- Added letter hover feedback for the actual desktop pointer and the same XR near/ray target, cleared on selection and tracking loss. The low-precision button/fallback is unchanged.
+- [v0.2.2 verification](https://github.com/trimbaland/Society/actions/runs/51951541823): 22 Node / 27 browser checks; 93 calls / 44,028 triangles / 12 programs in software WebGL, portable files offline.
+
 ## Verification
 
-- 22/22 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
+- 24/24 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
 - Latest CI captures actual 3D doorway, desk, open-letter, reverse, window and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, panel framing, actual letter projection, unobstructed caption, portable file mode and offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
 - Desktop software-WebGL views are proxies for layout and geometry only; never infer Quest timing from them.
 
 ## Remaining gates and limitations
 
-Physical Quest remains untested. This is a material and shape study, not final production art. No live lightmaps, real exterior geometry, production rig/lip sync, authentic actor likeness, spatial audio, direct physics grab/handoff or six-NPC stress test. The next gate is a trusted HTTPS physical hands-only session: entry, either hand independently, ray and near-letter pinch/release, re-tracking, letter menu equivalent, reposition, seated/standing reach, notebook, fade movement, exit/resume, thermal and frame timing. Compare native Unity candidate with this WebXR proof before choosing production runtime. No public game hosting has been enabled. Browser saves are local only.
+Physical Quest remains untested. This is a material and shape study, not final production art. No solved lightmaps, real exterior geometry, production rig/lip sync, authentic actor likeness, spatial audio, direct physics grab/handoff or six-NPC stress test. The next gate is a trusted HTTPS physical hands-only session: entry, either hand independently, ray and near-letter pinch/release, re-tracking, letter menu equivalent, reposition, seated/standing reach, notebook, fade movement, exit/resume, thermal and frame timing. Compare native Unity candidate with this WebXR proof before choosing production runtime. No public game hosting has been enabled. Browser saves are local only.

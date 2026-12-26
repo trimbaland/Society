@@ -23,3 +23,6 @@ First transfer of licensed model fidelity and static reflection approach. This i
 
 ## Checkpoint 0.2.5
 First material and scene-derived architectural lightmap pass; still an intermediate checkpoint. See [BAKE](BAKE.md) and [material provenance](MATERIAL_CREDITS.md). Full furnishing bounce, character and garden parallax remain incomplete.
+
+## Checkpoint 0.2.6
+Shared Places period finishes, three additional CC0 models, real static vertex irradiance on furnishings and batching by material. Architecture and furnishings now use one solved scene light field. Character production model/rig, near exterior and physical fit/comfort/performance are still unresolved. Judge via actual CI screenshots, never just the bake statistics.

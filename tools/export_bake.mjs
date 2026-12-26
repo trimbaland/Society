@@ -7,16 +7,17 @@ globalThis.document={createElement:()=>({getContext:()=>ctx,width:512,height:512
 globalThis.Image=class {width=512;height=512;set src(v){queueMicrotask(()=>this.onload?.());}};
 const T=globalThis.THREE;
 const {buildRoom}=await import('../src/room.js');const {prepareModels}=await import('../src/models.js');
+const {staticLayout,layoutKey}=await import('../src/static-bake.js');
 const {prepareSurfaces}=await import('../src/surfaces.js');
 const models=await prepareModels(),surfaces=await prepareSurfaces(),scene=new T.Scene();
 const room=buildRoom(scene,{garden:{width:768,height:260},portrait:{width:512,height:614},models,surfaces});
-if(room.modelSources.chairs!==2||!room.modelSources.sofa||!room.modelSources.tea)throw Error('Missing CC0 mesh in export');
+if(room.modelSources.chairs!==2||!room.modelSources.sofa||!room.modelSources.tea||!room.modelSources.sideTable||!room.modelSources.bust||room.modelSources.candelabra!==2)throw Error('Missing CC0 mesh in export');
 scene.updateMatrixWorld(true);
 const excluded=new Set([room.actor,room.letter,room.envelope,room.letterHit,room.letterHover]);
 const result=[],m=new T.Matrix4(),v=new T.Vector3(),tri=[];
 function walk(o){
  if(excluded.has(o)||!o.visible)return;
- if(o.isMesh&&o.material?.visible!==false&&o.position.x!==3.49){
+ if(o.isMesh&&o.material?.visible!==false&&o.name!=='Distant garden'){
   const g=o.geometry,ps=g.attributes.position,idx=g.index,material=o.material,mc=material.color??new T.Color(.6,.6,.6);
   // Approximate diffuse albedo for one-bounce estimation; the actual surface maps remain untouched.
   let alb=[mc.r,mc.g,mc.b].map(x=>Math.max(.05,Math.min(.85,x*(material.map?.62:1))));
@@ -31,3 +32,8 @@ function walk(o){
  for(const c of o.children)walk(c);
 }
 walk(scene);fs.writeFileSync(process.argv[2],Buffer.from(new Float32Array(result).buffer));console.log(JSON.stringify({triangles:result.length/12,models:room.modelSources}));
+
+const groups=staticLayout(scene,room),samples=new Float32Array(groups.reduce((sum,g)=>sum+g.p.length*2,0));let cursor=0;
+for(const g of groups)for(let i=0;i<g.p.length;i+=3){samples.set(g.p.slice(i,i+3),cursor);samples.set(g.n.slice(i,i+3),cursor+3);cursor+=6;}
+fs.writeFileSync(process.argv[3],Buffer.from(samples.buffer));fs.writeFileSync(process.argv[4],JSON.stringify(groups.map(layoutKey)));
+console.log(JSON.stringify({vertexSamples:samples.length/6,groups:groups.length}));

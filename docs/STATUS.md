@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.5 — Places visual benchmark: period surfaces and offline bake
+# Development checkpoint 0.2.6 — Places visual benchmark: static furnishings and period detail
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -42,4 +42,7 @@ Period material tiles from the user-owned Places project are mapped at metric sc
 
 ## Remaining gates and limitations
 
-Physical Quest remains untested. This is a material and shape study, not final production art. No solved lightmaps, real exterior geometry, production rig/lip sync, authentic actor likeness, spatial audio, direct physics grab/handoff or six-NPC stress test. The next gate is a trusted HTTPS physical hands-only session: entry, either hand independently, ray and near-letter pinch/release, re-tracking, letter menu equivalent, reposition, seated/standing reach, notebook, fade movement, exit/resume, thermal and frame timing. Compare native Unity candidate with this WebXR proof before choosing production runtime. No public game hosting has been enabled. Browser saves are local only.
+Physical Quest remains untested. This is a material and shape study, not final production art. No multibounce production GI, real exterior geometry, production rig/lip sync, authentic actor likeness, spatial audio, direct physics grab/handoff or six-NPC stress test. The next gate is a trusted HTTPS physical hands-only session: entry, either hand independently, ray and near-letter pinch/release, re-tracking, letter menu equivalent, reposition, seated/standing reach, notebook, fade movement, exit/resume, thermal and frame timing. Compare native Unity candidate with this WebXR proof before choosing production runtime. No public game hosting has been enabled. Browser saves are local only.
+
+## v0.2.6 — shared static diffuse lighting
+Static furnishings, panelling, trim and models now receive vertex irradiance from the same offline solver as the architectural maps; static opaque mesh batches are merged by original material while retaining UVs and normal/roughness maps. Runtime rejects incompatible layout fingerprints before modifying the original scene. Six Places shared material tiles and three licensed Poly Haven models establish more credible mahogany, polished burl, brass, linen, marble, reading table, bust and mantel pieces. The lamp, pose study and summer garden still need production art. No story change. See [bake notes](BAKE.md), [credits](MODEL_CREDITS.md) and [material source](MATERIAL_CREDITS.md).

@@ -1,7 +1,7 @@
 // Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
 import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh,jacketShape} from './decor.js';
-import {placeModel} from './models.js';
+import {placeModel,MODEL_DATA} from './models.js';
 import {surfaceGeometry,surfaceMaterial,mapFrom,croppedMap,bakeStatus} from './surfaces.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
@@ -14,24 +14,34 @@ export function buildRoom(scene,art={}){
   const day=new T.DirectionalLight('#fff4da',.84);day.position.set(4.5,4,0);scene.add(day);
   const bounce=new T.DirectionalLight('#b7c8ce',.14);bounce.position.set(-2,2,-2);scene.add(bounce);
   const lampLight=new T.PointLight('#ffbb78',.32,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
-  const materials={},batches=new Map(),tmp=new T.Object3D(),modelSources={chairs:0,sofa:false,tea:false};
-  const woodTex=woodMap(),leatherTex=leatherMap(),period=art.surfaces??{},baked=Object.values(art.models??{}).every(Boolean)&&Object.keys(art.models??{}).length===5?bakeStatus(period):null;
+  const materials={},batches=new Map(),tmp=new T.Object3D(),modelSources={chairs:0,sofa:false,tea:false,sideTable:false,bust:false,candelabra:0};
+  const period=art.surfaces??{},woodTex=mapFrom(period.mahog)??woodMap(),leatherTex=leatherMap(),baked=Object.keys(MODEL_DATA).every(k=>art.models?.[k])?bakeStatus(period):null;
   function mat(key,color,opts={}){
     if(!materials[key]){
-      const polish={wood:.52,trim:.44,dark:.62,panel:.57,brass:.32,brassDark:.52,stone:.60,cream:.78,fpHead:.60,fpSide:.60,giltRelief:.42,firebrick:.88};
+      const polish={wood:.42,trim:.37,dark:.50,panel:.43,deskTop:.33,brass:.32,brassDark:.52,stone:.60,cream:.78,fpHead:.60,fpSide:.60,giltRelief:.42,firebrick:.88};
       const m=key in polish?new T.MeshStandardMaterial({color,...opts,roughness:polish[key],metalness:key.startsWith('brass') ? .55 : 0,envMapIntensity:.46}):new T.MeshLambertMaterial({color,...opts});
       m.color.convertSRGBToLinear();materials[key]=m;
     }return materials[key];
   }
-  const wood=mat('wood','#e0c3aa',{map:woodTex}),trim=mat('trim','#ffdfb6',{map:woodTex}),dark=mat('dark','#a17e64',{map:woodTex}),panel=mat('panel','#e7c7a6',{map:woodTex});
-  const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#bd9b58'),brassDark=mat('brassDark','#866c3c'),stone=mat('stone','#bdb09b'),black=mat('black','#252b28');
-  const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#8d554d',{map:leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
-  const boxGeo=new T.BoxGeometry(1,1,1),roundGeo=roundedBox(.18,4),sphereGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
+  const wood=mat('wood',period.mahog?'#f5eee5':'#e0c3aa',{map:woodTex}),trim=mat('trim',period.mahog?'#f5e4ce':'#ffdfb6',{map:woodTex}),dark=mat('dark',period.mahog?'#9e8d80':'#a17e64',{map:woodTex}),panel=mat('panel',period.burl?'#d8c7b7':'#e7c7a6',{map:mapFrom(period.burl)??woodTex});
+  const deskTop=mat('deskTop','#e8d9c6',{map:mapFrom(period.burl)??woodTex});
+  // Separate polished veneer, dark mouldings, marble and aged brass.
+  for(const m of [wood,trim,dark,panel,deskTop]){m.bumpMap=m.map;m.bumpScale=.0018;}
+  deskTop.envMapIntensity=.8;
+  const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#e0c89d',{map:mapFrom(period.brass)}),brassDark=mat('brassDark','#a38b67',{map:mapFrom(period.brass)}),stone=mat('stone','#e1d8c9',{map:mapFrom(period.marble)}),black=mat('black','#252b28');
+  const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#c5a494',{map:mapFrom(period.leather)??leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
+  const boxGeo=new T.BoxGeometry(1,1,1),boxVariants=new Map(),roundGeo=roundedBox(.18,4),sphereGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
   function batch(geo,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){
     tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix();
     if(!batches.has(geo))batches.set(geo,new Map());const group=batches.get(geo);if(!group.has(m))group.set(m,[]);group.get(m).push(tmp.matrix.clone());
   }
-  function box(x,y,z,w,h,d,m,ry=0){batch(boxGeo,m,x,y,z,w,h,d,0,ry);}
+  function box(x,y,z,w,h,d,m,ry=0){
+    // Enough samples for long planar surfaces without subdividing every book and handle.
+    const dims=[w,h,d].map(v=>Math.max(1,Math.min(18,Math.ceil(v/.38))));
+    const key=dims.join(':');let geo=boxGeo;
+    if(dims.some(v=>v>1)){if(!boxVariants.has(key))boxVariants.set(key,new T.BoxGeometry(1,1,1,...dims));geo=boxVariants.get(key);}
+    batch(geo,m,x,y,z,w,h,d,0,ry);
+  }
   function round(x,y,z,w,h,d,m,ry=0){batch(roundGeo,m,x,y,z,w,h,d,0,ry);}
   function oval(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(sphereGeo,m,x,y,z,w,h,d,rx,ry,rz);}
   function cyl(x,y,z,r,h,m,rx=0,ry=0,rz=0){batch(cylGeo,m,x,y,z,r,h,r,rx,ry,rz);}
@@ -55,7 +65,7 @@ export function buildRoom(scene,art={}){
   function artMap(image,fallback){if(!image)return fallback();const t=new T.Texture(image);t.encoding=T.sRGBEncoding;t.anisotropy=4;t.needsUpdate=true;return t;}
   const windowMat=new T.MeshBasicMaterial({map:artMap(art.garden,gardenMap)});
   // A single continuous proxy garden is visible through both openings, not the same picture twice.
-  mesh(new T.PlaneGeometry(5.66,1.92),windowMat,3.49,1.91,0,0,-Math.PI/2);
+  mesh(new T.PlaneGeometry(5.66,1.92),windowMat,3.49,1.91,0,0,-Math.PI/2).name='Distant garden';
   const drape=mat('drape','#a39882',{map:mapFrom(period.brocade)??leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
   for(const z of [-1.52,1.52]){
     box(3.25,1.00,z,.37,.11,2.56,cream);box(3.28,2.86,z,.17,.13,2.54,cream);
@@ -133,10 +143,13 @@ export function buildRoom(scene,art={}){
   mesh(new T.PlaneGeometry(.91,1.09),new T.MeshBasicMaterial({map:artMap(art.portrait,portraitMap)}),0,2.14,-3.04);
   const clockFace=texture((g,w,h)=>{g.fillStyle='#e2d5b1';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#433b32';g.font='24px Georgia';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;g.fillText(String(i),w/2+Math.sin(a)*w*.36,h/2-Math.cos(a)*h*.36);}g.strokeStyle='#49382b';g.lineWidth=4;g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w*.37,h*.33);g.moveTo(w/2,h/2);g.lineTo(w*.70,h*.37);g.stroke();},128,128);
   round(0,1.24,-2.70,.34,.27,.15,dark);ring(0,1.27,-2.615,.118,.118,.095,brass);mesh(new T.CircleGeometry(.107,24),new T.MeshBasicMaterial({map:clockFace}),0,1.27,-2.603);
-  for(const x of [-.65,.65]){cyl(x,1.16,-2.68,.075,.035,brass);cyl(x,1.27,-2.68,.025,.20,brass);cyl(x,1.385,-2.68,.047,.035,brass);cyl(x,1.455,-2.68,.022,.12,cream);}
+  for(const x of [-.65,.65]){
+    if(placeModel(art.models,'candelabra',scene,x,1.138,-2.73,0,.53,.53,.53))modelSources.candelabra++;
+    else {cyl(x,1.16,-2.68,.075,.035,brass);cyl(x,1.27,-2.68,.025,.20,brass);cyl(x,1.385,-2.68,.047,.035,brass);cyl(x,1.455,-2.68,.022,.12,cream);}
+  }
   // Polished writing table; shaped feet and drawer fronts.
   const dx=-.35,dz=-.32;
-  round(dx,.77,dz,1.67,.09,.90,trim);box(dx,.714,dz,1.63,.045,.86,dark);box(dx,.62,dz,1.53,.17,.76,wood);
+  round(dx,.77,dz,1.67,.09,.90,deskTop);box(dx,.714,dz,1.63,.045,.86,dark);box(dx,.62,dz,1.53,.17,.76,wood);
   const turned=new T.LatheGeometry([new T.Vector2(.055,0),new T.Vector2(.07,.035),new T.Vector2(.05,.085),new T.Vector2(.042,.18),new T.Vector2(.065,.30),new T.Vector2(.052,.37),new T.Vector2(.07,.46),new T.Vector2(.08,.51),new T.Vector2(.08,.59)],14);
   for(const x of [dx-.69,dx+.69])for(const z of [dz-.34,dz+.34]){batch(turned,wood,x,.045,z,1,1,1);box(x,.58,z,.15,.12,.15,trim);}
   for(const x of [dx-.48,dx,dx+.48]){box(x,.63,dz+.397,.43,.115,.035,panel);box(x,.63,dz+.421,.39,.082,.022,dark);box(x,.63,dz+.438,.35,.059,.013,wood);box(x,.63,dz+.452,.085,.027,.014,brassDark);ring(x,.619,dz+.468,.045,.026,.040,brass);}
@@ -174,7 +187,7 @@ export function buildRoom(scene,art={}){
   oval(dx-.35,.852,dz+.198,.023,.006,.035,brass);box(dx-.35,.854,dz+.245,.010,.008,.085,brass);
   cyl(-1.04,.843,-.56,.14,.032,brassDark);cyl(-1.04,.87,-.56,.105,.038,brass);cyl(-1.04,1.045,-.56,.023,.33,brass);
   oval(-1.04,1.04,-.56,.044,.096,.044,brassDark);
-  const shade=new T.MeshLambertMaterial({color:'#e4c482',side:T.DoubleSide,emissive:'#6d4d1f'});shade.color.convertSRGBToLinear();shade.emissive.convertSRGBToLinear();
+  const linen=mapFrom(period.linen);const shade=new T.MeshLambertMaterial({map:linen,emissiveMap:linen,color:'#f6deb3',side:T.DoubleSide,emissive:'#ba8f56',emissiveIntensity:.72});shade.color.convertSRGBToLinear();shade.emissive.convertSRGBToLinear();
   mesh(new T.CylinderGeometry(.11,.228,.23,24,1,true),shade,-1.04,1.238,-.56);
   ring(-1.04,1.125,-.56,.226,.226,.014,brassDark,Math.PI/2);ring(-1.04,1.35,-.56,.11,.11,.016,brassDark,Math.PI/2);
   // Rounded upholstered chairs with rolled arms, piping, buttoned backs and turned feet.
@@ -201,6 +214,10 @@ export function buildRoom(scene,art={}){
   for(const z of [-.77,-.01]){round(-2.83,.57,z,.64,.20,.72,green);round(-3.04,.83,z,.13,.56,.72,green);}
   for(const z of [-1.17,.39]){round(-2.86,.68,z,.82,.32,.22,green);oval(-2.52,.72,z,.12,.11,.125,green);}
   }
+  // A small period reading table and marble bust occupy the otherwise bare west corner.
+  // Keep the 0.9m route between the chairs and the active viewpoint clear.
+  modelSources.sideTable=placeModel(art.models,'tilttop',scene,-2.81,0,1.61,.12,.49,.72,.49);
+  if(modelSources.sideTable)modelSources.bust=placeModel(art.models,'bust',scene,-2.81,.724,1.61,.8,.83,.83,.83);
   // Door clearly closed, not a navigation target in this excerpt.
   box(-1.82,1.23,3.12,1.23,2.48,.11,trim);box(-1.82,1.23,3.057,1.04,2.27,.065,wood);
   for(const y of [.60,1.72]){box(-1.82,y,3.012,.81,.90,.029,dark);box(-1.82,y,2.991,.72,.81,.026,panel);}

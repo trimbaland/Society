@@ -24,6 +24,19 @@ V window(V p,V n,uint32_t&s,int samples){V ir={0,0,0};for(int j=0;j<samples;j++)
 return ir;}
 V direct(V p,V n,uint32_t&s,int samples){V c=window(p,n,s,samples);V sun=norm({1.125f+(rnd(s)-.5f)*.10f,1,(rnd(s)-.5f)*.075f});float f=max(0.f,dot(n,sun));if(sun.x>0&&f>0){float t=(3.42f-p.x)/sun.x;V w=p+sun*t;if(t>0&&w.y>1.05f&&w.y<2.84f&&fabs(fabs(w.z)-1.52f)<1.20f&&ray(p,sun,t).i<0)c=c+V{.78f,.62f,.39f}*(f*.66f);}V l={-1.04f,1.27f,-.56f};V d=l-p;float dist=len(d),lam=max(0.f,dot(n,norm(d)));if(dist>.13f&&lam>0&&vis(p,l))c=c+V{1.f,.65f,.30f}*(.12f*lam/(.22f+dist*dist));return c;}
 V gather(V p,V n,uint32_t seed){p=p+n*.009f;V c=direct(p,n,seed,10);V tangent=norm(cross(n,fabs(n.y)<.8f?V{0,1,0}:V{1,0,0})),bit=cross(n,tangent),bounce={0,0,0};float ao=0;const int N=14;for(int j=0;j<N;j++){float a=rnd(seed)*6.283185f,r=sqrtf((j+rnd(seed))/N);V d=tangent*(r*cosf(a))+bit*(r*sinf(a))+n*sqrtf(1-r*r);H h=ray(p,d,15);if(h.i<0){ao+=1;bounce=bounce+V{.12f,.15f,.19f};continue;}ao+=min(1.f,h.t/.65f);auto&t=ts[h.i];V hn=norm(cross(t.b-t.a,t.c-t.a));if(dot(hn,d)>0)hn=hn*-1;V hp=p+d*h.t+hn*.009f;V illum=direct(hp,hn,seed,2)+V{.27f,.24f,.20f};bounce=bounce+illum*t.col;}float k=ao/N;V base=V{.27f,.255f,.23f}*(.31f+.69f*k);return c+base+bounce*(.69f/N);}
-int main(int argc,char**argv){if(argc!=4)return 2;ifstream in(argv[1],ios::binary);Tri t;while(in.read((char*)&t,sizeof t)){if(len(cross(t.b-t.a,t.c-t.a))>1.e-9)ts.push_back(t);}if(ts.empty())return 3;ids.resize(ts.size());iota(ids.begin(),ids.end(),0);build(0,ids.size());int N=atoi(argv[3]);ofstream out(argv[2],ios::binary);cerr<<"BVH "<<ts.size()<<" triangles, "<<nodes.size()<<" nodes, "<<N<<" pixels per face\n";
+int main(int argc,char**argv){if(argc!=6)return 2;ifstream in(argv[1],ios::binary);Tri t;while(in.read((char*)&t,sizeof t)){if(len(cross(t.b-t.a,t.c-t.a))>1.e-9)ts.push_back(t);}if(ts.empty())return 3;ids.resize(ts.size());iota(ids.begin(),ids.end(),0);build(0,ids.size());int N=atoi(argv[3]);ofstream out(argv[2],ios::binary);cerr<<"BVH "<<ts.size()<<" triangles, "<<nodes.size()<<" nodes, "<<N<<" pixels per face\n";
 for(int face=0;face<6;face++){for(int y=0;y<N;y++)for(int x=0;x<N;x++){float u=(x+.5f)/N,v=1-(y+.5f)/N,X=(u-.5f)*6.8f,Z=(u-.5f)*6.6f,Y=v*3.49f;V p,n;switch(face){case 0:p={X,.016f,(v-.5f)*6.6f};n={0,1,0};break;case 1:p={X,Y,-3.225f};n={0,0,1};break;case 2:p={-X,Y,3.225f};n={0,0,-1};break;case 3:p={-3.325f,Y,Z};n={1,0,0};break;case 4:p={3.325f,Y,-Z};n={-1,0,0};break;default:p={X,3.489f,(.5f-v)*6.6f};n={0,-1,0};}
-V c=gather(p,n,mix(face*N*N+y*N+x+1254));unsigned char b[3];for(int i=0;i<3;i++)b[i]=(unsigned char)roundf(clamp(c[i],0.f,1.f)*255);out.write((char*)b,3);}cerr<<"Finished face "<<face<<"\n";} }
+V c=gather(p,n,mix(face*N*N+y*N+x+1254));unsigned char b[3];for(int i=0;i<3;i++)b[i]=(unsigned char)roundf(clamp(c[i],0.f,1.f)*255);out.write((char*)b,3);}cerr<<"Finished face "<<face<<"\n";} 
+// World-space samples, one per vertex across all static material groups.
+// Repeat the gather with independent directions; quantized positions/normals make seam duplicates agree.
+ifstream samples(argv[4],ios::binary);ofstream vertexOut(argv[5],ios::binary);
+struct Sample{V p,n;};Sample sample;size_t count=0;
+while(samples.read((char*)&sample,sizeof sample)){
+  uint32_t seed=1254;
+  for(int j=0;j<3;j++){seed=mix(seed^uint32_t(int32_t(roundf(sample.p[j]*10000))));seed=mix(seed^uint32_t(int32_t(roundf(sample.n[j]*10000))));}
+  V n=norm(sample.n);V c=(gather(sample.p,n,seed)+gather(sample.p,n,mix(seed+17)))*.5f;
+  unsigned char b[3];for(int j=0;j<3;j++)b[j]=(unsigned char)roundf(clamp(c[j],0.f,1.f)*255);
+  vertexOut.write((char*)b,3);count++;
+}
+cerr<<"Finished "<<count<<" static vertex samples\n";
+}

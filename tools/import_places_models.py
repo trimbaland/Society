@@ -7,11 +7,13 @@ from PIL import Image
 source=pathlib.Path(sys.argv[1])
 dest=pathlib.Path(__file__).resolve().parents[1]/'assets'/'cc0'
 dest.mkdir(parents=True,exist_ok=True)
-for ident in ('armchair','canape','cup','saucer','teapot'):
-    raw=(source/(ident+'.json')).read_text().replace('\n','')
+for ident in ('armchair','canape','cup','saucer','teapot','tilttop','bust','candelabra'):
+    file=source/(ident+'.json')
+    if not file.exists():continue
+    raw=file.read_text().replace('\n','')
     data=json.loads(raw)
     assert data['id']==ident and data['licence']=='CC0' and data['credit']=='Poly Haven'
-    data['lods']=data['lods'][:1] if ident!='teapot' else []
+    data['lods']=data['lods'][1:2] if ident=='candelabra' else data['lods'][:1] if ident!='teapot' else []
     for mat in data['mats']:
         for key in ('nrm','orm'):
             if not mat.get(key):continue

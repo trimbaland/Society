@@ -4,7 +4,10 @@ import {CANAPE} from '../assets/cc0/canape.js';
 import {CUP} from '../assets/cc0/cup.js';
 import {SAUCER} from '../assets/cc0/saucer.js';
 import {TEAPOT} from '../assets/cc0/teapot.js';
-export const MODEL_DATA=Object.freeze({armchair:ARMCHAIR,canape:CANAPE,cup:CUP,saucer:SAUCER,teapot:TEAPOT});
+import {TILTTOP} from '../assets/cc0/tilttop.js';
+import {BUST} from '../assets/cc0/bust.js';
+import {CANDELABRA} from '../assets/cc0/candelabra.js';
+export const MODEL_DATA=Object.freeze({armchair:ARMCHAIR,canape:CANAPE,cup:CUP,saucer:SAUCER,teapot:TEAPOT,tilttop:TILTTOP,bust:BUST,candelabra:CANDELABRA});
 export function bytesFrom(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer;}
 export function unpackSlot(s){
   const P=new Uint16Array(bytesFrom(s.pos)),N=new Int8Array(bytesFrom(s.nrm)),U=new Uint16Array(bytesFrom(s.uv)),p=new Float32Array(s.n*3),n=new Float32Array(s.n*3),u=new Float32Array(s.n*2);

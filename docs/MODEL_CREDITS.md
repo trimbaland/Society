@@ -11,3 +11,13 @@ The first asset-fidelity pass uses already converted CC0 Poly Haven models from 
 | teapot (maps only) | tea_set_01 | 4cbd02e5d82f31a6e6fa632ec29d827ebae48282 | CC0 |
 
 Geometry scaled and placed within the previous room footprint. Where decoding fails, show the existing procedural fallback. The rest of the room, portrait and evidence are original Society content. No copy of the Places room layout, baked light, custom art or audio has been imported. Repacking is reproducible with `tools/import_places_models.py` from the Places photoModel JSON and Pillow.
+
+## v0.2.6 additions
+
+| Society asset | Poly Haven source | Places blob | Licence |
+|---|---|---|---|
+| tilttop | round_wooden_table_01 | 5e9fc95f2d8cf9269b6fca5f889effa5c36d384e | CC0 |
+| bust | marble_bust_01 | 043f47995de43aabb224c27dcf844a9446cdf905 | CC0 |
+| candelabra (x2) | brass_candleholders | 866f7a05e7e1b3ecee4515306f59e5605c011560 | CC0 |
+
+The side table and bust use the near LOD; two mantel candelabra use the 1,595-triangle LOD to fit the room budget. All keep their maps and UVs from the verified Places CC0 pipeline. Placement/scale is new to Society. Texture repacking uses the same script. The bust is scenery, not a character.

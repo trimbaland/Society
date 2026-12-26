@@ -8,6 +8,7 @@ import {SessionTelemetry,formatTelemetry} from './telemetry.js';
 import {GARDEN_JPEG,PORTRAIT_JPEG} from '../assets/library-art.js';
 import {prepareModels} from './models.js';
 import {prepareSurfaces} from './surfaces.js';
+import {applyStaticBake} from './static-bake.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
@@ -73,7 +74,7 @@ function setupRenderer(art){
   renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
   scene=new T.Scene();rig=new T.Group();scene.add(rig);
   camera=new T.PerspectiveCamera(63,1,.05,30);rig.add(camera);
-  room=buildRoom(scene,art);
+  room=buildRoom(scene,art);room.staticBake=applyStaticBake(scene,room);
   // One-time scene capture for static specular response, never refreshed per frame.
   // No visible character, UI or interaction state is baked into the environment.
   const capture=new T.WebGLCubeRenderTarget(128,{format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter});
@@ -256,7 +257,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.5 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.6 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -292,6 +293,7 @@ globalThis.societyQA={
   getModelSources:()=>room?.modelSources,
   getMaterialSources:()=>room?.materialSources,
   getBakeStatus:()=>room?.baked,
+  getStaticBake:()=>room?.staticBake,
   hasLetterHover:()=>Boolean(room?.letterHover.visible),
   getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,
   getStaging:()=>room?{envelope:room.envelope.visible,openLetter:room.letter.visible,thomas:room.actor.visible}:null,

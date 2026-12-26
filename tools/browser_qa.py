@@ -60,13 +60,14 @@ try:
         mp.screenshot(path=str(OUT/'phone-library.png'),full_page=True)
         check('Phone story chapter 2',mp.get_by_role('heading',name='The letter at tea').is_visible())
         check('Phone layout fits viewport',mp.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        mp.get_by_role('button',name='Examine the envelope.').click()
+        mp.get_by_role('button',name='Read the underlined sentence again, then look at Thomas.').click()
         check('Notebook notification does not cover choices',mp.evaluate("""() => {
             const status=document.querySelector('#toast'), choice=document.querySelector('.choice');
             return status.textContent.includes('Notebook updated') &&
                 status.getBoundingClientRect().bottom <= choice.getBoundingClientRect().top;
         }"""))
-        mp.get_by_role('button',name='Examine the envelope.').click()
-        mp.get_by_role('button',name='Read the underlined sentence again, then look at Thomas.').click()
+        mp.screenshot(path=str(OUT/'phone-evidence-notification.png'),full_page=True)
         mp.get_by_role('button',name='Notebook',exact=True).click()
         check('Phone notebook shows letter',mp.get_by_role('heading',name='The contested letter').is_visible())
         mp.screenshot(path=str(OUT/'phone-notebook.png'),full_page=True)

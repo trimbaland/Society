@@ -1,168 +1,197 @@
-// Original, lightweight library greybox. No downloaded game meshes or imagery.
+// Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
+// Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
+import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox} from './decor.js';
+import {LETTER_QUOTE} from '../story/content.js';
+import {LETTER_POSITION} from './staging.js';
 const T=globalThis.THREE;
-const rng=(()=>{let s=1924;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}})();
-const SHADES=['#745139','#805b3b','#654932','#8f6847','#725037','#573e2e'];
-function canvasTexture(draw,w=512,h=512){
-  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
-  const texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;texture.anisotropy=4;return texture;
-}
-function floorTexture(){
-  const tx=canvasTexture((ctx,w,h)=>{
-    ctx.fillStyle='#775537';ctx.fillRect(0,0,w,h);
-    const ph=h/12,pw=w/3;
-    for(let r=0;r<12;r++)for(let c=-1;c<4;c++){
-      const x=c*pw+(r%3)*pw/3,y=r*ph;ctx.fillStyle=SHADES[Math.floor(rng()*SHADES.length)];ctx.fillRect(x,y,pw-1,ph-1);
-      ctx.strokeStyle='#382c2166';ctx.lineWidth=1.5;ctx.strokeRect(x,y,pw-1,ph-1);
-      for(let j=0;j<12;j++){ctx.strokeStyle='rgba(40,25,15,'+(0.04+rng()*.10)+')';ctx.beginPath();const yy=y+rng()*ph;ctx.moveTo(x,yy);ctx.bezierCurveTo(x+pw*.35,yy-3+rng()*6,x+pw*.65,yy-3+rng()*6,x+pw,yy);ctx.stroke();}
-    }
-  });
-  tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(3.4,3.4);return tx;
-}
-function rugTexture(){return canvasTexture((g,w,h)=>{
-  g.fillStyle='#6b3533';g.fillRect(0,0,w,h);
-  for(const [i,col] of [[10,'#c7a77b'],[19,'#473a2d'],[31,'#b78562'],[43,'#55302c'],[54,'#c7a77b']]){g.strokeStyle=col;g.lineWidth=4;g.strokeRect(i,i,w-2*i,h-2*i);}
-  g.fillStyle='#473e37';g.fillRect(64,64,w-128,h-128);
-  for(let y=78;y<h-65;y+=32)for(let x=78;x<w-65;x+=32){
-    g.strokeStyle='#aa9770';g.lineWidth=1.8;g.beginPath();g.moveTo(x,y-8);g.lineTo(x+8,y);g.lineTo(x,y+8);g.lineTo(x-8,y);g.closePath();g.stroke();
-    g.fillStyle='#9f6650';g.fillRect(x-2,y-2,4,4);
-  }
-  for(let j=0;j<2000;j++){g.fillStyle='rgba(253,232,185,.08)';g.fillRect(rng()*w,rng()*h,1,1);}
-},768,512);}
-function letterTexture(){return canvasTexture((g,w,h)=>{
-  g.fillStyle='#e7d7b0';g.fillRect(0,0,w,h);
-  g.strokeStyle='#a89269';g.lineWidth=4;g.strokeRect(18,18,w-36,h-36);
-  g.fillStyle='#48352a';g.font='italic 31px Georgia';g.textAlign='center';g.fillText('Private & Confidential',w/2,80);
-  g.textAlign='left';g.font='22px Georgia';['I cannot reconcile the figures','in the relief account with the','statement submitted in my name.'].forEach((line,i)=>g.fillText(line,40,130+40*i));
-  g.strokeStyle='#824e3f';g.lineWidth=3;g.beginPath();g.moveTo(40,218);g.lineTo(370,218);g.stroke();
-},512,300);}
-function windowTexture(){return canvasTexture((g,w,h)=>{
-  const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#cbd6c5');grad.addColorStop(.52,'#dfe2ce');grad.addColorStop(.53,'#8e9b71');grad.addColorStop(1,'#536747');g.fillStyle=grad;g.fillRect(0,0,w,h);
-  for(let i=0;i<55;i++){const x=rng()*w,y=h*.42+rng()*h*.25,r=15+rng()*45;g.fillStyle=['#687858','#7e906b','#9baa81','#586c4e'][Math.floor(rng()*4)];g.beginPath();g.ellipse(x,y,r*.75,r,0,0,Math.PI*2);g.fill();}
-  g.fillStyle='#b9b39a';g.beginPath();g.moveTo(w*.37,h);g.lineTo(w*.48,h*.57);g.lineTo(w*.53,h*.57);g.lineTo(w*.69,h);g.fill();
-},512,512);}
-export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:1.04,label:'Desk'}};
+export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:.69,label:'Desk'}};
 export function buildRoom(scene){
-  scene.background=new T.Color('#17271f');
-  scene.add(new T.HemisphereLight('#fff4d5','#4a4536',.72));
-  const day=new T.DirectionalLight('#fff0cb',.70);day.position.set(3.5,4,1.2);scene.add(day);
-  // One modest local practical; no shadow maps or additional per-frame light changes.
-  const lampLight=new T.PointLight('#ffbc68',.40,4.2,2);lampLight.position.set(-1.24,1.34,-.53);scene.add(lampLight);
-  const materials={};
-  function mat(key,color,opts={}){return materials[key]??(materials[key]=new T.MeshLambertMaterial({color,...opts}));}
-  const wood=mat('wood','#5d3b29'),trim=mat('trim','#815839'),dark=mat('dark','#3a2a20'),panel=mat('panel','#72513a'),wall=mat('wall','#74806a'),ceiling=mat('ceiling','#ddd6bd'),cream=mat('cream','#eee0bf'),brass=mat('brass','#b99850'),stone=mat('stone','#9d8b73'),black=mat('black','#202823'),green=mat('green','#48594a'),red=mat('red','#6e4140');
-  const boxGeo=new T.BoxGeometry(1,1,1),batches=new Map(),tmp=new T.Object3D();
-  function box(x,y,z,w,h,d,m,ry=0){
-    tmp.position.set(x,y,z);tmp.rotation.set(0,ry,0);tmp.scale.set(w,h,d);tmp.updateMatrix();
-    if(!batches.has(m))batches.set(m,[]);batches.get(m).push(tmp.matrix.clone());
+  const rng=random(1924);
+  scene.background=new T.Color('#253228');
+  const sky=new T.HemisphereLight('#fff0d9','#6e6251',.72);scene.add(sky);
+  const day=new T.DirectionalLight('#fff4da',1.05);day.position.set(4.5,4,0);scene.add(day);
+  const bounce=new T.DirectionalLight('#b7c8ce',.19);bounce.position.set(-2,2,-2);scene.add(bounce);
+  const lampLight=new T.PointLight('#ffbb78',.32,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
+  const materials={},batches=new Map(),tmp=new T.Object3D();
+  const woodTex=woodMap(),leatherTex=leatherMap();
+  function mat(key,color,opts={}){if(!materials[key]){const m=new T.MeshLambertMaterial({color,...opts});m.color.convertSRGBToLinear();materials[key]=m;}return materials[key];}
+  const wood=mat('wood','#e0c3aa',{map:woodTex}),trim=mat('trim','#ffdfb6',{map:woodTex}),dark=mat('dark','#a17e64',{map:woodTex}),panel=mat('panel','#e7c7a6',{map:woodTex});
+  const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#bd9b58'),brassDark=mat('brassDark','#866c3c'),stone=mat('stone','#bdb09b'),black=mat('black','#252b28');
+  const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#8d554d',{map:leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
+  const boxGeo=new T.BoxGeometry(1,1,1),roundGeo=roundedBox(.18,5),sphereGeo=new T.SphereGeometry(1,16,10),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
+  function batch(geo,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+    tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix();
+    if(!batches.has(geo))batches.set(geo,new Map());const group=batches.get(geo);if(!group.has(m))group.set(m,[]);group.get(m).push(tmp.matrix.clone());
   }
+  function box(x,y,z,w,h,d,m,ry=0){batch(boxGeo,m,x,y,z,w,h,d,0,ry);}
+  function round(x,y,z,w,h,d,m,ry=0){batch(roundGeo,m,x,y,z,w,h,d,0,ry);}
+  function oval(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(sphereGeo,m,x,y,z,w,h,d,rx,ry,rz);}
+  function cyl(x,y,z,r,h,m,rx=0,ry=0,rz=0){batch(cylGeo,m,x,y,z,r,h,r,rx,ry,rz);}
+  function ring(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(torusGeo,m,x,y,z,w,h,d,rx,ry,rz);}
   function mesh(geo,m,x,y,z,rx=0,ry=0,rz=0){const v=new T.Mesh(geo,m);v.position.set(x,y,z);v.rotation.set(rx,ry,rz);scene.add(v);return v;}
-  // Exact metres, shell with simple openings and trim. No camera-moving animations.
-  const floor=mesh(new T.PlaneGeometry(6.8,6.6),new T.MeshLambertMaterial({map:floorTexture()}),0,0,0,-Math.PI/2);
-  mesh(new T.PlaneGeometry(3.9,3.4),new T.MeshLambertMaterial({map:rugTexture()}),-.15,.012,.0,-Math.PI/2);
+  // Architectural shell. A complete ceiling and room corners, true window openings.
+  const floor=mesh(new T.PlaneGeometry(6.8,6.6),new T.MeshLambertMaterial({map:floorMap()}),0,0,0,-Math.PI/2);
+  mesh(new T.PlaneGeometry(3.9,3.4),new T.MeshLambertMaterial({map:rugMap()}),-.15,.012,0,-Math.PI/2);
   box(0,3.55,0,6.8,.12,6.6,ceiling);
-  box(0,1.75,-3.3,6.85,3.5,.15,wall);
-  box(-3.4,1.75,0,.15,3.5,6.6,wall);
-  box(0,1.75,3.3,6.8,3.5,.15,wall);
-  // Window wall: solid lower and upper bands; true openings with distant proxy view.
+  box(0,1.75,-3.3,6.85,3.5,.15,wall);box(-3.4,1.75,0,.15,3.5,6.6,wall);box(0,1.75,3.3,6.8,3.5,.15,wall);
   box(3.4,.51,0,.15,1.02,6.6,wall);box(3.4,3.15,0,.15,.7,6.6,wall);
   for(const z of [-3.02,0,3.02])box(3.4,1.92,z,.15,1.83,.56,wall);
-  const windowMat=new T.MeshBasicMaterial({map:windowTexture()});
+  const windowMat=new T.MeshBasicMaterial({map:gardenMap()});
+  const drape=mat('drape','#746652',{map:leatherTex}),drapeDark=mat('drapeDark','#554837',{map:leatherTex});
   for(const z of [-1.52,1.52]){
     mesh(new T.PlaneGeometry(2.45,1.92),windowMat,3.49,1.91,z,0,-Math.PI/2);
-    box(3.28,1.00,z,.30,.10,2.5,cream);box(3.28,2.86,z,.17,.10,2.52,cream);
+    box(3.25,1.00,z,.37,.11,2.56,cream);box(3.28,2.86,z,.17,.13,2.54,cream);
     for(const zz of [z-1.22,z,z+1.22])box(3.28,1.93,zz,.12,1.91,.067,cream);
     box(3.28,1.90,z,.12,.065,2.45,cream);
-    for(const zz of [z-.61,z+.61])box(3.28,2.36,zz,.08,.91,.032,cream);
-    box(3.10,2.93,z,.12,.12,2.68,wood);
-    for(const zz of [z-1.28,z+1.28]){
-      for(let j=0;j<5;j++)box(3.15+(j%2)*.04,1.90,zz+(j-2)*.07,.15,1.88,.085,green);
+    for(const zz of [z-.61,z+.61]){box(3.28,2.36,zz,.08,.91,.032,cream);box(3.28,1.45,zz,.08,.91,.032,cream);}
+    cyl(3.05,2.99,z,.035,2.85,brass,Math.PI/2);for(const zz of [z-1.45,z+1.45])oval(3.05,2.99,zz,.052,.052,.052,brass);
+    for(const sign of [-1,1]){
+      const zz=z+sign*1.22;
+      for(let j=0;j<7;j++){
+        const a=(j-3)*.07;round(3.13+(j%2)*.045,2.34,zz+a,.18,1.23,.10,j%2?drapeDark:drape);
+        round(3.13+(j%2)*.045,1.31,zz+sign*.09+a*.67,.20,1.08,.085,j%2?drapeDark:drape);
+      }
+      box(2.998,1.75,zz+sign*.05,.024,.047,.39,brass);
+      oval(2.98,1.65,zz+sign*.1,.024,.09,.024,brass);
     }
   }
-  // Carpentry: panel rails, skirting, cornice; repeated shapes instanced.
+  // Multilayer panelling and cornice; window/door trim in cream and stained oak.
   for(const z of [-3.20,3.20]){
-    box(0,.15,z,6.7,.30,.10,dark);box(0,1.01,z,6.7,.11,.14,trim);box(0,3.36,z,6.7,.14,.14,cream);
-    for(let x=-3.05;x<3.2;x+=.82){box(x,.57,z,.78,.76,.07,wood);box(x,.57,z+(z<0?.06:-.06),.66,.61,.025,panel);}
+    const f=z<0?1:-1;
+    box(0,.15,z,6.7,.30,.10,dark);box(0,.31,z+f*.045,6.7,.035,.15,trim);box(0,1.01,z,6.7,.11,.14,trim);box(0,1.09,z+f*.027,6.7,.04,.16,dark);
+    box(0,3.36,z,6.7,.14,.14,cream);box(0,3.28,z+f*.04,6.7,.05,.18,cream);box(0,3.42,z+f*.06,6.7,.05,.25,cream);
+    for(let x=-3.05;x<3.2;x+=.82){
+      box(x,.57,z,.78,.76,.07,wood);box(x,.57,z+f*.057,.66,.61,.025,dark);box(x,.57,z+f*.073,.56,.51,.025,panel);
+      for(const q of [-1,1]){box(x+q*.31,.57,z+f*.09,.024,.60,.028,trim);box(x,.57+q*.29,z+f*.09,.64,.024,.028,trim);}
+    }
   }
   for(const x of [-3.31,3.31]){
-    box(x,.15,0,.10,.30,6.5,dark);box(x,1.01,0,.14,.11,6.5,trim);box(x,3.36,0,.14,.14,6.5,cream);
-    for(let z=-2.85;z<3.2;z+=.82){box(x,.57,z,.07,.76,.78,wood);box(x+(x<0?.06:-.06),.57,z,.025,.61,.66,panel);}
+    const f=x<0?1:-1;
+    box(x,.15,0,.10,.30,6.5,dark);box(x+f*.045,.31,0,.15,.035,6.5,trim);box(x,1.01,0,.14,.11,6.5,trim);
+    box(x,3.36,0,.14,.14,6.5,cream);box(x+f*.04,3.28,0,.18,.05,6.5,cream);
+    for(let z=-2.85;z<3.2;z+=.82){box(x,.57,z,.07,.76,.78,wood);box(x+f*.06,.57,z,.025,.61,.66,dark);box(x+f*.075,.57,z,.03,.51,.56,panel);}
   }
-  // Two back-wall bookcases, carefully bounded, each shelf populated with instanced books.
-  const books=['#7b4438','#4b5c45','#484742','#a18149','#75513c','#364b50'].map((col,i)=>mat('book'+i,col));
+  // Tall bookcases with cornices, recessed backs and individually varied cloth/leather spines.
+  const books=['#784238','#455d4a','#48443c','#a08046','#76503c','#3e5660','#464949'].map((col,i)=>mat('book'+i,col,{map:leatherTex}));
   for(const center of [-2.18,2.18]){
-    box(center,1.76,-3.00,1.95,2.83,.40,wood);
-    for(const x of [center-.99,center+.99])box(x,1.76,-2.76,.10,2.83,.49,trim);
-    for(let y=.45;y<=3.08;y+=.52){
-      box(center,y,-2.75,1.95,.075,.49,trim);let x=center-.88;
-      while(x<center+.86){
-        const bw=.065+rng()*.075,bh=.24+rng()*.18;
-        box(x+bw/2,y+.04+bh/2,-2.66,bw-.009,bh,.24,books[Math.floor(rng()*books.length)]);
-        if(rng()<.5)box(x+bw/2,y+.07+bh*.66,-2.531,bw-.018,.016,.005,brass);
+    box(center,1.78,-3.08,1.98,2.90,.30,dark);
+    for(const x of [center-1,center+1]){box(x,1.77,-2.76,.11,2.90,.49,wood);box(x,1.77,-2.50,.055,2.78,.036,trim);}
+    for(let level=0;level<5;level++){
+      const y=.42+level*.55;
+      box(center,y,-2.75,1.98,.081,.49,wood);box(center,y+.008,-2.494,1.98,.038,.032,trim);let x=center-.90;
+      while(x<center+.87){
+        const bw=.055+rng()*.085,bh=.25+rng()*.23;
+        if(x+bw>center+.92)break;
+        const b=books[Math.floor(rng()*books.length)],bh0=y+.042+bh/2;
+        box(x+bw/2,bh0,-2.66,bw-.007,bh,.24,b);
+        for(const offset of [.038,bh-.045])box(x+bw/2,y+.043+offset,-2.537,bw-.016,.008,.007,brassDark);
+        if(rng()<.72){box(x+bw/2,y+.043+bh*.63,-2.537,bw-.021,.036,.008,dark);box(x+bw/2,y+.043+bh*.63,-2.532,bw-.032,.005,.006,brass);}
         x+=bw;
+        if(rng()<.07)x+=.025;
       }
     }
-    box(center,3.24,-2.77,2.03,.15,.48,trim);
+    for(const [yy,width,depth,thick] of [[3.17,2.03,.49,.10],[3.25,2.12,.54,.07],[3.31,2.18,.59,.04]])box(center,yy,-2.76,width,thick,depth,trim);
+    box(center,.21,-2.77,2.08,.16,.52,dark);
   }
-  // Mantel, fireplace, and portrait above. Simple sculptural placeholders.
-  box(0,.41,-3.12,1.08,.82,.16,black);
-  box(0,.10,-2.76,1.78,.18,.80,stone);box(0,.95,-2.84,1.70,.22,.46,stone);
-  for(const x of [-.68,.68]){box(x,.50,-2.91,.27,.87,.40,stone);box(x,.46,-2.67,.08,.67,.04,cream);}
-  box(0,1.08,-2.72,1.94,.09,.62,wood);
-  box(0,2.15,-3.18,1.10,1.26,.08,brass);box(0,2.15,-3.125,.96,1.10,.025,dark);
-  // Original abstract silhouette, not a finished portrait.
-  mesh(new T.SphereGeometry(.18,12,8),mat('portrait','#82785d'),0,2.38,-3.10);
-  box(0,2.02,-3.085,.47,.42,.025,mat('portraitcoat','#51483d'));
-  // Desk footprint, writing surface, drawers and shaped legs.
+  // Fireplace: inset firebox, moulded surround, grate, hearth, mantel clock and candlesticks.
+  box(0,.42,-3.11,1.08,.85,.16,black);
+  box(0,.09,-2.76,1.82,.15,.82,stone);box(0,.94,-2.86,1.72,.23,.47,stone);
+  for(const x of [-.68,.68]){
+    box(x,.48,-2.91,.28,.84,.40,stone);box(x,.47,-2.677,.18,.67,.045,cream);box(x,.13,-2.68,.31,.11,.12,stone);
+    for(const xx of [x-.06,x,x+.06])box(xx,.48,-2.635,.021,.56,.02,stone);
+  }
+  box(0,1.07,-2.72,1.94,.09,.62,wood);box(0,1.115,-2.72,1.99,.045,.66,trim);
+  for(const x of [-.39,-.26,-.13,0,.13,.26,.39])box(x,.23,-2.801,.026,.28,.027,black);
+  box(0,.34,-2.80,.89,.035,.042,black);box(0,.13,-2.80,.89,.04,.045,black);
+  for(const x of [-.24,.03,.27]){batch(cylGeo,wood,x,.19,-2.99,.075,.36,.065,0,0,Math.PI/2);}
+  // Framed ancestor portrait, an original illustrative canvas.
+  box(0,2.14,-3.17,1.15,1.32,.08,dark);box(0,2.14,-3.12,1.10,1.27,.065,brassDark);
+  for(const x of [-.51,.51]){box(x,2.14,-3.067,.073,1.22,.055,brass);box(x*.89,2.14,-3.041,.018,1.15,.023,brassDark);}
+  for(const y of [1.53,2.75]){box(0,y,-3.067,1.10,.066,.055,brass);box(0,2.14+(y-2.14)*.9,-3.041,.94,.018,.026,brassDark);}
+  mesh(new T.PlaneGeometry(.91,1.09),new T.MeshBasicMaterial({map:portraitMap()}),0,2.14,-3.04);
+  const clockFace=texture((g,w,h)=>{g.fillStyle='#e2d5b1';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#433b32';g.font='24px Georgia';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;g.fillText(String(i),w/2+Math.sin(a)*w*.36,h/2-Math.cos(a)*h*.36);}g.strokeStyle='#49382b';g.lineWidth=4;g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w*.37,h*.33);g.moveTo(w/2,h/2);g.lineTo(w*.70,h*.37);g.stroke();},128,128);
+  round(0,1.24,-2.70,.34,.27,.15,dark);ring(0,1.27,-2.615,.118,.118,.095,brass);mesh(new T.CircleGeometry(.107,24),new T.MeshBasicMaterial({map:clockFace}),0,1.27,-2.603);
+  for(const x of [-.65,.65]){cyl(x,1.16,-2.68,.075,.035,brass);cyl(x,1.27,-2.68,.025,.20,brass);cyl(x,1.385,-2.68,.047,.035,brass);cyl(x,1.455,-2.68,.022,.12,cream);}
+  // Polished writing table; shaped feet and drawer fronts.
   const dx=-.35,dz=-.32;
-  box(dx,.76,dz,1.65,.10,.88,trim);
-  box(dx,.62,dz,1.55,.18,.77,wood);
-  for(const x of [dx-.69,dx+.69])for(const z of [dz-.34,dz+.34]){box(x,.34,z,.12,.68,.12,wood);box(x,.07,z,.17,.10,.17,trim);}
-  for(const x of [dx-.48,dx,dx+.48]){
-    box(x,.63,dz+.397,.43,.115,.035,panel);box(x,.63,dz+.426,.12,.026,.025,brass);
+  round(dx,.77,dz,1.67,.09,.90,trim);box(dx,.714,dz,1.63,.045,.86,dark);box(dx,.62,dz,1.53,.17,.76,wood);
+  const turned=new T.LatheGeometry([new T.Vector2(.055,0),new T.Vector2(.07,.035),new T.Vector2(.05,.085),new T.Vector2(.042,.18),new T.Vector2(.065,.30),new T.Vector2(.052,.37),new T.Vector2(.07,.46),new T.Vector2(.08,.51),new T.Vector2(.08,.59)],14);
+  for(const x of [dx-.69,dx+.69])for(const z of [dz-.34,dz+.34]){batch(turned,wood,x,.045,z,1,1,1);box(x,.58,z,.15,.12,.15,trim);}
+  for(const x of [dx-.48,dx,dx+.48]){box(x,.63,dz+.397,.43,.115,.035,panel);box(x,.63,dz+.421,.39,.082,.022,dark);box(x,.63,dz+.438,.35,.059,.013,wood);box(x,.63,dz+.452,.085,.027,.014,brassDark);ring(x,.619,dz+.468,.045,.026,.040,brass);}
+  // Leather-topped blotter and real separate closed/open letter meshes.
+  round(dx,.826,dz+.13,.91,.022,.53,greenDark);
+  for(const x of [dx-.429,dx+.429])box(x,.841,dz+.13,.013,.006,.492,brassDark);
+  for(const z of [dz-.125,dz+.385])box(dx,.841,z,.85,.006,.013,brassDark);
+  const letter=mesh(new T.PlaneGeometry(.31,.19),new T.MeshLambertMaterial({map:letterMap(LETTER_QUOTE),side:T.DoubleSide}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z,-Math.PI/2,0,-.08);
+  const envelope=mesh(new T.PlaneGeometry(.30,.18),new T.MeshLambertMaterial({map:envelopeMap(),side:T.DoubleSide}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z,-Math.PI/2,0,-.08);
+  letter.name='Open letter';envelope.name='Sealed envelope';letter.visible=false;
+  const letterHit=mesh(new T.BoxGeometry(.37,.10,.25),new T.MeshBasicMaterial({visible:false}),LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z);letterHit.name='Letter hit area';
+  round(dx+.55,.839,dz-.11,.28,.066,.36,redDark);box(dx+.55,.875,dz-.11,.249,.042,.330,cream);box(dx+.55,.901,dz-.11,.282,.015,.362,red);
+  box(dx+.55,.875,dz-.279,.28,.057,.024,redDark);
+  // Porcelain, saucer, teaspoon, tray and brass-shaded lamp.
+  round(dx-.50,.825,dz+.12,.40,.026,.28,brassDark);
+  cyl(dx-.47,.852,dz+.13,.092,.019,cream);ring(dx-.47,.864,dz+.13,.075,.075,.065,brassDark,Math.PI/2);
+  mesh(new T.CylinderGeometry(.056,.041,.070,24,1,true),new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide,map:leatherTex}),dx-.47,.903,dz+.13);
+  cyl(dx-.47,.934,dz+.13,.052,.003,mat('tea','#6b442b'));ring(dx-.47,.938,dz+.13,.054,.054,.024,brass,Math.PI/2);
+  ring(dx-.405,.91,dz+.13,.024,.028,.018,cream);oval(dx-.35,.852,dz+.198,.023,.006,.035,brass);box(dx-.35,.854,dz+.245,.010,.008,.085,brass);
+  cyl(-1.04,.843,-.56,.14,.032,brassDark);cyl(-1.04,.87,-.56,.105,.038,brass);cyl(-1.04,1.045,-.56,.023,.33,brass);
+  oval(-1.04,1.04,-.56,.044,.096,.044,brassDark);
+  const shade=new T.MeshLambertMaterial({color:'#e4c482',side:T.DoubleSide,emissive:'#6d4d1f'});shade.color.convertSRGBToLinear();shade.emissive.convertSRGBToLinear();
+  mesh(new T.CylinderGeometry(.11,.228,.23,24,1,true),shade,-1.04,1.238,-.56);
+  ring(-1.04,1.125,-.56,.226,.226,.014,brassDark,Math.PI/2);ring(-1.04,1.35,-.56,.11,.11,.016,brassDark,Math.PI/2);
+  // Rounded upholstered chairs with rolled arms, piping, buttoned backs and turned feet.
+  function chair(x,z,m,deep){
+    round(x,.35,z,.76,.21,.73,deep);round(x,.50,z+.035,.60,.19,.59,m);
+    round(x,.87,z-.31,.76,.73,.23,deep);
+    round(x,.85,z-.19,.64,.60,.135,m);
+    for(const xx of [x-.345,x+.345]){
+      round(xx,.66,z,.19,.31,.72,m);oval(xx,.74,z+.285,.108,.103,.119,m);
+      for(const zz of [z-.25,z+.25]){cyl(xx,.16,zz,.039,.19,wood);oval(xx,.07,zz,.055,.055,.055,dark);}
+      for(const yy of [.40,.70])oval(xx+Math.sign(xx-x)*.094,yy,z+.20,.009,.009,.009,brass);
+    }
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)oval(x+(i-1)*.18,.74+j*.13,z-.105,.016,.016,.009,deep);
+    for(let i=0;i<6;i++)oval(x-.28+i*.112,.40,z+.371,.010,.010,.008,brass);
   }
-  // Writing pad, book, tray and porcelain. Letter is a separately selectable mesh.
-  box(dx,.82,dz,.85,.025,.48,green);
-  const letter=mesh(new T.PlaneGeometry(.31,.19),new T.MeshLambertMaterial({map:letterTexture(),side:T.DoubleSide}),dx+.03,.846,dz+.08,-Math.PI/2,0,-.08);
-  letter.name='letter';
-  const letterHit=mesh(new T.BoxGeometry(.37,.08,.25),new T.MeshBasicMaterial({visible:false}),dx+.03,.863,dz+.08);letterHit.name='letter-hit';
-  box(dx+.56,.843,dz-.11,.28,.085,.36,red);
-  box(dx+.56,.886,dz-.11,.255,.012,.33,cream);
-  box(dx-.5,.826,dz+.11,.39,.025,.25,brass);
-  mesh(new T.CylinderGeometry(.085,.075,.025,16),cream,dx-.47,.865,dz+.11);
-  mesh(new T.CylinderGeometry(.056,.045,.080,16,1,true),cream,dx-.47,.919,dz+.11);
-  mesh(new T.CylinderGeometry(.051,.051,.003,16),mat('tea','#6b442b'),dx-.47,.955,dz+.11);
-  mesh(new T.TorusGeometry(.026,.008,6,12),cream,dx-.413,.92,dz+.11);
-  // Table lamp with shade, explicitly low complexity.
-  mesh(new T.CylinderGeometry(.13,.15,.045,12),brass,-1.00,.84,-.59);
-  mesh(new T.CylinderGeometry(.025,.025,.39,10),brass,-1.00,1.025,-.59);
-  mesh(new T.CylinderGeometry(.11,.23,.22,16,1,true),new T.MeshLambertMaterial({color:'#dbc38e',side:T.DoubleSide,emissive:'#442f12'}),-1.00,1.24,-.59);
-  // Armchair near desk, sofa left, side table. Forms represent scale, not final upholstery.
-  function chair(x,z,m){
-    box(x,.34,z,.73,.22,.69,m);box(x,.50,z,.62,.16,.60,m);box(x,.84,z-.32,.73,.66,.17,m);
-    for(const xx of [x-.34,x+.34]){box(xx,.66,z,.15,.29,.69,m);for(const zz of [z-.25,z+.25])box(xx,.14,zz,.085,.26,.085,wood);}
+  chair(-1.61,.91,green,greenDark);chair(1.82,.56,red,redDark);
+  // Sofa on the west wall, visible when turning; shaped cushions and separate arms.
+  round(-2.87,.36,-.39,.77,.30,1.67,greenDark);round(-3.17,.82,-.39,.24,.70,1.65,greenDark);
+  for(const z of [-.77,-.01]){round(-2.83,.57,z,.64,.20,.72,green);round(-3.04,.83,z,.13,.56,.72,green);}
+  for(const z of [-1.17,.39]){round(-2.86,.68,z,.82,.32,.22,green);oval(-2.52,.72,z,.12,.11,.125,green);}
+  // Door clearly closed, not a navigation target in this excerpt.
+  box(-1.82,1.23,3.12,1.23,2.48,.11,trim);box(-1.82,1.23,3.057,1.04,2.27,.065,wood);
+  for(const y of [.60,1.72]){box(-1.82,y,3.012,.81,.90,.029,dark);box(-1.82,y,2.991,.72,.81,.026,panel);}
+  oval(-1.42,1.04,2.95,.044,.044,.041,brass);
+  // Thomas: provisional original, clothed scale/pose study; not a production face or rig.
+  const actor=new T.Group();actor.position.set(.98,0,-.77);scene.add(actor);
+  function part(geo,m,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,parent=actor){const p=new T.Mesh(geo,m);p.position.set(x,y,z);p.scale.set(sx,sy,sz);p.rotation.set(rx,ry,rz);parent.add(p);return p;}
+  const suit=mat('suit','#333a35',{map:leatherTex}),suitShade=mat('suitShade','#252e29'),shirt=mat('shirt','#eee9d9'),skin=mat('skin','#bc9678'),skinShade=mat('skinShade','#9a745c'),hair=mat('hair','#4a3b2c'),eye=mat('eye','#493c31');
+  const torso=new T.Group();torso.position.y=1.22;actor.add(torso);
+  part(roundGeo,suit,0,0,0,.37,.57,.23,0,0,0,torso);
+  part(roundGeo,shirt,0,.105,.125,.11,.27,.027,0,0,0,torso);
+  for(const sign of [-1,1]){
+    part(roundGeo,suitShade,sign*.065,.075,.142,.065,.24,.025,0,0,sign*.29,torso);
+    part(roundGeo,shirt,sign*.041,.244,.139,.056,.055,.026,0,0,sign*.32,torso);
+    // Sleeves slope inward toward folded hands rather than a T-pose.
+    part(sphereGeo,suit,sign*.195,.08,0,.075,.20,.075,0,0,sign*-.09,torso);
+    part(sphereGeo,suit,sign*.185,-.17,.10,.065,.16,.068,-.65,0,sign*-.27,torso);
+    part(roundGeo,shirt,sign*.132,-.258,.19,.065,.07,.075,-.3,0,0,torso);
+    part(sphereGeo,skin,sign*.078,-.27,.222,.063,.036,.035,0,0,sign*.15,torso);
+    part(new T.CylinderGeometry(.085,.061,.67,12),suit,sign*.099,.61,0,1,1,1,0,0,sign*.018);
+    part(roundGeo,black,sign*.10,.105,.05,.15,.135,.27);
   }
-  chair(-1.61,.91,green);chair(1.82,.56,red);
-  box(-2.87,.37,-.39,.76,.30,1.65,green);box(-2.90,.57,-.39,.69,.15,1.50,green);box(-3.18,.79,-.39,.20,.63,1.65,green);
-  for(const z of [-1.12,.34])box(-2.86,.68,z,.82,.29,.19,green);
-  // Door and period wall detail.
-  box(-1.82,1.22,3.19,1.07,2.45,.12,wood);box(-1.82,1.22,3.11,.86,2.22,.025,panel);
-  for(const y of [.60,1.72])box(-1.82,y,3.07,.68,.83,.03,dark);
-  box(-1.42,1.04,3.04,.07,.07,.05,brass);
-  // Thomas: deliberately faceless, low-poly articulated stand-in.
-  const actor=new T.Group();actor.position.set(.99,0,-.84);scene.add(actor);
-  function part(geo,m,x,y,z,rz=0){const p=new T.Mesh(geo,m);p.position.set(x,y,z);p.rotation.z=rz;actor.add(p);return p;}
-  const suit=mat('suit','#353c37'),skin=mat('skin','#a88868'),shirt=mat('shirt','#e4dfcb');
-  part(new T.CylinderGeometry(.19,.17,.55,10),suit,0,1.23,0);
-  part(new T.SphereGeometry(.13,12,8),skin,0,1.68,0);
-  part(new T.CylinderGeometry(.06,.065,.09,8),shirt,0,1.54,0);
-  part(new T.BoxGeometry(.08,.30,.015),shirt,0,1.32,.17);
-  for(const k of [-1,1]){
-    part(new T.CylinderGeometry(.064,.046,.53,8),suit,k*.245,1.19,.01,k*-.12);
-    part(new T.SphereGeometry(.047,8,6),skin,k*.275,.91,.01);
-    part(new T.CylinderGeometry(.084,.065,.69,8),suit,k*.095,.60,0);
-    part(new T.BoxGeometry(.15,.10,.25),black,k*.095,.09,.04);
-  }
-  actor.name='Thomas scale stand-in';
-  for(const [m,matrices] of batches){const inst=new T.InstancedMesh(boxGeo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}
-  return {letter,letterHit,actor,spots:SPOTS,floor};
+  for(const y of [-.08,-.18])part(sphereGeo,brassDark,0,y,.131,.010,.010,.007,0,0,0,torso);
+  part(roundGeo,suitShade,0,.175,.150,.086,.038,.022,0,0,0,torso);
+  const head=new T.Group();head.position.set(0,1.64,.015);actor.add(head);
+  part(sphereGeo,skin,0,0,0,.115,.151,.100,0,0,0,head);
+  part(sphereGeo,skinShade,0,-.055,.024,.087,.081,.079,0,0,0,head);
+  part(sphereGeo,skin,0,-.016,.098,.022,.032,.037,0,0,0,head);
+  part(sphereGeo,hair,0,.088,-.017,.119,.079,.102,0,0,0,head);
+  part(sphereGeo,hair,-.026,.091,.053,.085,.039,.060,0,0,-.27,head);
+  for(const sign of [-1,1]){part(sphereGeo,skin,sign*.111,-.002,0,.019,.035,.026,0,0,0,head);part(sphereGeo,eye,sign*.044,.014,.091,.014,.008,.005,0,0,0,head);part(roundGeo,hair,sign*.044,.032,.089,.036,.008,.009,0,0,sign*.08,head);}
+  part(roundGeo,skinShade,0,-.076,.091,.051,.007,.008,0,0,0,head);
+  part(new T.CylinderGeometry(.055,.058,.11,10),skin,0,1.50,0);
+  actor.name='Thomas provisional character study';
+  // Static instances are allocated once, with conservative bounds. Three r128 does not cull instance meshes.
+  for(const [geo,group] of batches)for(const [m,matrices] of group){const inst=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}
+  return {letter,envelope,letterHit,actor,torso,head,spots:SPOTS,floor};
 }

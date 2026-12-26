@@ -1,5 +1,5 @@
 import {createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseList,leadOf} from './core.js';
-import {CHAPTERS,PEOPLE} from '../story/content.js';
+import {CHAPTERS,PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
 const $=id=>document.getElementById(id);
 const root=$('root'), journal=$('journal'),settings=$('settings'),confirm=$('confirm-reset');
@@ -20,7 +20,7 @@ function home(){
   const actions=el('div','start-actions');
   add(actions,button(story.revision?'Continue the weekend':'Begin the weekend','primary',()=>start('story')),button(slice.revision?'Continue the library excerpt':'Play the library excerpt','secondary',()=>start('slice')));
   const xr=el('a','secondary','Explore the 3D library');xr.href='./library.html';actions.append(xr);copy.append(actions);
-  const a=el('p','small','Short narrative prototype with five abbreviated chapters. The 3D room is an early greybox, not final artwork.');copy.append(a);
+  const a=el('p','small','Short narrative prototype with five abbreviated chapters. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
   add(visual,el('figcaption',null,'A letter, an invitation and a choice.'));
   add(hero,copy,visual);root.append(hero);
 }
@@ -44,7 +44,9 @@ function render(){
   add(scene,el('h1',null,n.title),el('p','description',n.description));
   const person=PEOPLE[n.speaker],sr=el('div','speaker-row'),initial=el('div','initial',person.name.split(' ').map(x=>x[0]).slice(0,2).join(''));
   initial.setAttribute('aria-hidden','true');const ident=el('div');add(ident,el('div','speaker',person.name),el('div','speaker-role',person.role));add(sr,initial,ident);scene.append(sr);
-  scene.append(el('p','line',n.line));
+  if(state.node==='letter_read'){
+    const paper=el('blockquote','evidence-paper');add(paper,el('p','eyebrow','Private & confidential'),el('p','paper-quote',LETTER_QUOTE),el('p','small','This copy has no visible signature. It is an allegation, not proof.'));scene.append(paper);
+  }else scene.append(el('p','line',n.line));
   if(finished){
     if(endingOf(state))scene.append(el('p','ending-title',endingOf(state).subtitle));
     else scene.append(el('p','ending-title','Library excerpt complete'));

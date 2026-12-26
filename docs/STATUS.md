@@ -1,20 +1,21 @@
-# Development checkpoint 0.1.0
+# Development checkpoint 0.2.0 — material, staging and evidence pass
 
-## Implemented
-Story schema/reducer, 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups, 3D room and interactive letter. WebXR hand-joint pinch state machine, room-anchored choice panel and fixed-spot fade teleport are experimental.
+The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
-## Verified locally
-- Node test suite: 15/15 passed. 1,867 guard-equivalent reachable states, all 21 nodes, all 46 authored choice edges and all four story endings reached. The projection retains fields relevant to existing guards; it does not enumerate every possible cosmetic event trace.
-- Syntax checks for JS passed.
-- Browser QA is executed in GitHub Actions because the workspace has no local Chromium binary. [Successful baseline run](https://github.com/trimbaland/Society/actions/runs/51918064621): 12/12 real-browser checks passed, including WebGL renders, shared story/3D state, phone viewport, evidence notebook, and offline reload/resume. [Actual browser screenshots and report](https://github.com/trimbaland/Society/actions/runs/51918064621/artifacts/17900152028) (download ZIP). The door and desk views reported 43 draw calls, 7,368 triangles and 10 shader programs each in desktop single-view Chromium software WebGL. This is a geometry/render proxy, not a headset performance result.
-- Review of the baseline screenshots found the phone notification could obscure choice labels. The notification is now a non-overlay inline status, with a specific browser regression assertion and an updated service-worker cache; node and syntax tests passed again locally. The first revised workflow reached the new assertion but the check was incorrectly placed after a choice that adds no evidence. The test now checks immediately after reading the letter, when the notification is actually present, and captures an extra screenshot. Consult the latest workflow for the revised browser result.
+## Changes in this checkpoint
 
+- Original texture studies: oak grain, wallpaper, world-space floor and rug contact gradients, woven rug medallion, leather, garden backdrop, envelope, letter, a fictional ancestor portrait. Deterministic generated textures only. No external images, meshes, sound or asset licensing dependencies.
+- Existing metric shell enriched with layered panelling, recessed bookcases, individually banded books, moulded fireplace, brass accessories, shaped desk legs, rounded leather chairs/sofa, draped curtains, and an original clothed Thomas scale/pose study. Instanced static geometry with shared material maps; no dynamic shadow maps or per-frame texture generation.
+- Sealed/open letter and character visibility follow the story's custody and current node. The open letter uses the exact canonical quote; reading is legible on a separate high-contrast paper panel on phone, desktop and in VR. Mrs Hale is off-screen until a later character pass.
+- A closer desk spot enables experimental one-hand near-letter selection, while pointing and explicit menu actions continue to work. One semantic selection on stable pinch release, no direct grabbing or physics. Side-anchored, repositionable VR panel should leave more of the view available; physical validation required.
+- Baseline CI: [15 Node and 13 browser checks passed](https://github.com/trimbaland/Society/actions/runs/51918528216), [v0.1 actual renders](https://github.com/trimbaland/Society/actions/runs/51918528216/artifacts/17900089048). Baseline desktop room 43 calls / 7,368 triangles / 10 programs.
 
-## Not verified / limitations
-- Physical Quest 3S: no session, hand tracking, locomotion comfort, CPU/GPU metrics or thermal soak tested.
-- Room is a scale/staging greybox, procedural placeholder textures and mannequin. No lightmap bake, final material/art fidelity, face/rig animation, production VO, spatial audio or natural direct grab/handoff. A button or pointed letter opens the same semantic scene.
-- The six-NPC dinner has not been stress-tested. Performance budget is provisional only. Do not call this shippable.
-- Save is browser local; clearing site data loses progress. No cloud sync. PWA offline depends on a successful first online cache installation.
+## Verification
 
-## Next gate
-Check the latest browser workflow and revised screenshots, then run one physical Quest session on trusted HTTPS: hands-only entry, one hand at a time, pointing and pinch/release, re-tracking, letter inspect fallback, seated/standing reach, notebook, fade movement, exit/resume. Ask Ollie for comfort feedback and log device/runtime/build version and frame data. Only then author final room assets and a rigged, voiced character. Compare native Unity candidate with this WebXR proof before choosing production runtime.
+- 19/19 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
+- Latest CI captures actual 3D doorway, desk, open-letter and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
+- Desktop software-WebGL views are proxies for layout and geometry only; never infer Quest timing from them.
+
+## Remaining gates and limitations
+
+Physical Quest remains untested. This is a material and shape study, not final production art. No live lightmaps, real exterior geometry, production rig/lip sync, authentic actor likeness, spatial audio, direct physics grab/handoff or six-NPC stress test. The next gate is a trusted HTTPS physical hands-only session: entry, either hand independently, ray and near-letter pinch/release, re-tracking, letter menu equivalent, reposition, seated/standing reach, notebook, fade movement, exit/resume, thermal and frame timing. Compare native Unity candidate with this WebXR proof before choosing production runtime. No public game hosting has been enabled. Browser saves are local only.

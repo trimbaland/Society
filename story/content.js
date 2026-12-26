@@ -1,5 +1,6 @@
 // Original authored narrative prototype. All transitions are declarative.
 export const CONTENT_VERSION = '0.1.0';
+export const LETTER_QUOTE = 'I cannot reconcile the figures in the relief account with the statement submitted in my name.';
 export const PEOPLE = {
   arthur: {name:'Arthur Vale', role:'The invited guest'},
   lord: {name:'Lord Ashbourne', role:'The patriarch'},
@@ -73,7 +74,7 @@ export const NODES={
     c('ask_first','You seem troubled. What is it?','thomas_confides',[t('thomas',1)]),
     c('decline','You needn’t show me.','letter_refused',[flag('hale_copy_route')])
   ]},
-  letter_read:{chapter:2,room:'Library',speaker:'narrator',title:'An uncomfortable correspondence',description:'You unfold the letter. A name and date have been underlined in a different hand.',line:'“I cannot reconcile the figures in the relief account with the statement submitted in my name.” There is no signature visible on this copy. It is a question, not an answer.',prop:'letter',choices:[
+  letter_read:{chapter:2,room:'Library',speaker:'narrator',title:'An uncomfortable correspondence',description:'You unfold the letter. A name and date have been underlined in a different hand.',line:`“${LETTER_QUOTE}” There is no signature visible on this copy. It is a question, not an answer.`,prop:'letter',choices:[
     c('read','Read the underlined sentence again, then look at Thomas.','thomas_confides',[f('E02_LETTER','Thomas’s letter')]),
     c('return_unread','Put the letter back without pursuing it.','letter_refused',[custody('letter','tray'),flag('hale_copy_route')])
   ]},

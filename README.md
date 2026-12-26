@@ -2,12 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.1.0 — first development checkpoint
+## v0.2.0 — material and evidence interaction checkpoint
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
-- A metric-scale original library greybox, two camera positions, selectable letter plus button equivalent, and Thomas as a deliberately low-detail scale stand-in.
-- Experimental hands-only WebXR session entry, pinch-release selection, room-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
+- A metric-scale original library material-and-form study: patterned rug, wood, rolled-arm seating, bookcases and fireplace, a sealed/open letter plus button equivalent, and Thomas as a provisional clothed pose study.
+- Experimental hands-only WebXR session entry, near-letter and ray pinch-release selection, repositionable side-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
 - Local save event replay and backup, offline-first web app, deterministic tests and CI browser evidence workflow.
 
 The prototype is not a finished chapter, final art, voice acting, physics-grab interaction or a native Unity build. No live site is published. The production engine remains a decision after a real hands/character/performance spike.
@@ -39,7 +39,7 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.
 - src/app.js — accessible phone/desktop client with journal and choices.
-- src/room.js / library.js / pinch.js — 3D scale proof and hand-only interaction experiment using vendored Three.js r128.
+- src/room.js / decor.js / staging.js / library.js / pinch.js — 3D scale proof and hand-only interaction experiment using vendored Three.js r128.
 - tests/ — schema, branch coverage, save and pinch unit tests.
 - tools/browser_qa.py / .github/workflows/qa.yml — real browser renders and smoke tests.
 

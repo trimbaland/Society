@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.4 — Places benchmark: first CC0 model transfer
+# Development checkpoint 0.2.5 — Places visual benchmark: period surfaces and offline bake
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -30,9 +30,13 @@ The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending cl
 
 Ollie explicitly requires at least the Places English country house's realism. [Visual acceptance gate](VISUAL_BENCHMARK.md) sets distinct deliverables and a no-premature-acceptance rule. First import of actual CC0 photographed armchairs, sofa, and tea set from the proven Places pipeline (see [credits](MODEL_CREDITS.md)); replace procedural fallbacks only when the assets decode. A single 128px room cube is captured before the first frame, without Thomas/UI, for static PBR reflections on model and selected architectural materials. It remains a static specular approximation, not a radiance/occlusion bake. The actual story layout and placements remain unchanged. v0.2.3 passed 24 Node and 31 browser checks, 92 submissions/43,924 triangles in the desktop views, [CI](https://github.com/trimbaland/Society/actions/runs/51958845923).
 
+## v0.2.5 — architecture and lighting
+
+Period material tiles from the user-owned Places project are mapped at metric scale on actual Society architecture: silk damask, herringbone parquet, Persian rug, gilt relief, book spines, brocade and carved marble. [Materials provenance](MATERIAL_CREDITS.md). Fireplace header and pilasters retain real separate profiles. The architecture now has six scene-derived diffuse maps solved offline from the runtime triangles, including actual furniture occlusion, soft window/direct light, contact occlusion and one-bounce estimate. [Bake pipeline](BAKE.md). The visible actor and furnishings are still live-lit. Previous v0.2.4: 25 Node + 33 browser checks, 88 calls/44,121 triangles doorway, physical Quest not run.
+
 ## Verification
 
-- 25/25 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
+- 27/27 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
 - Latest CI captures actual 3D doorway, desk, open-letter, reverse, window and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, panel framing, actual letter projection, unobstructed caption, portable file mode and offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
 - Desktop software-WebGL views are proxies for layout and geometry only; never infer Quest timing from them.
 

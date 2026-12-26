@@ -14,7 +14,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
-      - run: for f in src/*.js story/*.js sw.js; do node --check "$f"; done
+      - run: python3 tools/bake_room.py --check
+      - run: for f in src/*.js story/*.js assets/materials/*.js sw.js; do node --check "$f"; done
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

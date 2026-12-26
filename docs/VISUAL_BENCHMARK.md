@@ -20,3 +20,6 @@ Ollie set this as the **minimum** quality bar, 26 December 2026. The earlier 0.2
 
 ## Checkpoint 0.2.4
 First transfer of licensed model fidelity and static reflection approach. This is an intermediate step, not benchmark acceptance. See [MODEL_CREDITS.md](MODEL_CREDITS.md).
+
+## Checkpoint 0.2.5
+First material and scene-derived architectural lightmap pass; still an intermediate checkpoint. See [BAKE](BAKE.md) and [material provenance](MATERIAL_CREDITS.md). Full furnishing bounce, character and garden parallax remain incomplete.

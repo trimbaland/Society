@@ -2,6 +2,7 @@
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
 import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh,jacketShape} from './decor.js';
 import {placeModel} from './models.js';
+import {surfaceGeometry,surfaceMaterial,mapFrom,croppedMap,bakeStatus} from './surfaces.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
 const T=globalThis.THREE;
@@ -9,15 +10,15 @@ export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:.69,label:'
 export function buildRoom(scene,art={}){
   const rng=random(1924);
   scene.background=new T.Color('#253228');
-  const sky=new T.HemisphereLight('#fff0d9','#6e6251',.72);scene.add(sky);
-  const day=new T.DirectionalLight('#fff4da',1.05);day.position.set(4.5,4,0);scene.add(day);
-  const bounce=new T.DirectionalLight('#b7c8ce',.19);bounce.position.set(-2,2,-2);scene.add(bounce);
+  const sky=new T.HemisphereLight('#fff0d9','#6e6251',.59);scene.add(sky);
+  const day=new T.DirectionalLight('#fff4da',.84);day.position.set(4.5,4,0);scene.add(day);
+  const bounce=new T.DirectionalLight('#b7c8ce',.14);bounce.position.set(-2,2,-2);scene.add(bounce);
   const lampLight=new T.PointLight('#ffbb78',.32,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
   const materials={},batches=new Map(),tmp=new T.Object3D(),modelSources={chairs:0,sofa:false,tea:false};
-  const woodTex=woodMap(),leatherTex=leatherMap();
+  const woodTex=woodMap(),leatherTex=leatherMap(),period=art.surfaces??{},baked=Object.values(art.models??{}).every(Boolean)&&Object.keys(art.models??{}).length===5?bakeStatus(period):null;
   function mat(key,color,opts={}){
     if(!materials[key]){
-      const polish={wood:.52,trim:.44,dark:.62,panel:.57,brass:.32,brassDark:.52,stone:.60,cream:.78};
+      const polish={wood:.52,trim:.44,dark:.62,panel:.57,brass:.32,brassDark:.52,stone:.60,cream:.78,fpHead:.60,fpSide:.60,giltRelief:.42,firebrick:.88};
       const m=key in polish?new T.MeshStandardMaterial({color,...opts,roughness:polish[key],metalness:key.startsWith('brass') ? .55 : 0,envMapIntensity:.46}):new T.MeshLambertMaterial({color,...opts});
       m.color.convertSRGBToLinear();materials[key]=m;
     }return materials[key];
@@ -36,18 +37,26 @@ export function buildRoom(scene,art={}){
   function cyl(x,y,z,r,h,m,rx=0,ry=0,rz=0){batch(cylGeo,m,x,y,z,r,h,r,rx,ry,rz);}
   function ring(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(torusGeo,m,x,y,z,w,h,d,rx,ry,rz);}
   function mesh(geo,m,x,y,z,rx=0,ry=0,rz=0){const v=new T.Mesh(geo,m);v.position.set(x,y,z);v.rotation.set(rx,ry,rz);scene.add(v);return v;}
-  // Architectural shell. A complete ceiling and room corners, true window openings.
-  const floor=mesh(new T.PlaneGeometry(6.8,6.6),new T.MeshStandardMaterial({map:floorMap(),roughness:.68,envMapIntensity:.28}),0,0,0,-Math.PI/2);
-  mesh(new T.PlaneGeometry(3.9,3.4),new T.MeshLambertMaterial({map:rugMap()}),-.15,.012,0,-Math.PI/2);
-  box(0,3.55,0,6.8,.12,6.6,ceiling);
-  box(0,1.75,-3.3,6.85,3.5,.15,wall);box(-3.4,1.75,0,.15,3.5,6.6,wall);box(0,1.75,3.3,6.8,3.5,.15,wall);
-  box(3.4,.51,0,.15,1.02,6.6,wall);box(3.4,3.15,0,.15,.7,6.6,wall);
-  for(const z of [-3.02,0,3.02])box(3.4,1.92,z,.15,1.83,.56,wall);
+  // Architecture is real metric planar geometry; the baked and albedo UVs are separate.
+  function surface(face,albedo,base,tileW,tileH,u0=0,v0=0,u1=1,v1=1,offset=0,whole=false,fallback=null){
+    const g=surfaceGeometry(face,u0,v0,u1,v1,tileW,tileH,offset,whole);
+    const m=surfaceMaterial(period[albedo],baked?period['light_'+face]:null,base,!whole);
+    if(!period[albedo]&&fallback){m.map=fallback;m.color.set('#ffffff');}
+    const o=new T.Mesh(g,m);o.name='Baked surface '+face;scene.add(o);return o;
+  }
+  const floor=surface('floor','parquet','#d9c5ae',1.45,1.45,0,0,1,1,-.016,false,period.parquet?null:floorMap());
+  // SurfacePoint floor is sampled at 16mm; the rug top is 12mm. Same world-space light UV.
+  surface('floor','rug','#ffffff',3.9,3.4,(-.15-1.95)/6.8+.5,-1.7/6.6+.5,(-.15+1.95)/6.8+.5,1.7/6.6+.5,-.004,true,period.rug?null:rugMap()).name='Baked rug';
+  for(const face of ['north','south','west'])surface(face,'damask','#ffffff',.82,.82,0,0,1,1,0,false,period.damask?null:wallpaperMap());
+  surface('ceiling','none','#ded6c2',1,1);
+  surface('east','damask','#ffffff',.82,.82,0,0,1,1.02/3.49,0,false,period.damask?null:wallpaperMap());
+  surface('east','damask','#ffffff',.82,.82,0,2.85/3.49,1,1,0,false,period.damask?null:wallpaperMap());
+  for(const [a,b] of [[-3.3,-2.74],[-.28,.28],[2.74,3.3]])surface('east','damask','#ffffff',.82,.82,-b/6.6+.5,1.02/3.49,-a/6.6+.5,2.85/3.49,0,false,period.damask?null:wallpaperMap());
   function artMap(image,fallback){if(!image)return fallback();const t=new T.Texture(image);t.encoding=T.sRGBEncoding;t.anisotropy=4;t.needsUpdate=true;return t;}
   const windowMat=new T.MeshBasicMaterial({map:artMap(art.garden,gardenMap)});
   // A single continuous proxy garden is visible through both openings, not the same picture twice.
   mesh(new T.PlaneGeometry(5.66,1.92),windowMat,3.49,1.91,0,0,-Math.PI/2);
-  const drape=mat('drape','#82715b',{map:leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
+  const drape=mat('drape','#a39882',{map:mapFrom(period.brocade)??leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
   for(const z of [-1.52,1.52]){
     box(3.25,1.00,z,.37,.11,2.56,cream);box(3.28,2.86,z,.17,.13,2.54,cream);
     for(const zz of [z-1.22,z,z+1.22])box(3.28,1.93,zz,.12,1.91,.067,cream);
@@ -77,8 +86,9 @@ export function buildRoom(scene,art={}){
     box(x,3.36,0,.14,.14,6.5,cream);box(x+f*.04,3.28,0,.18,.05,6.5,cream);
     for(let z=-2.85;z<3.2;z+=.82){box(x,.57,z,.07,.76,.78,wood);box(x+f*.06,.57,z,.025,.61,.66,dark);box(x+f*.075,.57,z,.03,.51,.56,panel);}
   }
+  if(period.cornice)for(const face of ['north','south','east','west'])surface(face,'cornice','#ffffff',.8,.22,0,3.12/3.49,1,3.34/3.49,.045,false,null);
   // Tall bookcases with cornices, recessed backs and individually varied cloth/leather spines.
-  const books=['#784238','#455d4a','#48443c','#a08046','#76503c','#3e5660','#464949'].map((col,i)=>mat('book'+i,col,{map:leatherTex}));
+  const books=['#ffffff','#decbae','#e4d9c7','#ffffff','#e4cbb9','#c8d3c4','#d0bfa5'].map((col,i)=>mat('book'+i,period.books?col:['#784238','#455d4a','#48443c','#a08046','#76503c','#3e5660','#464949'][i],{map:croppedMap(period.books,(i%6)/6,0,1/6,1)??leatherTex}));
   for(const center of [-2.18,2.18]){
     box(center,1.78,-3.08,1.98,2.90,.30,dark);
     for(const x of [center-1,center+1]){box(x,1.77,-2.76,.11,2.90,.49,wood);box(x,1.77,-2.50,.055,2.78,.036,trim);}
@@ -99,11 +109,17 @@ export function buildRoom(scene,art={}){
     for(const [yy,width,depth,thick] of [[3.17,2.03,.49,.10],[3.25,2.12,.54,.07],[3.31,2.18,.59,.04]])box(center,yy,-2.76,width,thick,depth,trim);
     box(center,.21,-2.77,2.08,.16,.52,dark);
   }
+  // Carved marble aspect: photographed relief on the real separately modelled surround.
+  const fpHead=mat('fpHead','#ffffff',{map:croppedMap(period.fireplace,.08,.04,.84,.19)});
+  const fpSide=mat('fpSide','#ffffff',{map:croppedMap(period.fireplace,.036,.25,.19,.68)});
+  const firebrick=mat('firebrick','#6b5650',{map:mapFrom(period.brick)});
+  const giltRelief=mat('giltRelief','#ffffff',{map:mapFrom(period.gilt)});
+  for(const m of [fpHead,fpSide])if(m.map){m.bumpMap=m.map;m.bumpScale=.009;}
   // Fireplace: inset firebox, moulded surround, grate, hearth, mantel clock and candlesticks.
-  box(0,.42,-3.11,1.08,.85,.16,black);
-  box(0,.09,-2.76,1.82,.15,.82,stone);box(0,.94,-2.86,1.72,.23,.47,stone);
+  box(0,.42,-3.11,1.08,.85,.16,firebrick);
+  box(0,.09,-2.76,1.82,.15,.82,stone);box(0,.94,-2.86,1.72,.23,.47,stone);box(0,.94,-2.612,1.71,.19,.026,period.fireplace?fpHead:stone);
   for(const x of [-.68,.68]){
-    box(x,.48,-2.91,.28,.84,.40,stone);box(x,.47,-2.677,.18,.67,.045,cream);box(x,.13,-2.68,.31,.11,.12,stone);
+    box(x,.48,-2.91,.28,.84,.40,stone);box(x,.47,-2.677,.18,.67,.045,period.fireplace?fpSide:cream);box(x,.13,-2.68,.31,.11,.12,stone);
     for(const xx of [x-.06,x,x+.06])box(xx,.48,-2.635,.021,.56,.02,stone);
   }
   box(0,1.07,-2.72,1.94,.09,.62,wood);box(0,1.115,-2.72,1.99,.045,.66,trim);
@@ -112,8 +128,8 @@ export function buildRoom(scene,art={}){
   for(const x of [-.24,.03,.27]){batch(cylGeo,wood,x,.19,-2.99,.075,.36,.065,0,0,Math.PI/2);}
   // Framed ancestor portrait, an original illustrative canvas.
   box(0,2.14,-3.17,1.15,1.32,.08,dark);box(0,2.14,-3.12,1.10,1.27,.065,brassDark);
-  for(const x of [-.51,.51]){box(x,2.14,-3.067,.073,1.22,.055,brass);box(x*.89,2.14,-3.041,.018,1.15,.023,brassDark);}
-  for(const y of [1.53,2.75]){box(0,y,-3.067,1.10,.066,.055,brass);box(0,2.14+(y-2.14)*.9,-3.041,.94,.018,.026,brassDark);}
+  for(const x of [-.51,.51]){box(x,2.14,-3.067,.073,1.22,.055,period.gilt?giltRelief:brass);box(x*.89,2.14,-3.041,.018,1.15,.023,brassDark);}
+  for(const y of [1.53,2.75]){box(0,y,-3.067,1.10,.066,.055,period.gilt?giltRelief:brass);box(0,2.14+(y-2.14)*.9,-3.041,.94,.018,.026,brassDark);}
   mesh(new T.PlaneGeometry(.91,1.09),new T.MeshBasicMaterial({map:artMap(art.portrait,portraitMap)}),0,2.14,-3.04);
   const clockFace=texture((g,w,h)=>{g.fillStyle='#e2d5b1';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#433b32';g.font='24px Georgia';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;g.fillText(String(i),w/2+Math.sin(a)*w*.36,h/2-Math.cos(a)*h*.36);}g.strokeStyle='#49382b';g.lineWidth=4;g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w*.37,h*.33);g.moveTo(w/2,h/2);g.lineTo(w*.70,h*.37);g.stroke();},128,128);
   round(0,1.24,-2.70,.34,.27,.15,dark);ring(0,1.27,-2.615,.118,.118,.095,brass);mesh(new T.CircleGeometry(.107,24),new T.MeshBasicMaterial({map:clockFace}),0,1.27,-2.603);
@@ -235,5 +251,5 @@ export function buildRoom(scene,art={}){
   actor.name='Thomas provisional character study';
   // Static instances are allocated once, with conservative bounds. Three r128 does not cull instance meshes.
   for(const [geo,group] of batches)for(const [m,matrices] of group){const inst=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}
-  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,modelSources,artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait)}};
+  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,modelSources,baked,materialSources:Object.keys(period).filter(k=>period[k]&&!k.startsWith('light_')),artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait)}};
 }

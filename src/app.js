@@ -3,17 +3,17 @@ import {CHAPTERS,PEOPLE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
 const $=id=>document.getElementById(id);
 const root=$('root'), journal=$('journal'),settings=$('settings'),confirm=$('confirm-reset');
-let state=null,mode=null,tab='evidence',toastTimer;
+let state=null,mode=null,tab='evidence',saveFailed=false;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function add(parent,...children){parent.append(...children);return parent;}
 function button(text,cls,fn){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;}
-function notify(text){const t=$('toast');t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);}
+function notify(text=''){$('toast').textContent=text;}
 function focusHeading(){const heading=root.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}window.scrollTo({top:0,behavior:'instant'});}
 function start(which){
-  const read=loadState(which);state=read.state;mode=which;render();focusHeading();if(read.recovered)notify('Recovered the last valid save, or started a new save.');
+  notify();saveFailed=false;const read=loadState(which);state=read.state;mode=which;render();focusHeading();if(read.recovered)notify('Recovered the last valid save, or started a new save.');
 }
 function home(){
-  state=null;mode=null;root.replaceChildren();$('journal-button').hidden=true;$('reset-save').hidden=true;
+  notify();saveFailed=false;state=null;mode=null;root.replaceChildren();$('journal-button').hidden=true;$('reset-save').hidden=true;
   const hero=el('section','hero'),copy=el('div','hero-copy'),visual=el('figure','hero-visual');
   const story=loadState('story').state,slice=loadState('slice').state;
   add(copy,el('p','eyebrow','Summer 1924'),el('h1',null,'Ashbourne Manor'),el('p','tagline','An invitation is rarely a kindness.'),el('p',null,'A weekend in an English country house. A dying patriarch, an unsettled inheritance, and a guest who has yet to decide where his loyalties lie.'));
@@ -25,11 +25,10 @@ function home(){
   add(hero,copy,visual);root.append(hero);
 }
 function action(id){
-  const before=state;
+  notify();const before=state;
   try{
-    state=choose(state,id);const ok=saveState(state);const added=factList(state).filter(f=>!before.facts[f.id]);render();focusHeading();
-    if(added.length)notify('Notebook updated: '+added.map(f=>f.title).join(', '));
-    else if(!ok)notify('Progress could not be saved on this device.');
+    state=choose(state,id);const ok=saveState(state);saveFailed=!ok;const added=factList(state).filter(f=>!before.facts[f.id]);render();focusHeading();
+    const messages=[];if(!ok)messages.push('Progress could not be saved on this device.');if(added.length)messages.push('Notebook updated: '+added.map(f=>f.title).join(', '));notify(messages.join(' '));
   }catch(e){notify(e.message);}
 }
 function render(){
@@ -40,7 +39,7 @@ function render(){
   if(mode==='story'){
     const progress=el('ol','progress-list');for(const chapter of CHAPTERS){const li=el('li',chapter.id===n.chapter?'current':chapter.id<n.chapter?'past':'');if(chapter.id===n.chapter)li.setAttribute('aria-current','step');add(li,el('span',null,'Chapter '+chapter.id),document.createTextNode(chapter.title));progress.append(li);}rail.append(progress);
   }
-  add(rail,el('p','save-status',state.revision?'Progress saved locally after each choice.':'Progress will save after each choice.'));
+  add(rail,el('p','save-status',saveFailed?'Progress is not saved.':state.revision?'Progress saved locally after each choice.':'Progress will save after each choice.'));
   const top=el('div','scene-top');add(top,el('span','location',n.room),el('span','chapter-chip',ch.time));scene.append(top);
   add(scene,el('h1',null,n.title),el('p','description',n.description));
   const person=PEOPLE[n.speaker],sr=el('div','speaker-row'),initial=el('div','initial',person.name.split(' ').map(x=>x[0]).slice(0,2).join(''));
@@ -84,7 +83,7 @@ for(const b of journal.querySelectorAll('[data-tab]'))b.addEventListener('click'
 $('settings-button').addEventListener('click',()=>settings.showModal());
 $('return-home').addEventListener('click',()=>{settings.close();home();focusHeading();});
 $('reset-save').addEventListener('click',()=>{settings.close();confirm.showModal();});
-$('reset-confirm').addEventListener('click',()=>{if(mode){clearState(mode);state=createState(mode);render();}confirm.close();focusHeading();notify('Progress reset.');});
+$('reset-confirm').addEventListener('click',()=>{if(mode){clearState(mode);state=createState(mode);saveFailed=false;render();}confirm.close();focusHeading();notify('Progress reset.');});
 try{$('large-text').checked=localStorage.getItem('society:large')==='1';}catch{}
 document.body.classList.toggle('large',$('large-text').checked);
 $('large-text').addEventListener('change',()=>{document.body.classList.toggle('large',$('large-text').checked);try{localStorage.setItem('society:large',$('large-text').checked?'1':'0')}catch{}});

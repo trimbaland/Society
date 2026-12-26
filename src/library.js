@@ -1,0 +1,228 @@
+import {nodeOf,choicesFor,choose,complete,factList,promiseList,leadOf,createState} from './core.js';
+import {PEOPLE} from '../story/content.js';
+import {loadState,saveState,clearState} from './save.js';
+import {buildRoom,SPOTS} from './room.js';
+import {PinchGate,spotOffset} from './pinch.js';
+
+const T=globalThis.THREE,$=id=>document.getElementById(id);
+let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
+const gates=new Map(), hands=new Map(), trackerOrigin=new T.Vector3(), trackerTip=new T.Vector3();
+const ray=new T.Raycaster(), mouse=new T.Vector2();
+const stage=$('view'), status=$('xr-status');
+function elem(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+function btn(text,cls,fn){const b=elem('button',cls,text);b.type='button';b.onclick=fn;return b;}
+function updateFlat(){
+  const n=nodeOf(state),p=PEOPLE[n.speaker],out=$('story-panel');out.replaceChildren();
+  out.append(elem('p','eyebrow','Saturday morning • Library'),elem('h2',null,n.title),elem('p','description',n.description),elem('p','speaker',p.name),elem('p','line',n.line));
+  if(!complete(state)){
+    out.append(elem('p','prompt','What do you do?'));const wrap=elem('div','choices');
+    for(const c of choicesFor(state))wrap.append(btn(c.text,'choice',()=>act(c.id,state.revision,state.node)));out.append(wrap);
+  }else{
+    out.append(elem('p','ending-title','Library excerpt complete'),btn('Return to the title screen','primary',()=>location.assign('./index.html')));
+  }
+  const notebook=elem('details','lead-panel');notebook.append(elem('summary',null,'Notebook • '+factList(state).length+' evidence'));
+  notebook.append(elem('p',null,leadOf(state)));
+  for(const f of factList(state))notebook.append(elem('h3',null,f.title),elem('p',null,f.body),elem('p','entry-meta','Source: '+f.source));
+  for(const p of promiseList(state))notebook.append(elem('h3',null,p.title),elem('p',null,p.body));
+  out.append(notebook);
+  const reset=btn('Reset library excerpt','secondary danger',()=>{if(confirm('Reset the saved library excerpt on this device?')){clearState('slice');state=createState('slice');panelMode='story';updateFlat();drawPanel();}});
+  out.append(reset);
+  $('inspect-letter').disabled=!choicesFor(state).some(x=>x.id==='inspect');
+}
+function act(id,revision,node){
+  if(revision!==state.revision||node!==state.node)return;
+  try{const before=state;state=choose(state,id);if(!saveState(state))status.textContent='Progress could not be saved on this device.';panelMode='story';updateFlat();drawPanel();
+    if(factList(state).length>factList(before).length)status.textContent='Notebook updated. Progress saved when storage is available.';
+    if(room){room.letter.material.color.set(state.custody.letter==='thomas'?'#ccb58d':'#ffffff');}
+  }catch(e){status.textContent=e.message;}
+}
+function setView(which){
+  activeSpot=which;const s=SPOTS[which];
+  if(session||!camera)return;
+  camera.position.set(s.x,1.56,s.z);camera.lookAt(-.15,1.12,-1.30);camera.updateMatrixWorld();
+}
+function setupRenderer(){
+  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.NoToneMapping;
+  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+  scene=new T.Scene();rig=new T.Group();scene.add(rig);
+  camera=new T.PerspectiveCamera(63,1,.05,30);rig.add(camera);
+  room=buildRoom(scene);
+  panelCanvas=document.createElement('canvas');panelCanvas.width=1024;panelCanvas.height=1024;
+  panelCtx=panelCanvas.getContext('2d');panelTexture=new T.CanvasTexture(panelCanvas);
+  panelTexture.encoding=T.sRGBEncoding;panelTexture.minFilter=T.LinearFilter;panelTexture.magFilter=T.LinearFilter;panelTexture.generateMipmaps=false;
+  panel=new T.Mesh(new T.PlaneGeometry(1.02,1.02),new T.MeshBasicMaterial({map:panelTexture,side:T.DoubleSide}));
+  panel.name='Story panel';panel.position.set(0,1.45,.8);scene.add(panel);
+  const fadeMat=new T.MeshBasicMaterial({color:'#000000',side:T.BackSide,transparent:true,opacity:0,depthTest:false,depthWrite:false});
+  fade=new T.Mesh(new T.SphereGeometry(.30,12,8),fadeMat);fade.renderOrder=999;fade.frustumCulled=false;scene.add(fade);
+  for(const key of ['left','right']){
+    const group=new T.Group(),tip=new T.Mesh(new T.SphereGeometry(.013,8,6),new T.MeshBasicMaterial({color:'#efdb9b'}));
+    const points=new Float32Array(6),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(points,3));
+    const line=new T.Line(geo,new T.LineBasicMaterial({color:'#efdb9b',transparent:true,opacity:.75,depthTest:false}));group.add(tip,line);scene.add(group);
+    hands.set(key,{group,tip,line,points});gates.set(key,new PinchGate());group.visible=false;
+  }
+  drawPanel();setView('door');stage.prepend(renderer.domElement);
+  const resize=()=>{if(session)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  const observer=new ResizeObserver(resize);observer.observe(stage);resize();
+  // Compile all known materials before presenting; a physical device test is still required.
+  for(const h of hands.values())h.group.visible=true;renderer.compile(scene,camera);
+  for(const h of hands.values())h.group.visible=false;panel.visible=false;fade.visible=false;
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(session)return;const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);
+    if(choicesFor(state).some(x=>x.id==='inspect')&&ray.intersectObject(room.letterHit,false).length)act('inspect',state.revision,state.node);
+  });
+  renderer.setAnimationLoop(renderFrame);
+}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines=5){
+  const words=text.split(/\s+/);let line='',count=0;
+  for(let i=0;i<words.length;i++){
+    const test=line?line+' '+words[i]:words[i];
+    if(ctx.measureText(test).width>maxWidth&&line){
+      ctx.fillText(line,x,y);y+=lineHeight;count++;
+      if(count>=maxLines-1){const remaining=words.slice(i).join(' ');let clipped=remaining;while(ctx.measureText(clipped).width>maxWidth-25&&clipped.length)clipped=clipped.slice(0,-1);ctx.fillText(clipped+(clipped!==remaining?'…':''),x,y);return y+lineHeight;}
+      line=words[i];
+    }else line=test;
+  }
+  if(line&&count<maxLines){ctx.fillText(line,x,y);y+=lineHeight;}return y;
+}
+function drawPanel(){
+  if(!panelCtx)return;const g=panelCtx,w=1024,h=1024,n=nodeOf(state);panelTargets=[];
+  g.fillStyle='#192e29';g.fillRect(0,0,w,h);g.strokeStyle='#b79861';g.lineWidth=5;g.strokeRect(12,12,1000,1000);
+  g.fillStyle='#e6d3ac';g.font='600 25px Arial';g.fillText('SOCIETY  /  THE LIBRARY',42,62);
+  g.strokeStyle='#a3834e';g.lineWidth=2;g.beginPath();g.moveTo(42,82);g.lineTo(982,82);g.stroke();
+  function target(id,label,x,y,width,height,{sub=false}={}){
+    const isHover=[...gates.values()].some(p=>p.hover===id||p.target===id);
+    g.fillStyle=isHover?'#d9c599':sub?'#304d42':'#f2ead8';g.fillRect(x,y,width,height);
+    g.strokeStyle=isHover?'#f8e9ba':'#a3834e';g.lineWidth=isHover?4:2;g.strokeRect(x,y,width,height);
+    g.fillStyle=isHover||!sub?'#203c31':'#f6ead1';g.font=sub?'600 27px Arial':'32px Arial';
+    wrapText(g,label,x+19,y+(height>=92?36:height/2+10),width-38,35,2);
+    panelTargets.push({id,x,y,w:width,h:height});
+  }
+  if(panelMode==='journal'){
+    g.font='42px Georgia';g.fillStyle='#f6ead1';g.fillText('Notebook',42,140);
+    let y=195;g.font='28px Arial';g.fillStyle='#d9c9a6';y=wrapText(g,leadOf(state),42,y,940,36,3)+20;
+    for(const f of factList(state).slice(-3)){g.fillStyle='#f6ead1';g.font='600 29px Arial';g.fillText(f.title,42,y);y+=37;g.fillStyle='#d9c9a6';g.font='27px Arial';y=wrapText(g,f.body,42,y,940,34,3)+16;}
+    target('system:back','Back to conversation',42,838,940,75,{sub:true});
+  }else{
+    g.fillStyle='#f5ecd4';g.font='42px Georgia';wrapText(g,n.title,42,138,940,47,2);
+    g.fillStyle='#d0b680';g.font='600 29px Arial';g.fillText(PEOPLE[n.speaker].name,42,197);
+    g.fillStyle='#f5ecd4';g.font='34px Georgia';wrapText(g,n.line,42,242,940,40,5);
+    const opts=choicesFor(state);if(opts.length){
+      // Every choice full-width with two lines. Four choices fit without scrolling.
+      let y=463;const ht=87;
+      for(const c of opts){target('choice:'+state.revision+':'+c.id,c.text,42,y,940,ht);y+=99;}
+    }else{
+      g.fillStyle='#e4cf9f';g.font='34px Georgia';g.fillText('The library excerpt is complete.',42,475);
+      target('system:journal','Review your notebook',42,540,940,100);
+    }
+    target('system:journal','Notebook',42,870,285,70,{sub:true});
+    target('system:move',activeSpot==='door'?'Move to desk':'Move to doorway',344,870,350,70,{sub:true});
+    target('system:exit','Exit VR',711,870,271,70,{sub:true});
+  }
+  g.fillStyle='#d7c6a5';g.font='24px Arial';g.fillText('Pinch to select  •  Release on the same target',42,989);
+  panelTexture.needsUpdate=true;
+}
+function targetAt(raycaster){
+  if(!panel?.visible||travel)return null;
+  const hit=raycaster.intersectObject(panel,false)[0];
+  if(hit?.uv){
+    const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;
+    const target=panelTargets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);
+    if(target)return {id:target.id,point:hit.point};
+    return {id:null,point:hit.point};
+  }
+  if(choicesFor(state).some(x=>x.id==='inspect')){
+    const letterHit=raycaster.intersectObject(room.letterHit,false)[0];
+    if(letterHit)return {id:'choice:'+state.revision+':inspect',point:letterHit.point};
+  }
+  return null;
+}
+function select(target){
+  if(!target||travel)return;
+  if(target.startsWith('choice:')){const [,rev,id]=target.split(':');act(id,Number(rev),state.node);return;}
+  if(target==='system:journal'){panelMode='journal';drawPanel();}
+  if(target==='system:back'){panelMode='story';drawPanel();}
+  if(target==='system:exit'){session?.end().catch(()=>{});}
+  if(target==='system:move'&&session){travel={start:performance.now(),to:activeSpot==='door'?'desk':'door',moved:false};fade.visible=true;}
+}
+function anchorPanel(viewer){
+  if(!viewer)return;const p=viewer.transform.position,q=viewer.transform.orientation;
+  const direction=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(q.x,q.y,q.z,q.w));direction.y=0;if(direction.lengthSq()<.001)direction.set(0,0,-1);direction.normalize();
+  const head=new T.Vector3(p.x,p.y,p.z).add(rig.position);
+  panel.position.copy(head).addScaledVector(direction,1.0);panel.position.y=Math.max(.85,head.y-.15);
+  panel.lookAt(head.x,panel.position.y,head.z);panel.updateMatrixWorld(true);panelNeedsAnchor=false;
+}
+function updateHands(frame,ref,now){
+  const seen=new Set();let shouldRedraw=false;
+  for(const source of session.inputSources){
+    if(!source.hand||!['left','right'].includes(source.handedness))continue;
+    const side=source.handedness,h=hands.get(side),gate=gates.get(side);seen.add(side);
+    let a,b,base;
+    try{a=frame.getJointPose(source.hand.get('index-finger-tip'),ref);b=frame.getJointPose(source.hand.get('thumb-tip'),ref);base=frame.getJointPose(source.hand.get('index-finger-phalanx-proximal'),ref);}catch{}
+    if(!a||!b||!base||travel){if(gate.hover)shouldRedraw=true;gate.update({valid:false});h.group.visible=false;continue;}
+    const v=a.transform.position,u=b.transform.position,r=base.transform.position;
+    trackerTip.set(v.x,v.y,v.z).add(rig.position);trackerOrigin.set(r.x,r.y,r.z).add(rig.position);
+    const dir=trackerTip.clone().sub(trackerOrigin).normalize();
+    if(dir.lengthSq()<.01){gate.update({valid:false});h.group.visible=false;continue;}
+    ray.set(trackerTip,dir);const hit=targetAt(ray);
+    const prev=gate.hover,result=gate.update({valid:true,distance:Math.hypot(v.x-u.x,v.y-u.y,v.z-u.z),target:hit?.id??null,now});
+    if(prev!==gate.hover)shouldRedraw=true;
+    h.group.visible=true;h.tip.position.copy(trackerTip);
+    const end=hit?.point??trackerTip.clone().addScaledVector(dir,.65);h.points.set([trackerTip.x,trackerTip.y,trackerTip.z,end.x,end.y,end.z]);h.line.geometry.attributes.position.needsUpdate=true;h.line.geometry.computeBoundingSphere();
+    if(result){select(result);shouldRedraw=true;}
+  }
+  for(const [side,h] of hands)if(!seen.has(side)){const g=gates.get(side);if(g.hover)shouldRedraw=true;g.update({valid:false});h.group.visible=false;}
+  if(shouldRedraw)drawPanel();
+}
+function renderFrame(now,frame){
+  renderedFrameCount++;
+  if(lastFrame>0&&now>lastFrame&&now-lastFrame<2000){frameSamples.push(now-lastFrame);if(frameSamples.length>600)frameSamples.shift();}lastFrame=now;
+  if(session&&frame){
+    const ref=renderer.xr.getReferenceSpace(),viewer=ref&&frame.getViewerPose(ref);
+    if(viewer){
+      const p=viewer.transform.position;
+      if(panelNeedsAnchor){const offset=spotOffset(p,SPOTS[activeSpot]);rig.position.set(offset.x,0,offset.z);rig.updateMatrixWorld(true);anchorPanel(viewer);}
+      if(travel){
+        const dt=now-travel.start;fade.visible=true;fade.material.opacity=Math.max(0,Math.min(1,dt<180?dt/180:1-(dt-180)/180));
+        if(dt>=180&&!travel.moved){const off=spotOffset(p,SPOTS[travel.to]);rig.position.set(off.x,0,off.z);rig.updateMatrixWorld(true);activeSpot=travel.to;travel.moved=true;anchorPanel(viewer);drawPanel();for(const g of gates.values())g.reset();}
+        fade.position.set(p.x+rig.position.x,p.y,p.z+rig.position.z);
+        if(dt>=360){travel=null;fade.visible=false;}
+      }
+      if(ref)updateHands(frame,ref,now);
+    }else for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}
+  }
+  renderer.render(scene,camera);
+  if(now-lastMetrics>1000){
+    lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
+    const info=renderer.info.render;
+    $('metrics').textContent=['Build 0.1.0 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.'].join('\n');
+  }
+}
+async function configureXR(){
+  const b=$('xr-button');
+  if(!renderer||!navigator.xr){b.textContent='VR unavailable here';b.disabled=true;return;}
+  try{
+    if(!await navigator.xr.isSessionSupported('immersive-vr')){b.textContent='VR unavailable here';return;}
+    b.disabled=false;b.textContent='Enter hands-only VR';
+    b.onclick=async()=>{
+      if(session){await session.end();return;}
+      try{
+        session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor','hand-tracking']});
+        session.addEventListener('end',()=>{session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
+        await renderer.xr.setSession(session);
+        if(session.supportedFrameRates?.includes(72)&&session.updateTargetFrameRate)try{await session.updateTargetFrameRate(72);}catch{}
+        panel.visible=true;panelNeedsAnchor=true;frameSamples=[];lastFrame=0;b.textContent='Exit VR';drawPanel();
+        status.textContent='In VR: point with your index finger, hover, pinch, then release on the same choice. The menu provides a one-hand alternative to inspecting the letter.';
+      }catch(e){if(session)try{await session.end();}catch{}session=null;status.textContent='Unable to enter hands-only VR: '+e.message;b.textContent='Enter hands-only VR';}
+    };
+  }catch(e){b.textContent='VR availability unknown';status.textContent=e.message;}
+}
+$('door-view').onclick=()=>setView('door');$('desk-view').onclick=()=>setView('desk');
+$('inspect-letter').onclick=()=>{if(choicesFor(state).some(x=>x.id==='inspect'))act('inspect',state.revision,state.node);};
+$('copy-diagnostics').onclick=async()=>{try{await navigator.clipboard.writeText($('metrics').textContent);status.textContent='Diagnostics copied.';}catch{status.textContent='Select the diagnostics text to copy it.';}};
+updateFlat();
+try{setupRenderer();configureXR();}catch(e){status.textContent='3D preview unavailable: '+e.message+' The narrative options remain playable.';$('xr-button').textContent='3D unavailable';$('xr-button').disabled=true;console.error(e);}
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// Read-only test hook for deterministic, actual-runtime camera capture.
+globalThis.societyQA={getState:()=>JSON.parse(JSON.stringify(state)),getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,setView,roomReady:()=>Boolean(room)};

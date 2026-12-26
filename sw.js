@@ -1,0 +1,7 @@
+const CACHE='society-0.1.0';
+const FILES=['./','./index.html','./library.html','./src/style.css','./src/app.js','./src/core.js','./src/save.js','./src/library.js','./src/room.js','./src/pinch.js','./story/content.js','./vendor/three.min.js','./manifest.webmanifest','./assets/icon.svg'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('society-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return;
+  event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request)));
+});

@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createState,choose,dispatch,complete,choicesFor,validateContent,endingOf,encodeSave,decodeSave,nodeOf,check} from '../src/core.js';
+import {loadState,saveState} from '../src/save.js';
+import {NODES} from '../story/content.js';
+import {PinchGate,spotOffset} from '../src/pinch.js';
+const go=(state,ids)=>ids.reduce((s,id)=>choose(s,id),state);
+const base=['ask_invite','vivienne','accept','inspect','read','promise','return','ledger','next','ask_will','inventory','private'];
+const full=(extra,end)=>go(createState(),[...base,...extra,end]);
+test('content schema is valid',()=>assert.deepEqual(validateContent(),[]));
+test('guest ending requires corroboration and testimony',()=>{
+  const state=full(['listen','independent','protect'],'disclose');
+  assert.equal(endingOf(state).title,'A Proper Reckoning');assert.ok(complete(state));assert.ok(state.facts.E04_SIGNATURE);assert.ok(state.facts.E06_CUSTODY);
+});
+test('opportunist ending with alliance',()=>assert.equal(endingOf(full(['ally','bargain','refuse'],'ally')).title,'A Seat at the Table'));
+test('hybrid ending reachable',()=>assert.equal(endingOf(full(['listen','bargain','protect'],'mixed')).title,'A Useful Truth'));
+test('unresolved ending with every lead refused',()=>{
+  const state=go(createState(),['polite','listen','neutral','decline','hale','decline','next','leave','continue','silence','no','abstain','leave','leave']);
+  assert.equal(endingOf(state).title,'The Unfinished Invitation');assert.equal(Object.keys(state.facts).length,1);
+});
+test('refusal opens alternate documented copy; slice completes',()=>{
+  const state=go(createState('slice'),['decline','hale','read_copy']);
+  assert.equal(state.node,'library_payoff');assert.ok(complete(state));assert.equal(state.facts.E02_LETTER.source,'Mrs Hale’s documented copy');
+});
+test('alternate evidence route and custody are explicit',()=>{
+  const state=go(createState('slice'),['inspect','read','promise','return','ledger']);
+  assert.equal(state.custody.letter,'thomas');assert.equal(state.promises.discretion,'kept');assert.ok(complete(state));assert.ok(state.facts.E03_LEDGER);
+});
+test('no duplicated trust/facts on stale gesture',()=>{
+  const s=createState('slice'),action={type:'choice',id:'ask_first',node:s.node,expectedRevision:s.revision},s2=dispatch(s,action);
+  assert.throws(()=>dispatch(s2,action),/Stale/);assert.equal(s2.trust.thomas,1);assert.equal(s.trust.thomas,0);
+});
+test('unavailable choices and end state reject input',()=>{
+  const s=go(createState('slice'),['decline','hale']);
+  assert.throws(()=>choose(s,'ledger'),/Unavailable/);
+  const end=choose(s,'read_copy');assert.throws(()=>choose(end,'next'),/completed/);
+});
+test('save replay rejects corrupt traces, wrong mode and schema',()=>{
+  const state=full(['listen','independent','protect'],'disclose'),raw=encodeSave(state);
+  assert.deepEqual(decodeSave(raw,'story'),state);assert.throws(()=>decodeSave(raw,'slice'));
+  const bad=JSON.parse(raw);bad.trace[1].revision=97;assert.throws(()=>decodeSave(bad));
+  const b=JSON.parse(raw);b.schemaVersion=42;assert.throws(()=>decodeSave(b));
+});
+test('save recovery uses prior valid backup',()=>{
+  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+  let state=createState('slice');state=choose(state,'inspect');assert.equal(saveState(state,storage),true);
+  state=choose(state,'read');assert.equal(saveState(state,storage),true);
+  m.set('society:save:slice','broken');
+  const read=loadState('slice',storage);assert.equal(read.recovered,true);assert.equal(read.state.node,'letter_read');
+});
+test('all guard-equivalent reachable states terminate and all authored nodes/choices are reachable',()=>{
+  // Projection includes every field used by guards, not irrelevant flavour state.
+  const key=s=>JSON.stringify([s.mode,s.node,Object.keys(s.facts).sort(),!!s.flags.hale_copy_route,!!s.flags.lord_confirmation,s.trust.vivienne,s.promises.vivienne??null]);
+  const seen=new Set(),nodes=new Set(),endings=new Set(),edges=new Set(),stack=[createState(),createState('slice')];let steps=0;
+  while(stack.length){const s=stack.pop();const k=key(s);if(seen.has(k))continue;seen.add(k);nodes.add(s.node);steps++;
+    assert.ok(steps<100000,'bounded state graph');
+    if(complete(s)){if(nodeOf(s).ending)endings.add(nodeOf(s).ending);continue;}
+    const cs=choicesFor(s);assert.ok(cs.length,'dead end at '+s.node);
+    for(const c of cs){edges.add(s.node+'/'+c.id);const next=choose(s,c.id);assert.ok(next.revision<40,'cycle');stack.push(next);}
+  }
+  assert.deepEqual([...endings].sort(),['guest','hybrid','unresolved','villain']);
+  for(const [id,n] of Object.entries(NODES)){assert.ok(nodes.has(id),'unreachable node '+id);for(const c of n.choices)assert.ok(edges.has(id+'/'+c.id),'unreachable choice '+id+'/'+c.id);}
+  console.log('Guard-equivalent states:',steps,'nodes:',nodes.size,'edges:',edges.size);
+});
+test('pinch only commits once on stable hover and release',()=>{
+  const g=new PinchGate();const u=(distance,now,target='a',valid=true)=>g.update({valid,distance,target,now});
+  assert.equal(u(.05,0),null);assert.equal(u(.05,10),null);assert.equal(u(.020,200),null);assert.equal(u(.019,250),null);assert.equal(u(.05,300),'a');assert.equal(u(.05,400),null);
+});
+test('tracking loss, quick tap, or target drift cancels and reacquisition disarms',()=>{
+  const g=new PinchGate();const u=(d,now,target='a',valid=true)=>g.update({valid,distance:d,target,now});
+  u(.05,0);u(.05,10);u(.02,55);assert.equal(u(.05,80),null);
+  u(.05,100);u(.02,300);u(.02,320,'b');assert.equal(u(.05,350,'b'),null);
+  u(.05,400);u(.02,700);u(.02,750,'b',false);assert.equal(u(.02,800),null);assert.equal(u(.05,900),null);
+});
+test('teleport offset preserves viewer-relative horizontal position',()=>assert.deepEqual(spotOffset({x:.25,z:-.2,y:1.55},{x:1,z:2}),{x:.75,z:2.2}));

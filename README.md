@@ -1,0 +1,46 @@
+# Society: Ashbourne Manor
+
+An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
+
+## v0.1.0 — first development checkpoint
+
+- A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
+- The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
+- A metric-scale original library greybox, two camera positions, selectable letter plus button equivalent, and Thomas as a deliberately low-detail scale stand-in.
+- Experimental hands-only WebXR session entry, pinch-release selection, room-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
+- Local save event replay and backup, offline-first web app, deterministic tests and CI browser evidence workflow.
+
+The prototype is not a finished chapter, final art, voice acting, physics-grab interaction or a native Unity build. No live site is published. The production engine remains a decision after a real hands/character/performance spike.
+
+## Run locally
+
+Requires Python 3 and a modern browser. There are no package dependencies for the game at runtime.
+
+    python3 -m http.server 8080
+
+Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The repository does not enable hosting; choose a deployment/test route first. No accounts or external services are required in runtime.
+
+## Tests
+
+    npm test
+    for f in src/*.js story/*.js sw.js; do node --check "$f"; done
+
+Optional actual browser QA (local or Actions; Chromium installation required):
+
+    python -m pip install playwright==1.58.0
+    python -m playwright install chromium
+    python tools/browser_qa.py
+
+The QA workflow uploads screenshots and a browser report; these are desktop software-WebGL proxies, not evidence of physical headset performance. See docs/STATUS.md for the test status and remaining gates.
+
+## Architecture
+
+- story/content.js — original authored dialogue, nodes, choices, requirements, effects and ending definitions.
+- src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
+- src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.
+- src/app.js — accessible phone/desktop client with journal and choices.
+- src/room.js / library.js / pinch.js — 3D scale proof and hand-only interaction experiment using vendored Three.js r128.
+- tests/ — schema, branch coverage, save and pinch unit tests.
+- tools/browser_qa.py / .github/workflows/qa.yml — real browser renders and smoke tests.
+
+Three.js vendor code is MIT, retained from the existing Places dependency with licence and original blob identity. All authored game text and room placeholder geometry are original. No third-party art or music is bundled. The full confidential production GDD is maintained separately; the repo contains the development checkpoint and working docs only.

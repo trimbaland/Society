@@ -6,6 +6,7 @@ import {PinchGate,spotOffset} from './pinch.js';
 import {deriveStaging,isNearLetter,LETTER_POSITION} from './staging.js';
 import {SessionTelemetry,formatTelemetry} from './telemetry.js';
 import {GARDEN_JPEG,PORTRAIT_JPEG} from '../assets/library-art.js';
+import {prepareModels} from './models.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
@@ -61,8 +62,8 @@ function setView(which){
 }
 function loadArtImage(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
 async function setup(){
-  const [garden,portrait]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG)]);
-  setupRenderer({garden,portrait});await configureXR();
+  const [garden,portrait,models]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG),prepareModels()]);
+  setupRenderer({garden,portrait,models});await configureXR();
 }
 function setupRenderer(art){
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -72,6 +73,13 @@ function setupRenderer(art){
   scene=new T.Scene();rig=new T.Group();scene.add(rig);
   camera=new T.PerspectiveCamera(63,1,.05,30);rig.add(camera);
   room=buildRoom(scene,art);
+  // One-time scene capture for static specular response, never refreshed per frame.
+  // No visible character, UI or interaction state is baked into the environment.
+  const capture=new T.WebGLCubeRenderTarget(128,{format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter});
+  const cube=new T.CubeCamera(.1,20,capture);cube.position.set(.13,1.62,1.85);room.actor.visible=false;
+  cube.update(renderer,scene);room.actor.visible=true;
+  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromCubemap(capture.texture);
+  scene.environment=env.texture;pmrem.dispose();capture.dispose();
   panelCanvas=document.createElement('canvas');panelCanvas.width=1024;panelCanvas.height=1024;
   panelCtx=panelCanvas.getContext('2d');panelTexture=new T.CanvasTexture(panelCanvas);
   panelTexture.encoding=T.sRGBEncoding;panelTexture.minFilter=T.LinearFilter;panelTexture.magFilter=T.LinearFilter;panelTexture.generateMipmaps=false;
@@ -247,7 +255,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.3 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.4 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -280,6 +288,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
 globalThis.societyQA={
   getState:()=>JSON.parse(JSON.stringify(state)),
   getArtSources:()=>room?.artSources,
+  getModelSources:()=>room?.modelSources,
   hasLetterHover:()=>Boolean(room?.letterHover.visible),
   getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,
   getStaging:()=>room?{envelope:room.envelope.visible,openLetter:room.letter.visible,thomas:room.actor.visible}:null,

@@ -1,6 +1,7 @@
 // Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
 import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh,jacketShape} from './decor.js';
+import {placeModel} from './models.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
 const T=globalThis.THREE;
@@ -12,9 +13,15 @@ export function buildRoom(scene,art={}){
   const day=new T.DirectionalLight('#fff4da',1.05);day.position.set(4.5,4,0);scene.add(day);
   const bounce=new T.DirectionalLight('#b7c8ce',.19);bounce.position.set(-2,2,-2);scene.add(bounce);
   const lampLight=new T.PointLight('#ffbb78',.32,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
-  const materials={},batches=new Map(),tmp=new T.Object3D();
+  const materials={},batches=new Map(),tmp=new T.Object3D(),modelSources={chairs:0,sofa:false,tea:false};
   const woodTex=woodMap(),leatherTex=leatherMap();
-  function mat(key,color,opts={}){if(!materials[key]){const m=new T.MeshLambertMaterial({color,...opts});m.color.convertSRGBToLinear();materials[key]=m;}return materials[key];}
+  function mat(key,color,opts={}){
+    if(!materials[key]){
+      const polish={wood:.52,trim:.44,dark:.62,panel:.57,brass:.32,brassDark:.52,stone:.60,cream:.78};
+      const m=key in polish?new T.MeshStandardMaterial({color,...opts,roughness:polish[key],metalness:key.startsWith('brass') ? .55 : 0,envMapIntensity:.46}):new T.MeshLambertMaterial({color,...opts});
+      m.color.convertSRGBToLinear();materials[key]=m;
+    }return materials[key];
+  }
   const wood=mat('wood','#e0c3aa',{map:woodTex}),trim=mat('trim','#ffdfb6',{map:woodTex}),dark=mat('dark','#a17e64',{map:woodTex}),panel=mat('panel','#e7c7a6',{map:woodTex});
   const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#bd9b58'),brassDark=mat('brassDark','#866c3c'),stone=mat('stone','#bdb09b'),black=mat('black','#252b28');
   const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#8d554d',{map:leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
@@ -30,7 +37,7 @@ export function buildRoom(scene,art={}){
   function ring(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(torusGeo,m,x,y,z,w,h,d,rx,ry,rz);}
   function mesh(geo,m,x,y,z,rx=0,ry=0,rz=0){const v=new T.Mesh(geo,m);v.position.set(x,y,z);v.rotation.set(rx,ry,rz);scene.add(v);return v;}
   // Architectural shell. A complete ceiling and room corners, true window openings.
-  const floor=mesh(new T.PlaneGeometry(6.8,6.6),new T.MeshLambertMaterial({map:floorMap()}),0,0,0,-Math.PI/2);
+  const floor=mesh(new T.PlaneGeometry(6.8,6.6),new T.MeshStandardMaterial({map:floorMap(),roughness:.68,envMapIntensity:.28}),0,0,0,-Math.PI/2);
   mesh(new T.PlaneGeometry(3.9,3.4),new T.MeshLambertMaterial({map:rugMap()}),-.15,.012,0,-Math.PI/2);
   box(0,3.55,0,6.8,.12,6.6,ceiling);
   box(0,1.75,-3.3,6.85,3.5,.15,wall);box(-3.4,1.75,0,.15,3.5,6.6,wall);box(0,1.75,3.3,6.8,3.5,.15,wall);
@@ -136,10 +143,19 @@ export function buildRoom(scene,art={}){
   box(dx+.55,.875,dz-.279,.28,.057,.024,redDark);
   // Porcelain, saucer, teaspoon, tray and brass-shaded lamp.
   round(dx-.50,.825,dz+.12,.40,.026,.28,brassDark);
+  const hasTea=art.models?.cup&&art.models?.saucer;
+  if(hasTea){
+    const a=placeModel(art.models,'saucer',scene,dx-.47,.839,dz+.13,0,1,1,1);
+    const b=placeModel(art.models,'cup',scene,dx-.47,.844,dz+.13,-.55,1,1,1);
+    modelSources.tea=a&&b;
+    if(modelSources.tea)cyl(dx-.47,.900,dz+.13,.0455,.0018,mat('tea','#6b442b'));
+  }
+  if(!modelSources.tea){
   cyl(dx-.47,.852,dz+.13,.092,.019,cream);ring(dx-.47,.864,dz+.13,.075,.075,.065,brassDark,Math.PI/2);
   mesh(new T.CylinderGeometry(.056,.041,.070,24,1,true),new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide,map:leatherTex}),dx-.47,.903,dz+.13);
   cyl(dx-.47,.934,dz+.13,.052,.003,mat('tea','#6b442b'));ring(dx-.47,.938,dz+.13,.054,.054,.024,brass,Math.PI/2);
-  ring(dx-.405,.91,dz+.13,.024,.028,.018,cream);oval(dx-.35,.852,dz+.198,.023,.006,.035,brass);box(dx-.35,.854,dz+.245,.010,.008,.085,brass);
+  ring(dx-.405,.91,dz+.13,.024,.028,.018,cream);}
+  oval(dx-.35,.852,dz+.198,.023,.006,.035,brass);box(dx-.35,.854,dz+.245,.010,.008,.085,brass);
   cyl(-1.04,.843,-.56,.14,.032,brassDark);cyl(-1.04,.87,-.56,.105,.038,brass);cyl(-1.04,1.045,-.56,.023,.33,brass);
   oval(-1.04,1.04,-.56,.044,.096,.044,brassDark);
   const shade=new T.MeshLambertMaterial({color:'#e4c482',side:T.DoubleSide,emissive:'#6d4d1f'});shade.color.convertSRGBToLinear();shade.emissive.convertSRGBToLinear();
@@ -158,11 +174,17 @@ export function buildRoom(scene,art={}){
     for(let i=0;i<3;i++)for(let j=0;j<3;j++)oval(x+(i-1)*.18,.74+j*.13,z-.105,.016,.016,.009,deep);
     for(let i=0;i<6;i++)oval(x-.28+i*.112,.40,z+.371,.010,.010,.008,brass);
   }
-  chair(-1.61,.91,green,greenDark);chair(1.82,.56,red,redDark);
+  for(const [x,z,m,deep,yaw] of [[-1.61,.91,green,greenDark,.12],[1.82,.56,red,redDark,-.18]]){
+    if(placeModel(art.models,'armchair',scene,x,0,z,yaw,.91,1.12,.96))modelSources.chairs++;
+    else chair(x,z,m,deep);
+  }
   // Sofa on the west wall, visible when turning; shaped cushions and separate arms.
+  modelSources.sofa=placeModel(art.models,'canape',scene,-2.87,0,-.39,Math.PI/2,1.07,1.36,1.13);
+  if(!modelSources.sofa){
   round(-2.87,.36,-.39,.77,.30,1.67,greenDark);round(-3.17,.82,-.39,.24,.70,1.65,greenDark);
   for(const z of [-.77,-.01]){round(-2.83,.57,z,.64,.20,.72,green);round(-3.04,.83,z,.13,.56,.72,green);}
   for(const z of [-1.17,.39]){round(-2.86,.68,z,.82,.32,.22,green);oval(-2.52,.72,z,.12,.11,.125,green);}
+  }
   // Door clearly closed, not a navigation target in this excerpt.
   box(-1.82,1.23,3.12,1.23,2.48,.11,trim);box(-1.82,1.23,3.057,1.04,2.27,.065,wood);
   for(const y of [.60,1.72]){box(-1.82,y,3.012,.81,.90,.029,dark);box(-1.82,y,2.991,.72,.81,.026,panel);}
@@ -213,5 +235,5 @@ export function buildRoom(scene,art={}){
   actor.name='Thomas provisional character study';
   // Static instances are allocated once, with conservative bounds. Three r128 does not cull instance meshes.
   for(const [geo,group] of batches)for(const [m,matrices] of group){const inst=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}
-  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait)}};
+  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,modelSources,artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait)}};
 }

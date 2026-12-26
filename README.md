@@ -2,7 +2,7 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.3 — art, light and evidence interaction checkpoint
+## v0.2.4 — country house benchmark: first model fidelity pass
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
@@ -11,6 +11,8 @@ An original, single-player social intrigue game prototype set in an English mano
 - Local save event replay and backup, offline-first web app, deterministic tests and CI browser evidence workflow.
 
 The prototype is not a finished chapter, final art, voice acting, physics-grab interaction or a native Unity build. No live site is published. The production engine remains a decision after a real hands/character/performance spike.
+
+The accepted minimum visual target is the existing Places English country house, not this intermediate prototype. See [benchmark](docs/VISUAL_BENCHMARK.md) and [model credits](docs/MODEL_CREDITS.md).
 
 ## Run locally
 

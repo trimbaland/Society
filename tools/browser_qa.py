@@ -28,6 +28,7 @@ try:
         metrics=page.evaluate('societyQA.getMetrics()');report['doorway_metrics']=metrics
         check('Room rendered in actual WebGL',metrics and metrics['calls']>0 and metrics['triangles']>0)
         check('Both original artwork textures decoded',page.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
+        check('CC0 furniture and tea really appear in the room',page.evaluate('societyQA.getModelSources()')=={'chairs':2,'sofa':True,'tea':True})
         check('Scene caption does not obstruct the 3D view',page.evaluate("document.querySelector('#view').getBoundingClientRect().bottom <= document.querySelector('#scene-caption').getBoundingClientRect().top"))
         check('Room stays under provisional desktop geometry ceiling',metrics['calls']<=115 and metrics['triangles']<=100000)
         check('Sealed letter and Thomas at start',page.evaluate('societyQA.getStaging()')=={'envelope':True,'openLetter':False,'thomas':True})
@@ -134,6 +135,7 @@ try:
         fp.wait_for_function('societyQA.getMetrics().triangles>0')
         check('Portable 3D file renders WebGL offline',fp.evaluate('societyQA.getMetrics().triangles')>0)
         check('Portable artwork decodes offline',fp.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
+        check('Portable models decode offline',fp.evaluate('societyQA.getModelSources()')=={'chairs':2,'sofa':True,'tea':True})
         check('Portable file explains secure XR requirement',fp.get_by_role('button',name='VR requires trusted HTTPS').is_disabled())
         fp.locator('#view canvas').screenshot(path=str(OUT/'portable-library.jpg'),type='jpeg',quality=92)
         check('Portable file has no script errors',not file_errors)

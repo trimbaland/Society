@@ -28,8 +28,10 @@ try:
         metrics=page.evaluate('societyQA.getMetrics()');report['doorway_metrics']=metrics
         check('Room rendered in actual WebGL',metrics and metrics['calls']>0 and metrics['triangles']>0)
         check('Both original artwork textures decoded',page.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
+        depth=page.evaluate('societyQA.getGardenDepth()');report['garden_depth']=depth
+        check('Six actual exterior meshes in front of distant backdrop',depth and depth['meshes']==6 and depth['farX']>depth['hedgeX']>3.32)
         check('CC0 furniture and tea really appear in the room',page.evaluate('societyQA.getModelSources()')=={'chairs':2,'sofa':True,'tea':True,'sideTable':True,'bust':True,'candelabra':2})
-        check('All sixteen period material textures decoded',len(page.evaluate('societyQA.getMaterialSources()'))==16)
+        check('All twenty period material textures decoded',len(page.evaluate('societyQA.getMaterialSources()'))==20)
         check('Ray-traced architectural lightmaps active',bool(page.evaluate('societyQA.getBakeStatus()')))
         baked=page.evaluate('societyQA.getStaticBake()');report['static_bake']=baked
         check('Vertex irradiance applied to merged static furnishings',baked and baked['vertices']>30000 and baked['groups']<baked['originalDraws'])
@@ -47,6 +49,8 @@ try:
         page.locator('#view canvas').screenshot(path=str(OUT/'library-reverse.jpg'),type='jpeg',quality=92)
         page.evaluate("societyQA.qaView('window')");page.wait_for_timeout(250)
         page.locator('#view canvas').screenshot(path=str(OUT/'library-window.jpg'),type='jpeg',quality=92)
+        page.evaluate("societyQA.qaView('garden-close')");page.wait_for_timeout(250)
+        page.locator('#view canvas').screenshot(path=str(OUT/'library-garden-close.jpg'),type='jpeg',quality=92)
         page.get_by_role('button',name='Desk view').click();page.wait_for_timeout(250)
         page.locator('#view canvas').screenshot(path=str(OUT/'library-desk.jpg'),type='jpeg',quality=92)
         report['desk_metrics']=page.evaluate('societyQA.getMetrics()')
@@ -140,7 +144,7 @@ try:
         check('Portable 3D file renders WebGL offline',fp.evaluate('societyQA.getMetrics().triangles')>0)
         check('Portable artwork decodes offline',fp.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
         check('Portable models decode offline',fp.evaluate('societyQA.getModelSources()')=={'chairs':2,'sofa':True,'tea':True,'sideTable':True,'bust':True,'candelabra':2})
-        check('Portable period materials and bake active offline',len(fp.evaluate('societyQA.getMaterialSources()'))==16 and bool(fp.evaluate('societyQA.getBakeStatus()')) and bool(fp.evaluate('societyQA.getStaticBake()')))
+        check('Portable period materials and bake active offline',len(fp.evaluate('societyQA.getMaterialSources()'))==20 and bool(fp.evaluate('societyQA.getBakeStatus()')) and bool(fp.evaluate('societyQA.getStaticBake()')))
         check('Portable file explains secure XR requirement',fp.get_by_role('button',name='VR requires trusted HTTPS').is_disabled())
         fp.locator('#view canvas').screenshot(path=str(OUT/'portable-library.jpg'),type='jpeg',quality=92)
         check('Portable file has no script errors',not file_errors)

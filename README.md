@@ -2,11 +2,11 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.6 — country house benchmark: shared static lighting and period furnishings
+## v0.2.7 — country house benchmark: calibrated daylight, period detail and initial garden depth
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
-- A metric-scale original library material-and-form study: patterned rug, wood, rolled-arm seating, bookcases and fireplace, a sealed/open letter plus button equivalent, and Thomas as a provisional tailored clothed pose study. Original garden and ancestor artwork are embedded for offline use; the architectural lightmaps and static furnishing vertex irradiance are solved offline from the current room geometry. The envelope highlights on a valid hover.
+- A metric-scale original library material-and-form study: patterned rug, wood, rolled-arm seating, bookcases and fireplace, a sealed/open letter plus button equivalent, and Thomas as a provisional tailored clothed pose study. The original ancestor canvas and distant garden artwork are embedded for offline use; real near exterior geometry now separates terrace/hedges from the far image; the architectural lightmaps and static furnishing vertex irradiance are solved offline from the current room geometry. The envelope highlights on a valid hover.
 - Experimental hands-only WebXR session entry, near-letter and ray pinch-release selection, repositionable side-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
 - Local save event replay and backup, offline-first web app, deterministic tests and CI browser evidence workflow.
 

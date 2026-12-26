@@ -16,7 +16,7 @@ scene.updateMatrixWorld(true);
 const excluded=new Set([room.actor,room.letter,room.envelope,room.letterHit,room.letterHover]);
 const result=[],m=new T.Matrix4(),v=new T.Vector3(),tri=[];
 function walk(o){
- if(excluded.has(o)||!o.visible)return;
+ if(excluded.has(o)||!o.visible||o.name==='Garden geometry')return;
  if(o.isMesh&&o.material?.visible!==false&&o.name!=='Distant garden'){
   const g=o.geometry,ps=g.attributes.position,idx=g.index,material=o.material,mc=material.color??new T.Color(.6,.6,.6);
   // Approximate diffuse albedo for one-bounce estimation; the actual surface maps remain untouched.

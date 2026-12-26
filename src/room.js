@@ -10,10 +10,10 @@ export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:.69,label:'
 export function buildRoom(scene,art={}){
   const rng=random(1924);
   scene.background=new T.Color('#253228');
-  const sky=new T.HemisphereLight('#fff0d9','#6e6251',.59);scene.add(sky);
-  const day=new T.DirectionalLight('#fff4da',.84);day.position.set(4.5,4,0);scene.add(day);
+  const sky=new T.HemisphereLight('#fff0d9','#6e6251',.47);scene.add(sky);
+  const day=new T.DirectionalLight('#fff4da',.84);day.position.set(6.6,4,-.20);scene.add(day);
   const bounce=new T.DirectionalLight('#b7c8ce',.14);bounce.position.set(-2,2,-2);scene.add(bounce);
-  const lampLight=new T.PointLight('#ffbb78',.32,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
+  const lampLight=new T.PointLight('#ffbb78',.46,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
   const materials={},batches=new Map(),tmp=new T.Object3D(),modelSources={chairs:0,sofa:false,tea:false,sideTable:false,bust:false,candelabra:0};
   const period=art.surfaces??{},woodTex=mapFrom(period.mahog)??woodMap(),leatherTex=leatherMap(),baked=Object.keys(MODEL_DATA).every(k=>art.models?.[k])?bakeStatus(period):null;
   function mat(key,color,opts={}){
@@ -27,6 +27,10 @@ export function buildRoom(scene,art={}){
   const deskTop=mat('deskTop','#e8d9c6',{map:mapFrom(period.burl)??woodTex});
   // Separate polished veneer, dark mouldings, marble and aged brass.
   for(const m of [wood,trim,dark,panel,deskTop]){m.bumpMap=m.map;m.bumpScale=.0018;}
+  // Shared mahogany tile is red-heavy. Calibrate linear channels (not baked colour)
+  // to a more aged brown/walnut finish, keeping the original photographed grain.
+  if(period.mahog){wood.color.setRGB(.90,2.35,4.0);trim.color.setRGB(.97,2.5,4.4);dark.color.setRGB(.64,1.52,2.6);}
+  if(period.burl){panel.color.setRGB(.78,1.07,1.44);deskTop.color.setRGB(.86,1.18,1.58);}
   deskTop.envMapIntensity=.8;
   const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#e0c89d',{map:mapFrom(period.brass)}),brassDark=mat('brassDark','#a38b67',{map:mapFrom(period.brass)}),stone=mat('stone','#e1d8c9',{map:mapFrom(period.marble)}),black=mat('black','#252b28');
   const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#c5a494',{map:mapFrom(period.leather)??leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
@@ -64,8 +68,23 @@ export function buildRoom(scene,art={}){
   for(const [a,b] of [[-3.3,-2.74],[-.28,.28],[2.74,3.3]])surface('east','damask','#ffffff',.82,.82,-b/6.6+.5,1.02/3.49,-a/6.6+.5,2.85/3.49,0,false,period.damask?null:wallpaperMap());
   function artMap(image,fallback){if(!image)return fallback();const t=new T.Texture(image);t.encoding=T.sRGBEncoding;t.anisotropy=4;t.needsUpdate=true;return t;}
   const windowMat=new T.MeshBasicMaterial({map:artMap(art.garden,gardenMap)});
-  // A single continuous proxy garden is visible through both openings, not the same picture twice.
-  mesh(new T.PlaneGeometry(5.66,1.92),windowMat,3.49,1.91,0,0,-Math.PI/2).name='Distant garden';
+  // Move the far photograph well beyond the glass. The immediate terrace and hedge are real 3D.
+  mesh(new T.PlaneGeometry(20,7.2),windowMat,8.35,2.35,0,0,-Math.PI/2).name='Distant garden';
+  const exterior=new T.Group();exterior.name='Garden geometry';scene.add(exterior);
+  function gardenMesh(geo,material,x,y,z,sx=1,sy=1,sz=1,rx=0){
+    const o=new T.Mesh(geo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.x=rx;exterior.add(o);return o;
+  }
+  function outdoorTex(key,rx,ry){const m=mapFrom(period[key],false,true);if(m)m.repeat.set(rx,ry);return m;}
+  const flags=new T.MeshLambertMaterial({map:outdoorTex('flags',2,9),color:0xffffff});
+  const gravel=new T.MeshLambertMaterial({map:outdoorTex('gravel',4,13),color:0xbcae94});
+  const hedgeMat=new T.MeshLambertMaterial({map:outdoorTex('yew',1,2),color:0xd9e4b7});
+  gardenMesh(new T.PlaneGeometry(1.65,7.6),flags,4.16,-.06,0,1,1,1,-Math.PI/2);
+  gardenMesh(new T.PlaneGeometry(3.1,13),gravel,6.54,-.068,0,1,1,1,-Math.PI/2);
+  const clipped=roundedBox(.14,5);
+  for(const z of [-2.64,2.64])gardenMesh(clipped,hedgeMat,5.08,.46,z,.72,.95,3.60);
+  // A gap along the central gravel walk preserves the garden view. Low return hedges add stereo depth.
+  for(const z of [-4.47,4.47])gardenMesh(clipped,hedgeMat,6.26,.43,z,2.1,.88,.62);
+  
   const drape=mat('drape','#a39882',{map:mapFrom(period.brocade)??leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
   for(const z of [-1.52,1.52]){
     box(3.25,1.00,z,.37,.11,2.56,cream);box(3.28,2.86,z,.17,.13,2.54,cream);
@@ -132,10 +151,32 @@ export function buildRoom(scene,art={}){
     box(x,.48,-2.91,.28,.84,.40,stone);box(x,.47,-2.677,.18,.67,.045,period.fireplace?fpSide:cream);box(x,.13,-2.68,.31,.11,.12,stone);
     for(const xx of [x-.06,x,x+.06])box(xx,.48,-2.635,.021,.56,.02,stone);
   }
-  box(0,1.07,-2.72,1.94,.09,.62,wood);box(0,1.115,-2.72,1.99,.045,.66,trim);
+  // Layered marble shelf, carved cornice, projecting corbels and deeper opening trim.
+  box(0,1.045,-2.73,1.84,.045,.55,stone);box(0,1.088,-2.72,1.94,.041,.62,stone);box(0,1.128,-2.72,1.99,.039,.66,stone);
+  for(let x=-.77;x<.80;x+=.14)box(x,1.013,-2.584,.072,.054,.047,stone);
+  for(const x of [-.68,.68]){
+    box(x,.88,-2.634,.31,.061,.095,stone);
+    box(x,.831,-2.624,.236,.038,.071,stone);
+    box(x,.14,-2.625,.30,.065,.09,stone);
+  }
+  for(const x of [-.527,.527])box(x,.49,-2.707,.035,.72,.038,stone);
+  box(0,.84,-2.704,1.055,.046,.048,stone);
   for(const x of [-.39,-.26,-.13,0,.13,.26,.39])box(x,.23,-2.801,.026,.28,.027,black);
   box(0,.34,-2.80,.89,.035,.042,black);box(0,.13,-2.80,.89,.04,.045,black);
-  for(const x of [-.24,.03,.27]){batch(cylGeo,wood,x,.19,-2.99,.075,.36,.065,0,0,Math.PI/2);}
+  const log=mat('log','#71645a',{map:mapFrom(period.charlog)}),endgrain=mat('logEnd','#8e765a');
+  for(const [x,y,z,rz,ry,len,r] of [[-.20,.22,-3.00,1.47,.10,.46,.085],[.14,.20,-2.96,1.64,.2,.39,.066],[-.045,.30,-3.00,1.58,-.16,.35,.072]]){
+    batch(cylGeo,log,x,y,z,r,len,r,0,ry,rz);
+    oval(x+len*.49,y,z,.014,r*.90,r*.90,endgrain);
+  }
+  // Brass rail and wrought-iron fender stand above the real hearth, not painted into it.
+  for(const x of [-.84,.84]){
+    box(x,.18,-2.55,.026,.038,.44,black);
+    box(x,.28,-2.55,.030,.024,.44,brass);
+    for(const z of [-2.73,-2.55,-2.37])cyl(x,.225,z,.014,.10,black);
+    cyl(x,.239,-2.37,.024,.16,brass);oval(x,.328,-2.37,.032,.031,.032,brass);
+  }
+  box(0,.18,-2.37,1.68,.038,.034,black);box(0,.28,-2.37,1.68,.025,.032,brass);
+  for(let x=-.75;x<.80;x+=.115)cyl(x,.23,-2.37,.012,.102,black);
   // Framed ancestor portrait, an original illustrative canvas.
   box(0,2.14,-3.17,1.15,1.32,.08,dark);box(0,2.14,-3.12,1.10,1.27,.065,brassDark);
   for(const x of [-.51,.51]){box(x,2.14,-3.067,.073,1.22,.055,period.gilt?giltRelief:brass);box(x*.89,2.14,-3.041,.018,1.15,.023,brassDark);}
@@ -144,7 +185,7 @@ export function buildRoom(scene,art={}){
   const clockFace=texture((g,w,h)=>{g.fillStyle='#e2d5b1';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#433b32';g.font='24px Georgia';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;g.fillText(String(i),w/2+Math.sin(a)*w*.36,h/2-Math.cos(a)*h*.36);}g.strokeStyle='#49382b';g.lineWidth=4;g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w*.37,h*.33);g.moveTo(w/2,h/2);g.lineTo(w*.70,h*.37);g.stroke();},128,128);
   round(0,1.24,-2.70,.34,.27,.15,dark);ring(0,1.27,-2.615,.118,.118,.095,brass);mesh(new T.CircleGeometry(.107,24),new T.MeshBasicMaterial({map:clockFace}),0,1.27,-2.603);
   for(const x of [-.65,.65]){
-    if(placeModel(art.models,'candelabra',scene,x,1.138,-2.73,0,.53,.53,.53))modelSources.candelabra++;
+    if(placeModel(art.models,'candelabra',scene,x,1.149,-2.73,0,.53,.53,.53))modelSources.candelabra++;
     else {cyl(x,1.16,-2.68,.075,.035,brass);cyl(x,1.27,-2.68,.025,.20,brass);cyl(x,1.385,-2.68,.047,.035,brass);cyl(x,1.455,-2.68,.022,.12,cream);}
   }
   // Polished writing table; shaped feet and drawer fronts.
@@ -187,7 +228,7 @@ export function buildRoom(scene,art={}){
   oval(dx-.35,.852,dz+.198,.023,.006,.035,brass);box(dx-.35,.854,dz+.245,.010,.008,.085,brass);
   cyl(-1.04,.843,-.56,.14,.032,brassDark);cyl(-1.04,.87,-.56,.105,.038,brass);cyl(-1.04,1.045,-.56,.023,.33,brass);
   oval(-1.04,1.04,-.56,.044,.096,.044,brassDark);
-  const linen=mapFrom(period.linen);const shade=new T.MeshLambertMaterial({map:linen,emissiveMap:linen,color:'#f6deb3',side:T.DoubleSide,emissive:'#ba8f56',emissiveIntensity:.72});shade.color.convertSRGBToLinear();shade.emissive.convertSRGBToLinear();
+  const linen=mapFrom(period.linen);const shade=new T.MeshLambertMaterial({map:linen,emissiveMap:linen,color:'#f6deb3',side:T.DoubleSide,emissive:'#e4b879',emissiveIntensity:.94});shade.color.convertSRGBToLinear();shade.emissive.convertSRGBToLinear();
   mesh(new T.CylinderGeometry(.11,.228,.23,24,1,true),shade,-1.04,1.238,-.56);
   ring(-1.04,1.125,-.56,.226,.226,.014,brassDark,Math.PI/2);ring(-1.04,1.35,-.56,.11,.11,.016,brassDark,Math.PI/2);
   // Rounded upholstered chairs with rolled arms, piping, buttoned backs and turned feet.
@@ -216,8 +257,8 @@ export function buildRoom(scene,art={}){
   }
   // A small period reading table and marble bust occupy the otherwise bare west corner.
   // Keep the 0.9m route between the chairs and the active viewpoint clear.
-  modelSources.sideTable=placeModel(art.models,'tilttop',scene,-2.81,0,1.61,.12,.49,.72,.49);
-  if(modelSources.sideTable)modelSources.bust=placeModel(art.models,'bust',scene,-2.81,.724,1.61,.8,.83,.83,.83);
+  modelSources.sideTable=placeModel(art.models,'tilttop',scene,-2.85,0,1.86,.12,.49,.72,.49);
+  if(modelSources.sideTable)modelSources.bust=placeModel(art.models,'bust',scene,-2.85,.724,1.86,.8,.83,.83,.83);
   // Door clearly closed, not a navigation target in this excerpt.
   box(-1.82,1.23,3.12,1.23,2.48,.11,trim);box(-1.82,1.23,3.057,1.04,2.27,.065,wood);
   for(const y of [.60,1.72]){box(-1.82,y,3.012,.81,.90,.029,dark);box(-1.82,y,2.991,.72,.81,.026,panel);}
@@ -234,21 +275,21 @@ export function buildRoom(scene,art={}){
   const torso=new T.Group();torso.position.y=1.22;actor.add(torso);
   part(jacketShape(),suit,0,0,0,1,1,1,0,0,0,torso);
   // White bib, turned collar and dark bow tie, with a closed dark waistcoat below.
-  part(roundGeo,shirt,0,.142,.117,.105,.205,.018,0,0,0,torso);
+  part(roundGeo,shirt,0,.154,.117,.085,.168,.013,0,0,0,torso);
   for(const sign of [-1,1]){
     part(roundGeo,suitShade,sign*.080,.07,.119,.042,.30,.022,0,0,sign*.23,torso);
     part(roundGeo,shirt,sign*.035,.244,.125,.052,.042,.022,0,0,sign*.35,torso);
     part(roundGeo,suitShade,sign*.027,.202,.137,.05,.029,.021,0,0,-sign*.20,torso);
     // Sleeves and narrowed cuffs meet naturally angled hands at the waist.
-    part(sphereGeo,suit,sign*.195,.08,0,.070,.205,.070,0,0,sign*-.10,torso);
+    part(sphereGeo,suit,sign*.183,.066,0,.061,.199,.063,0,0,sign*-.10,torso);
     part(sphereGeo,suit,sign*.165,-.17,.09,.057,.147,.061,-.72,0,sign*-.42,torso);
     part(roundGeo,shirt,sign*.106,-.25,.174,.056,.046,.052,-.3,0,0,torso);
     part(sphereGeo,skin,sign*.061,-.269,.201,.058,.026,.030,0,0,sign*.12,torso);
     // Connect shoes and trouser hems. Sole starts at the floor, leg ends inside shoe upper.
     part(new T.CylinderGeometry(.077,.053,.825,12),suit,sign*.092,.548,0,1,1,1,0,0,sign*.014);
     part(roundGeo,sole,sign*.096,.032,.055,.142,.054,.255);
-    part(roundGeo,shoe,sign*.096,.097,.048,.135,.144,.247);
-    part(sphereGeo,shoe,sign*.096,.078,.131,.069,.055,.093);
+    part(roundGeo,shoe,sign*.096,.079,.048,.119,.122,.238);
+    part(sphereGeo,shoe,sign*.096,.066,.131,.060,.045,.092);
   }
   part(roundGeo,suitShade,0,.203,.145,.031,.032,.020,0,0,0,torso);
   for(const y of [.012,-.088,-.188])part(sphereGeo,brassDark,0,y,.127,.008,.008,.005,0,0,0,torso);

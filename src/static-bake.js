@@ -2,7 +2,7 @@
 // The very same layout is exported to the offline baker. No actor, paper or distant backdrop.
 import {BAKE} from '../assets/materials/light-bake.js';
 const T=globalThis.THREE;
-function excluded(o,room){return o===room.actor||o===room.letter||o===room.envelope||o===room.letterHit||o===room.letterHover||o.name==='Distant garden';}
+function excluded(o,room){return o===room.actor||o===room.letter||o===room.envelope||o===room.letterHit||o===room.letterHover||(o.name==='Distant garden'||o.name==='Garden geometry');}
 export function staticLayout(scene,room){
   scene.updateMatrixWorld(true);
   const groups=new Map(),matrix=new T.Matrix4(),normalMatrix=new T.Matrix3(),p=new T.Vector3(),n=new T.Vector3();
@@ -49,7 +49,7 @@ function bakedMaterial(src){
   // is the solved vertex irradiance, not a second application of unshadowed room lights.
   const m=src.isMeshStandardMaterial?src.clone():new T.MeshStandardMaterial({
     color:src.color,map:src.map,side:src.side,roughness:.80,metalness:0,
-    emissive:src.emissive??0x000000,emissiveMap:src.emissiveMap,emissiveIntensity:src.emissiveIntensity??1,envMapIntensity:.35
+    emissive:src.emissive??0x000000,emissiveMap:src.emissiveMap??null,emissiveIntensity:src.emissiveIntensity??1,envMapIntensity:.35
   });
   m.vertexColors=true;
   m.onBeforeCompile=shader=>{

@@ -257,7 +257,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.6 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.7 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -294,6 +294,7 @@ globalThis.societyQA={
   getMaterialSources:()=>room?.materialSources,
   getBakeStatus:()=>room?.baked,
   getStaticBake:()=>room?.staticBake,
+  getGardenDepth:()=>{const near=scene?.getObjectByName('Garden geometry'),far=scene?.getObjectByName('Distant garden');return near&&far?{meshes:near.children.filter(o=>o.isMesh&&o.visible).length,hedgeX:near.children[2]?.position.x,farX:far.position.x}:null;},
   hasLetterHover:()=>Boolean(room?.letterHover.visible),
   getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,
   getStaging:()=>room?{envelope:room.envelope.visible,openLetter:room.letter.visible,thomas:room.actor.visible}:null,
@@ -305,6 +306,7 @@ globalThis.societyQA={
     if(session||!camera)return;camera.fov=68;
     if(which==='reverse'){camera.position.set(1.4,1.56,-2.06);camera.lookAt(-1.45,1.22,2.75);}
     else if(which==='window'){camera.position.set(-1.4,1.56,1.75);camera.lookAt(3.4,1.65,-.65);}
+    else if(which==='garden-close'){camera.position.set(1.95,1.58,.22);camera.lookAt(5.3,1.1,-.60);}
     else return;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   },

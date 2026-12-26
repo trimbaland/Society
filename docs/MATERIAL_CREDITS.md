@@ -4,3 +4,6 @@ The user owns and authorized access to Places and set its English Country House 
 
 ## Shared period finishes in v0.2.6
 Six more original Places shared photo tiles are reused unchanged from [LIB_TEXP](https://github.com/trimbaland/Places/blob/3e191f9aba567a61b083ebab0cf3bc2d7e7172fc/src/36_lib_tex_data.js): mahog, burl, brass, leather, marble, linen. Places' country house actually consumes these same tiles. Society assigns them to its distinct geometry, with material-specific tinting/roughness, slight wood relief, marble fire surround, aged brass and luminous textile lampshade. Their source is Places’ own shared sheets (Orient Express, Paris and Capri). No scene geometry/layout or bake is copied.
+
+## v0.2.7 additions
+The original country material bundle also supplies yew and charlog, used for the real garden hedge geometry and the unlit logs. Flags and gravel come from the owner's [second country material bundle](https://github.com/trimbaland/Places/blob/3e191f9aba567a61b083ebab0cf3bc2d7e7172fc/src/60_country_tex2_data.js). All are unchanged embedded tiles; calibrated surface colour is in runtime materials, not changed source art. The near terrace and low hedges use original Society geometry, distinct from Places' winter garden.

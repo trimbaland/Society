@@ -38,9 +38,10 @@ export function buildThomasRig(prepared,actor){
   }
   const metrics={source:data.source,vertices:data.slot.n,triangles:data.slot.tris,bones:bones.length};
   function update({yaw,pitch,t,reducedMotion}){
-    const head=bones[2],spine=bones[1],y=Math.max(-.30,Math.min(.30,yaw)),p=Math.max(-.115,Math.min(.115,pitch));
+    const head=bones[2],spine=bones[1],turn=Math.max(-.62,Math.min(.62,yaw)),body=turn*.27,y=turn-body,p=Math.max(-.115,Math.min(.115,pitch));
     head.rotation.y=reducedMotion?y:head.rotation.y+(y-head.rotation.y)*.09;
     head.rotation.x=reducedMotion?p:head.rotation.x+(p-head.rotation.x)*.09;
+    spine.rotation.y=reducedMotion?body:spine.rotation.y+(body-spine.rotation.y)*.065;
     spine.rotation.z=reducedMotion?0:Math.sin(t*1.6)*.003;
     spine.rotation.x=reducedMotion?0:Math.sin(t*1.6+.7)*.003;
   }

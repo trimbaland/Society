@@ -5,7 +5,7 @@ import {buildRoom,SPOTS} from './room.js';
 import {PinchGate,spotOffset} from './pinch.js';
 import {deriveStaging,isNearLetter,LETTER_POSITION} from './staging.js';
 import {SessionTelemetry,formatTelemetry} from './telemetry.js';
-import {GARDEN_JPEG,PORTRAIT_JPEG} from '../assets/library-art.js';
+import {GARDEN_JPEG,PORTRAIT_JPEG,LANDSCAPE_JPEG} from '../assets/library-art.js';
 import {prepareModels} from './models.js';
 import {prepareSurfaces} from './surfaces.js';
 import {applyStaticBake} from './static-bake.js';
@@ -65,8 +65,8 @@ function setView(which){
 }
 function loadArtImage(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
 async function setup(){
-  const [garden,portrait,models,surfaces,thomas]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG),prepareModels(),prepareSurfaces(),prepareThomas()]);
-  setupRenderer({garden,portrait,models,surfaces,thomas});await configureXR();
+  const [garden,portrait,landscape,models,surfaces,thomas]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG),loadArtImage(LANDSCAPE_JPEG),prepareModels(),prepareSurfaces(),prepareThomas()]);
+  setupRenderer({garden,portrait,landscape,models,surfaces,thomas});await configureXR();
 }
 function setupRenderer(art){
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -248,11 +248,11 @@ function renderFrame(now,frame){
   room.letterHover.visible=state.node==='letter_entry'&&!travel&&(session?[...gates.values()].some(g=>g.hover==='choice:'+state.revision+':inspect'||g.target==='choice:'+state.revision+':inspect'):pointerHover);
   if(room?.actor.visible){
     const t=now*.001,dx=viewerWorld.x-room.actor.position.x,dz=viewerWorld.z-room.actor.position.z;
-    const yaw=Math.max(-.42,Math.min(.42,Math.atan2(dx,dz)));
+    const yaw=Math.max(-.66,Math.min(.66,Math.atan2(dx,dz)));
     const pitch=state.node==='letter_read'?.13:Math.max(-.14,Math.min(.14,Math.atan2(1.65-viewerWorld.y,Math.hypot(dx,dz))));
     if(room.characterRig)room.characterRig.update({yaw,pitch,t,reducedMotion});
     else{
-    room.head.rotation.y=reducedMotion?yaw:room.head.rotation.y+(yaw-room.head.rotation.y)*.09;
+    const fallbackYaw=Math.max(-.42,Math.min(.42,yaw));room.head.rotation.y=reducedMotion?fallbackYaw:room.head.rotation.y+(fallbackYaw-room.head.rotation.y)*.09;
     room.head.rotation.x=reducedMotion?pitch:room.head.rotation.x+(pitch-room.head.rotation.x)*.09;
     if(!reducedMotion){room.torso.position.y=1.22+Math.sin(t*1.6)*.003;room.head.position.y=1.65+Math.sin(t*1.6)*.002;}
     }
@@ -261,7 +261,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.8 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.9 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -294,6 +294,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
 globalThis.societyQA={
   getState:()=>JSON.parse(JSON.stringify(state)),
   getCharacterSource:()=>room?.characterRig?.metrics??{source:'procedural fallback'},
+  getFixtureCount:()=>scene?.children.filter(o=>o.isPointLight&&o.name.startsWith('Fixture: ')).length,
   getArtSources:()=>room?.artSources,
   getModelSources:()=>room?.modelSources,
   getMaterialSources:()=>room?.materialSources,
@@ -311,6 +312,8 @@ globalThis.societyQA={
     if(session||!camera)return;camera.fov=68;
     if(which==='reverse'){camera.position.set(1.4,1.56,-2.06);camera.lookAt(-1.45,1.22,2.75);}
     else if(which==='window'){camera.position.set(-1.4,1.56,1.75);camera.lookAt(3.4,1.65,-.65);}
+    else if(which==='rear-wall'){camera.fov=65;camera.position.set(-.05,1.56,-1.80);camera.lookAt(.55,1.86,3.10);}
+    else if(which==='ceiling'){camera.fov=72;camera.position.set(-.10,1.56,2.25);camera.lookAt(-.35,3.08,-.32);}
     else if(which==='character-close'){camera.fov=52;camera.position.set(.56,1.53,.81);camera.lookAt(.98,1.22,-.77);}
     else if(which==='garden-close'){camera.position.set(1.95,1.58,.22);camera.lookAt(5.3,1.1,-.60);}
     else return;

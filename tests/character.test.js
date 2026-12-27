@@ -21,7 +21,7 @@ test('actual Three skin bends only bounded amounts and maintains grounded shoes'
   const d=decodeCharacter(),rig=buildThomasRig({data:THOMAS,mesh:d,map:null,normalMap:null,orm:null},actor);
   const metrics=rig.metrics;assert.equal(metrics.bones,9);assert.equal(rig.mesh.material.skinning,true);
   rig.update({yaw:.42,pitch:.14,t:12,reducedMotion:true});
-  assert.equal(rig.bones[2].rotation.y,.30);assert.equal(rig.bones[2].rotation.x,.115);
+  assert.ok(Math.abs(rig.bones[2].rotation.y+rig.bones[1].rotation.y-.42)<1e-6);assert.equal(rig.bones[2].rotation.x,.115);
   actor.updateMatrixWorld(true);rig.mesh.skeleton.update();
   let max=0,shoe=0;
   for(let i=0;i<THOMAS.slot.n;i++){

@@ -1,10 +1,11 @@
 // Society library, v0.2 material-and-form study. Original metric geometry and procedural maps.
 // Static instancing, no shadow maps, no final production art. The physical Quest gate is still open.
-import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh,jacketShape} from './decor.js';
+import {random,texture,woodMap,wallpaperMap,floorMap,rugMap,leatherMap,letterMap,envelopeMap,gardenMap,portraitMap,roundedBox,contactMap,headShape,curtainMesh,jacketShape,estatePlanMap} from './decor.js';
 import {placeModel,MODEL_DATA} from './models.js';
 import {surfaceGeometry,surfaceMaterial,mapFrom,croppedMap,bakeStatus} from './surfaces.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
+import {ROOM_LIGHTS} from './lighting.js';
 const T=globalThis.THREE;
 export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:.69,label:'Desk'}};
 export function buildRoom(scene,art={}){
@@ -13,7 +14,7 @@ export function buildRoom(scene,art={}){
   const sky=new T.HemisphereLight('#fff0d9','#6e6251',.47);scene.add(sky);
   const day=new T.DirectionalLight('#fff4da',.84);day.position.set(6.6,4,-.20);scene.add(day);
   const bounce=new T.DirectionalLight('#b7c8ce',.14);bounce.position.set(-2,2,-2);scene.add(bounce);
-  const lampLight=new T.PointLight('#ffbb78',.46,2.4,2);lampLight.position.set(-1.04,1.30,-.56);scene.add(lampLight);
+  const lamps=ROOM_LIGHTS.map(d=>{const light=new T.PointLight(d.hex,d.live,d.range,2);light.position.fromArray(d.at);light.name='Fixture: '+d.id;scene.add(light);return light;});
   const materials={},batches=new Map(),tmp=new T.Object3D(),modelSources={chairs:0,sofa:false,tea:false,sideTable:false,bust:false,candelabra:0};
   const period=art.surfaces??{},woodTex=mapFrom(period.mahog)??woodMap(),leatherTex=leatherMap(),baked=Object.keys(MODEL_DATA).every(k=>art.models?.[k])?bakeStatus(period):null;
   function mat(key,color,opts={}){
@@ -33,6 +34,9 @@ export function buildRoom(scene,art={}){
   if(period.burl){panel.color.setRGB(.78,1.07,1.44);deskTop.color.setRGB(.86,1.18,1.58);}
   deskTop.envMapIntensity=.8;
   const wall=mat('wall','#ffffff',{map:wallpaperMap()}),ceiling=mat('ceiling','#ddd6bf'),cream=mat('cream','#eee0bf'),brass=mat('brass','#e0c89d',{map:mapFrom(period.brass)}),brassDark=mat('brassDark','#a38b67',{map:mapFrom(period.brass)}),stone=mat('stone','#e1d8c9',{map:mapFrom(period.marble)}),black=mat('black','#252b28');
+  const plaster=mat('plaster','#eae0cb'),plasterShadow=mat('plasterShadow','#c9bea7');
+  const candle=mat('electricalCandle','#ead5ad');
+  const bulb=new T.MeshStandardMaterial({color:'#fff1d2',emissive:'#ffbe66',emissiveIntensity:1.55,roughness:.65,metalness:0});bulb.color.convertSRGBToLinear();bulb.emissive.convertSRGBToLinear();
   const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#c5a494',{map:mapFrom(period.leather)??leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
   const boxGeo=new T.BoxGeometry(1,1,1),boxVariants=new Map(),roundGeo=roundedBox(.18,4),sphereGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
   function batch(geo,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){
@@ -80,12 +84,17 @@ export function buildRoom(scene,art={}){
   const hedgeMat=new T.MeshLambertMaterial({map:outdoorTex('yew',1,2),color:0xd9e4b7});
   gardenMesh(new T.PlaneGeometry(1.65,7.6),flags,4.16,-.06,0,1,1,1,-Math.PI/2);
   gardenMesh(new T.PlaneGeometry(3.1,13),gravel,6.54,-.068,0,1,1,1,-Math.PI/2);
-  const clipped=roundedBox(.14,5);
+  const clipped=roundedBox(.16,9),hedgePos=clipped.attributes.position;
+  for(let i=0;i<hedgePos.count;i++){
+    const x=hedgePos.getX(i),y=hedgePos.getY(i),z=hedgePos.getZ(i),n=.012*Math.sin(29*x+17*z)*Math.cos(22*y-13*z)+.008*Math.sin(47*z+19*x);
+    hedgePos.setXYZ(i,x+x*n*2,y+2*y*n,z+z*n*1.4);
+  }
+  clipped.computeVertexNormals();
   for(const z of [-2.64,2.64])gardenMesh(clipped,hedgeMat,5.08,.46,z,.72,.95,3.60);
   // A gap along the central gravel walk preserves the garden view. Low return hedges add stereo depth.
   for(const z of [-4.47,4.47])gardenMesh(clipped,hedgeMat,6.26,.43,z,2.1,.88,.62);
   
-  const drape=mat('drape','#a39882',{map:mapFrom(period.brocade)??leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
+  const drape=mat('drape','#a39882',{map:mapFrom(period.brocade,false,true)??leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
   for(const z of [-1.52,1.52]){
     box(3.25,1.00,z,.37,.11,2.56,cream);box(3.28,2.86,z,.17,.13,2.54,cream);
     for(const zz of [z-1.22,z,z+1.22])box(3.28,1.93,zz,.12,1.91,.067,cream);
@@ -94,9 +103,12 @@ export function buildRoom(scene,art={}){
     cyl(3.05,2.99,z,.035,2.85,brass,Math.PI/2);for(const zz of [z-1.45,z+1.45])oval(3.05,2.99,zz,.052,.052,.052,brass);
     for(const sign of [-1,1]){
       const zz=z+sign*1.22;
-      batch(curtain,drape,3.12,1.98,zz,1,1,1);
-      box(3.02,1.78,zz,.025,.045,.29,brassDark);
-      oval(3.00,1.68,zz+sign*.08,.023,.081,.023,brass);
+      batch(curtain,drape,2.975,1.53,zz,1,1,1);
+      // Real looped cord and tassel, not a bar passing through the fabric.
+      ring(2.94,1.585,zz,.105,.205,.030,brassDark,Math.PI/2);
+      cyl(2.835,1.51,zz+sign*.11,.012,.12,brassDark);
+      oval(2.835,1.44,zz+sign*.11,.026,.057,.026,brass);
+      for(let i=0;i<5;i++){const q=zz+(i-2)*.122;ring(3.05,2.99,q,.047,.047,.047,brassDark,0,Math.PI/2);}
     }
   }
   // Multilayer panelling and cornice; window/door trim in cream and stained oak.
@@ -116,7 +128,43 @@ export function buildRoom(scene,art={}){
     for(let z=-2.85;z<3.2;z+=.82){box(x,.57,z,.07,.76,.78,wood);box(x+f*.06,.57,z,.025,.61,.66,dark);box(x+f*.075,.57,z,.03,.51,.56,panel);}
   }
   if(period.cornice)for(const face of ['north','south','east','west'])surface(face,'cornice','#ffffff',.8,.22,0,3.12/3.49,1,3.34/3.49,.045,false,null);
-  // Tall bookcases with cornices, recessed backs and individually varied cloth/leather spines.
+  // Shallow Georgian plaster ceiling panels and an inset picture rail. All are real
+  // geometry, clear of the player's head and the two approved navigation spots.
+  for(const z of [-2.84,2.84]){
+    box(0,3.453,z,6.12,.046,.16,plaster);
+    box(0,3.416,z,6.10,.028,.065,plasterShadow);
+    box(0,2.92,z<0?-3.15:3.15,6.54,.032,.040,trim);
+  }
+  for(const x of [-3.02,3.02]){
+    box(x,3.453,0,.16,.046,5.75,plaster);
+    box(x,3.416,0,.065,.028,5.68,plasterShadow);
+  }
+  for(const side of [-1,1]){
+    box(side*1.99,3.462,0,.065,.036,4.96,plaster);
+    box(0,3.462,side*2.47,4.00,.036,.065,plaster);
+  }
+  const fixtureX=-.35,fixtureZ=-.32;
+  // Concentric ceiling rose, fluted fan petals and hanging spindle.
+  cyl(fixtureX,3.455,fixtureZ,.49,.055,plaster);
+  ring(fixtureX,3.412,fixtureZ,.455,.455,.105,plasterShadow,Math.PI/2);
+  ring(fixtureX,3.401,fixtureZ,.405,.405,.115,plaster,Math.PI/2);
+  ring(fixtureX,3.389,fixtureZ,.217,.217,.11,plaster,Math.PI/2);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;oval(fixtureX+.315*Math.cos(a),3.397,fixtureZ+.315*Math.sin(a),.101,.031,.047,plaster,0,-a);
+  }
+  const stemProfile=[[.10,3.38],[.13,3.345],[.095,3.30],[.045,3.245],[.031,3.07],[.066,3.02],[.094,2.955],[.12,2.93],[.086,2.885],[.033,2.84]];
+  mesh(new T.LatheGeometry(stemProfile.slice().reverse().map(([r,y])=>new T.Vector2(r,y)),20),brass,fixtureX,0,fixtureZ);
+  oval(fixtureX,2.825,fixtureZ,.065,.073,.065,brassDark);oval(fixtureX,2.75,fixtureZ,.024,.044,.024,brass);
+  // Six curved cast arms and individual electric candle sleeves.
+  const armCurve=new T.CatmullRomCurve3([new T.Vector3(.07,2.90,0),new T.Vector3(.18,2.79,0),new T.Vector3(.37,2.79,0),new T.Vector3(.49,2.85,0),new T.Vector3(.51,2.94,0)]);
+  const armGeo=new T.TubeGeometry(armCurve,16,.017,7,false);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3,px=fixtureX+.51*Math.cos(a),pz=fixtureZ-.51*Math.sin(a);
+    batch(armGeo,brass,fixtureX,0,fixtureZ,1,1,1,0,a);
+    cyl(px,2.947,pz,.069,.021,brassDark);cyl(px,2.967,pz,.049,.024,brass);
+    cyl(px,3.022,pz,.021,.10,candle);oval(px,3.092,pz,.018,.036,.018,bulb);
+  }
+    // Tall bookcases with cornices, recessed backs and individually varied cloth/leather spines.
   const books=['#ffffff','#decbae','#e4d9c7','#ffffff','#e4cbb9','#c8d3c4','#d0bfa5'].map((col,i)=>mat('book'+i,period.books?col:['#784238','#455d4a','#48443c','#a08046','#76503c','#3e5660','#464949'][i],{map:croppedMap(period.books,(i%6)/6,0,1/6,1)??leatherTex}));
   for(const center of [-2.18,2.18]){
     box(center,1.78,-3.08,1.98,2.90,.30,dark);
@@ -137,6 +185,14 @@ export function buildRoom(scene,art={}){
     }
     for(const [yy,width,depth,thick] of [[3.17,2.03,.49,.10],[3.25,2.12,.54,.07],[3.31,2.18,.59,.04]])box(center,yy,-2.76,width,thick,depth,trim);
     box(center,.21,-2.77,2.08,.16,.52,dark);
+    for(const side of [-1,1]){
+      const x=center+side*.985;
+      box(x,1.79,-2.45,.106,2.74,.048,trim);
+      for(const q of [-1,0,1])box(x+q*.029,1.79,-2.416,.012,2.46,.014,dark);
+      box(x,.38,-2.427,.16,.12,.08,trim);box(x,3.105,-2.427,.17,.12,.085,trim);
+      oval(x,3.03,-2.403,.044,.056,.015,brassDark);
+    }
+    for(let x=center-.91;x<center+.94;x+=.128)box(x,3.15,-2.45,.071,.034,.045,trim);
   }
   // Carved marble aspect: photographed relief on the real separately modelled surround.
   const fpHead=mat('fpHead','#ffffff',{map:croppedMap(period.fireplace,.08,.04,.84,.19)});
@@ -159,6 +215,10 @@ export function buildRoom(scene,art={}){
     box(x,.831,-2.624,.236,.038,.071,stone);
     box(x,.14,-2.625,.30,.065,.09,stone);
   }
+  // Small real rosette and relief leaf fan in the carved central frieze.
+  oval(0,.944,-2.584,.071,.065,.019,stone);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;oval(.10*Math.cos(a),.944+.061*Math.sin(a),-2.583,.044,.018,.017,stone,0,0,a);}
+  for(const sgn of [-1,1])for(let i=0;i<4;i++){const x=sgn*(.22+i*.07);oval(x,.947-.009*i,-2.583,.043,.018,.016,stone,0,0,sgn*(.55-i*.11));}
   for(const x of [-.527,.527])box(x,.49,-2.707,.035,.72,.038,stone);
   box(0,.84,-2.704,1.055,.046,.048,stone);
   for(const x of [-.39,-.26,-.13,0,.13,.26,.39])box(x,.23,-2.801,.026,.28,.027,black);
@@ -263,6 +323,38 @@ export function buildRoom(scene,art={}){
   box(-1.82,1.23,3.12,1.23,2.48,.11,trim);box(-1.82,1.23,3.057,1.04,2.27,.065,wood);
   for(const y of [.60,1.72]){box(-1.82,y,3.012,.81,.90,.029,dark);box(-1.82,y,2.991,.72,.81,.026,panel);}
   oval(-1.42,1.04,2.95,.044,.044,.041,brass);
+  // Solid layered door architrave: the letter excerpt still has no exit interaction.
+  for(const x of [-2.46,-1.18]){
+    box(x,1.265,3.072,.125,2.53,.145,trim);box(x,1.265,2.989,.043,2.40,.035,dark);
+    box(x,.125,3.025,.171,.22,.11,trim);
+  }
+  box(-1.82,2.545,3.062,1.48,.14,.16,trim);box(-1.82,2.635,3.041,1.57,.055,.21,dark);
+  for(const y of [.35,1.94])cyl(-2.31,y,2.965,.022,.13,brassDark);
+  box(-1.42,.97,2.967,.052,.17,.018,brassDark);
+  function wallFrame(x,y,z,w,h,yaw,artTexture){
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    function piece(px,py,pz,ww,hh,dd,m){box(x+c*px+s*pz,y+py,z-s*px+c*pz,ww,hh,dd,m,yaw);}
+    piece(0,0,0,w+.17,h+.17,.050,dark);
+    for(const sign of [-1,1]){
+      piece(sign*(w/2+.065),0,.035,.112,h+.19,.065,trim);
+      piece(0,sign*(h/2+.065),.035,w+.20,.112,.065,trim);
+      piece(sign*(w/2+.032),0,.071,.044,h+.072,.035,giltRelief);
+      piece(0,sign*(h/2+.032),.071,w+.075,.044,.035,giltRelief);
+      piece(sign*(w/2+.014),0,.097,.016,h+.031,.018,brass);
+      piece(0,sign*(h/2+.014),.097,w+.031,.016,.018,brass);
+    }
+    mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:artTexture}),x+s*.070,y,z+c*.070,0,yaw);
+  }
+  wallFrame(1.05,2.13,3.172,1.50,1.125,Math.PI,artMap(art.landscape,gardenMap));
+  wallFrame(-3.273,2.16,-.39,1.37,1.00,Math.PI/2,estatePlanMap());
+  // Early electric wall sconces flank the landscape and light the rear wall.
+  const sconceArm=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0,2.105,3.09),new T.Vector3(0,2.02,2.98),new T.Vector3(0,2.052,2.837),new T.Vector3(0,2.165,2.837)]),14,.016,7,false);
+  for(const x of [-.05,2.15]){
+    oval(x,2.15,3.125,.074,.164,.035,brassDark);oval(x,2.15,3.09,.043,.112,.019,brass);
+    batch(sconceArm,brass,x,0,0,1,1,1);
+    cyl(x,2.166,2.837,.067,.025,brassDark);cyl(x,2.193,2.837,.046,.025,brass);
+    cyl(x,2.246,2.837,.020,.10,candle);oval(x,2.31,2.837,.017,.031,.017,bulb);
+  }
   // Thomas: provisional original, clothed scale/pose study; not a production face or rig.
   const actor=new T.Group();actor.position.set(.98,0,-.77);scene.add(actor);
   // A single diffuse footprint follows visibility; no realtime shadow pass.
@@ -309,5 +401,5 @@ export function buildRoom(scene,art={}){
   actor.name='Thomas provisional character study';
   // Static instances are allocated once, with conservative bounds. Three r128 does not cull instance meshes.
   for(const [geo,group] of batches)for(const [m,matrices] of group){const inst=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>inst.setMatrixAt(i,v));inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere?.();scene.add(inst);}
-  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,modelSources,baked,materialSources:Object.keys(period).filter(k=>period[k]&&!k.startsWith('light_')),artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait)}};
+  return {letter,envelope,letterHit,letterHover,actor,torso,head,spots:SPOTS,floor,modelSources,baked,materialSources:Object.keys(period).filter(k=>period[k]&&!k.startsWith('light_')),artSources:{garden:Boolean(art.garden),portrait:Boolean(art.portrait),landscape:Boolean(art.landscape)},fixtureCount:lamps.length};
 }

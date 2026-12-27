@@ -8,9 +8,9 @@ globalThis.Image=class {width=512;height=512;set src(v){queueMicrotask(()=>this.
 const T=globalThis.THREE;
 const {buildRoom}=await import('../src/room.js');const {prepareModels}=await import('../src/models.js');
 const {staticLayout,layoutKey}=await import('../src/static-bake.js');
-const {prepareSurfaces}=await import('../src/surfaces.js');
+const {prepareSurfaces}=await import('../src/surfaces.js');const {ROOM_LIGHTS}=await import('../src/lighting.js');
 const models=await prepareModels(),surfaces=await prepareSurfaces(),scene=new T.Scene();
-const room=buildRoom(scene,{garden:{width:768,height:260},portrait:{width:512,height:614},models,surfaces});
+const room=buildRoom(scene,{garden:{width:768,height:260},portrait:{width:512,height:614},landscape:{width:768,height:576},models,surfaces});
 if(room.modelSources.chairs!==2||!room.modelSources.sofa||!room.modelSources.tea||!room.modelSources.sideTable||!room.modelSources.bust||room.modelSources.candelabra!==2)throw Error('Missing CC0 mesh in export');
 scene.updateMatrixWorld(true);
 const excluded=new Set([room.actor,room.letter,room.envelope,room.letterHit,room.letterHover]);
@@ -37,3 +37,7 @@ const groups=staticLayout(scene,room),samples=new Float32Array(groups.reduce((su
 for(const g of groups)for(let i=0;i<g.p.length;i+=3){samples.set(g.p.slice(i,i+3),cursor);samples.set(g.n.slice(i,i+3),cursor+3);cursor+=6;}
 fs.writeFileSync(process.argv[3],Buffer.from(samples.buffer));fs.writeFileSync(process.argv[4],JSON.stringify(groups.map(layoutKey)));
 console.log(JSON.stringify({vertexSamples:samples.length/6,groups:groups.length}));
+
+// Shared runtime lamp descriptors: no separately maintained C++ fixture coordinates.
+fs.writeFileSync(process.argv[5],Buffer.from(new Float32Array(ROOM_LIGHTS.flatMap(l=>[...l.at,...l.color,l.power,l.softening,l.minDistance])).buffer));
+console.log(JSON.stringify({fixtureCount:ROOM_LIGHTS.length}));

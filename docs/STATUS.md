@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.8 — original textured Thomas character
+# Development checkpoint 0.2.9 — architectural and lighting pass
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -53,3 +53,7 @@ The actual v0.2.6 CI rendered successfully (29 Node / 37 browser assertions, [ru
 ## v0.2.8 — character study
 
 Original 20,000-triangle textured character, simple nine-bone skin, restrained idle/gaze, and portable asset embedding. See [character provenance](CHARACTER_CREDITS.md). This is not a finished production character or a benchmark acceptance. Prior room geometry/bakes remain unchanged. Actual browser and Quest evidence must be verified separately.
+
+## v0.2.9 — architectural upgrade
+
+Replaces the visually empty backs of the room with original framed artwork and sconces; adds ceiling panel mouldings, a ceiling rose and six-arm brass fixture, improved floor-length curtains, bookcase pilasters, mantle detail and door architrave. Shared live and baked fixture descriptors eliminate duplicate lamp coordinates and the original room geometry is re-exported. Head and spine share bounded gaze turn. The original interaction and save logic is unchanged. No physical Quest test or benchmark acceptance; inspect actual browser captures.

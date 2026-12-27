@@ -117,17 +117,38 @@ export function gardenMap(){return texture((g,w,h)=>{
 },1536,512)}
 // One wavy fabric curtain, shaped around a sewn tieback. Shared by the four window panels.
 export function curtainMesh(){
-  const across=24,vertical=16,positions=[],uv=[],indices=[];
+  const across=32,vertical=18,positions=[],uv=[],indices=[];
   for(let j=0;j<=vertical;j++){
-    const v=j/vertical,waist=Math.exp(-(((v-.40)/.12)**2)),width=.54-.24*waist;
+    const v=j/vertical,waist=Math.exp(-(((v-.52)/.13)**2)),width=.68-.30*waist;
     for(let i=0;i<=across;i++){
-      const u=i/across,fold=Math.sin(u*Math.PI*2*6+v*.7),depth=.025+fold*(.056-.023*waist);
-      positions.push(depth,(v-.5)*1.97, (u-.5)*width);uv.push(u,v);
+      const u=i/across,phase=u*Math.PI*2*5.5+v*.45,fold=Math.cos(phase);
+      const depth=-.025+fold*(.065-.035*waist)+.014*Math.cos(v*Math.PI*2);
+      // A subtly scalloped hem; fastened top edge is level. Metric height 2.80m.
+      const hem=(1-v)**8*.013*Math.cos(phase);
+      positions.push(depth,(v-.5)*2.80+hem,(u-.5)*width);uv.push(u*1.35,v*1.65);
       if(i<across&&j<vertical){const n=j*(across+1)+i;indices.push(n,n+1,n+across+1,n+1,n+across+2,n+across+1);}
     }
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
+// Original fictional estate engraving. In-world decorative print, not a clickable clue.
+export function estatePlanMap(){return texture((g,w,h)=>{
+  const r=random(1821);g.fillStyle='#ded1ac';g.fillRect(0,0,w,h);flecks(g,w,h,r,16000,.045);
+  g.strokeStyle='#6b5b3e';g.lineWidth=2;g.strokeRect(18,18,w-36,h-36);g.lineWidth=1;g.strokeRect(24,24,w-48,h-48);
+  // Engraved field boundaries and path, all original geometry.
+  g.strokeStyle='#8c7c53';g.lineWidth=1.3;
+  for(let n=0;n<14;n++){const x=48+(n%7)*74,y=43+Math.floor(n/7)*235;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+12,y+52,x-12,y+100,x+5,y+163);g.stroke();}
+  for(const z of [112,178,327,398]){g.beginPath();g.moveTo(40,z);g.bezierCurveTo(170,z-18,380,z+18,600,z-10);g.stroke();}
+  g.strokeStyle='#6d7253';g.fillStyle='#b4ad87';g.beginPath();g.ellipse(442,280,71,36,-.4,0,Math.PI*2);g.fill();g.stroke();
+  g.strokeStyle='#66583f';g.lineWidth=2;g.beginPath();g.moveTo(56,409);g.bezierCurveTo(130,347,180,254,286,242);g.bezierCurveTo(330,213,343,152,377,88);g.stroke();
+  g.lineWidth=1;for(let i=0;i<115;i++){const x=40+r()*(w-80),y=40+r()*(h-80);if(Math.abs(x-280)<91&&Math.abs(y-239)<72)continue;g.beginPath();g.arc(x,y,2+r()*4,0,Math.PI*2);g.stroke();}
+  // Classical footprint and parterre engraved with cross-hatching.
+  g.fillStyle='#8d7b5d';g.fillRect(252,210,61,44);g.fillRect(228,219,25,25);g.fillRect(312,219,25,25);
+  g.strokeStyle='#524730';g.lineWidth=2;g.strokeRect(252,210,61,44);g.strokeRect(228,219,25,25);g.strokeRect(312,219,25,25);
+  for(const x of [234,286])for(const y of [267,305]){g.strokeRect(x,y,43,30);g.beginPath();g.ellipse(x+21,y+15,13,9,0,0,Math.PI*2);g.stroke();}
+  g.strokeStyle='#65583d';g.beginPath();g.moveTo(560,53);g.lineTo(560,99);g.moveTo(540,76);g.lineTo(580,76);g.stroke();
+  g.beginPath();g.moveTo(560,47);g.lineTo(554,62);g.lineTo(566,62);g.closePath();g.fillStyle='#65583d';g.fill();
+},640,468);}
 // An invented, intentionally illustrative ancestor study; no likeness or external imagery.
 export function portraitMap(){return texture((g,w,h)=>{
   const r=random(1854),grad=g.createRadialGradient(w*.52,h*.33,8,w*.50,h*.5,h*.68);grad.addColorStop(0,'#746246');grad.addColorStop(1,'#211d19');g.fillStyle=grad;g.fillRect(0,0,w,h);

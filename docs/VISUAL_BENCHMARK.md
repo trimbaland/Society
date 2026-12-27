@@ -32,3 +32,6 @@ Responds to the actual v0.2.6 render: calibrated aged-brown mahogany, deeper day
 
 ## Checkpoint 0.2.8
 A genuine textured 20K triangle Thomas with nine-bone authored skin replaces the visible mannequin when all maps/geometry decode. First test of a realistic character, not full animation or facial acting. Inspect actual close and matched doorway/desk captures; require physical headset validation and continue environment quality work.
+
+## Checkpoint 0.2.9
+Targets the v0.2.8 empty reverse wall, plain ceiling and short/angular window dressings: Georgian-style plaster ceiling trims and rose, six-arm electric brass chandelier, two south-wall sconces and a framed original estate landscape, west-wall framed fictional estate engraving, layered door casing, real shallow mantel and bookcase mouldings, full-height draped fabric with real rings and tassels, and textured irregular hedge surfaces. All stay clear of gameplay positions and preserve the original room layout. Shared fixture descriptors feed the live scene and offline BVH baker. The character's limited torso/head turn improves gaze toward the desk without facial acting. Inspect new ceiling and rear-wall actual captures, matched prior shots, and device performance before acceptance.

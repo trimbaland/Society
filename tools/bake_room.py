@@ -11,10 +11,10 @@ if '--check' in sys.argv:
  print('Baked input signature verified',signature);sys.exit()
 from PIL import Image,ImageFilter
 with tempfile.TemporaryDirectory() as tmp:
- tmp=pathlib.Path(tmp);bin=tmp/'scene.bin';raw=tmp/'light.raw';exe=tmp/'baker';samples=tmp/'samples.bin';keys=tmp/'keys.json';vertex=tmp/'vertex.raw'
- subprocess.run(['node',str(ROOT/'tools/export_bake.mjs'),str(bin),str(samples),str(keys)],check=True)
+ tmp=pathlib.Path(tmp);bin=tmp/'scene.bin';raw=tmp/'light.raw';exe=tmp/'baker';samples=tmp/'samples.bin';keys=tmp/'keys.json';vertex=tmp/'vertex.raw';lights=tmp/'lights.bin'
+ subprocess.run(['node',str(ROOT/'tools/export_bake.mjs'),str(bin),str(samples),str(keys),str(lights)],check=True)
  subprocess.run(['g++','-O3','-std=c++17',str(ROOT/'tools/bake_room.cpp'),'-o',str(exe)],check=True)
- N=160;subprocess.run([str(exe),str(bin),str(raw),str(N),str(samples),str(vertex)],check=True)
+ N=160;subprocess.run([str(exe),str(bin),str(raw),str(N),str(samples),str(vertex),str(lights)],check=True)
  data=raw.read_bytes();assert len(data)==N*N*3*6
  maps={}
  for i,name in enumerate(['floor','north','south','west','east','ceiling']):

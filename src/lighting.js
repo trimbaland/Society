@@ -1,6 +1,14 @@
 // A deterministic static floor-light approximation using the actual windows and blocking boxes.
 // All dimensions are metres; no runtime shadow passes and no claim of a solved lightmap.
 export const SUN=Object.freeze([1.125,1,0]);
+// One source of truth for live warm fixtures and offline ray-traced direct light.
+// The bake source may be just outside a shade/bulb, so rays do not self-occlude.
+export const ROOM_LIGHTS=Object.freeze([
+  {id:'desk',at:[-1.04,1.27,-.56],color:[1,.65,.30],power:.34,softening:.22,minDistance:.13,hex:'#ffbb78',live:.46,range:2.4},
+  {id:'chandelier',at:[-.35,2.675,-.32],color:[1,.78,.46],power:.54,softening:.32,minDistance:.20,hex:'#ffcf91',live:.30,range:5.0},
+  {id:'south-left',at:[-.05,2.30,2.79],color:[1,.70,.38],power:.21,softening:.15,minDistance:.09,hex:'#ffc283',live:.19,range:2.9},
+  {id:'south-right',at:[2.15,2.30,2.79],color:[1,.70,.38],power:.21,softening:.15,minDistance:.09,hex:'#ffc283',live:.19,range:2.9},
+].map(light=>Object.freeze({...light,at:Object.freeze(light.at),color:Object.freeze(light.color)})));
 export const STATIC_BLOCKERS=Object.freeze([
   [-1.185,.725,-.77,.485,.815,.13],[-1.115,.535,-.70,.415,.725,.06],
   ...[-1.04,.34].flatMap(x=>[-.66,.02].map(z=>[x-.077,.05,z-.077,x+.077,.59,z+.077])),

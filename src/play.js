@@ -2,10 +2,11 @@
 import {createState,nodeOf,choicesFor,choose,beatsBefore,beatsReply,complete,endingOf,factList,promiseList,leadOf} from './core.js';
 import {PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
-import {GARDEN_JPEG,PORTRAIT_JPEG,LANDSCAPE_JPEG} from '../assets/library-art.js';
-import {prepareModels} from './models.js';
-import {prepareSurfaces} from './surfaces.js';
+import {prepareEstate} from './estate.js';
+import {createPicture} from './shine.js';
+import {updateFigure} from './figure-light.js';
 import {assembleSet,captureSet} from './rooms3d.js';
+import {textures} from './kit3d.js';
 import {prepareCast,createActor} from './cast3d.js';
 import {SHOTS,TITLE,chapterCards} from './staging3d.js';
 import {createAmbience} from './ambience.js';
@@ -15,14 +16,15 @@ import {createVoices} from './voices.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let state=createState(),art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
+let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
-const image=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
-const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{bakes.set(id,(await import(`../assets/materials/bakes/${id}.js`)).BAKE);}catch(e){console.warn(e);bakes.set(id,null);}};
+const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
+const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const at=n=>new URL(`../assets/materials/bakes/${n}.webp`,import.meta.url).href,[m,light,floorLight]=await Promise.all([import(`../assets/materials/bakes/${id}.js`),image(at(id)),image(at(id+'_floor'))]);bakes.set(id,light&&floorLight?{...m.BAKE,light,floorLight}:null);}catch(e){console.warn(e);bakes.set(id,null);}};
 function getSet(id){
   if(sets.has(id)){const s=sets.get(id);sets.delete(id);sets.set(id,s);return s;}
   const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);sets.set(id,s);
-  while(sets.size>3){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);old.target?.dispose();old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose();}});}
+  while(sets.size>2){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);old.target?.dispose();old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat())m?.dispose();});old.scene.environment?.dispose();
+    const used=new Set();for(const q of sets.values())q.scene.traverse(o=>{const m=o.material;const x=m?.uniforms?.map?.value??m?.map;if(x)used.add(x);});for(const x of textures.values())if(x&&!used.has(x))x.dispose();}
   return s;
 }
 const actor=id=>{if(!actors.has(id))actors.set(id,createActor(id));return actors.get(id);};
@@ -92,7 +94,7 @@ function openPrompt(){
 }
 let micReady=false,heardOnce=false;
 const listener=createListener({onText(text,final){heard(text,final);},
-  onState(on,reason){const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture'].includes(reason)){micReady=false;if(phase==='choose')openPrompt();}}});
+  onState(on,reason){const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')openPrompt();}}});
 listener.ready.then(ok=>{micReady=ok;if(phase==='choose')offer();});
 let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classList.add('on');clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.classList.remove('on'),4200);}
 async function pick(id){
@@ -136,9 +138,9 @@ function frame(now){
   euler.setFromQuaternion(camera.quaternion,'YXZ');look.yaw+=(look.ty-look.yaw)*.14;look.pitch+=(look.tp-look.pitch)*.14;euler.y+=look.yaw;euler.x+=look.pitch;camera.quaternion.setFromEuler(euler);camera.updateMatrixWorld();
   if(current.fires)for(const c of current.fires)c.value=t;
   const level=talkLevel(now),speaker=line?.who;
-  for(const a of present){a.lookAt??=new T.Vector3();if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=Math.floor(t*2.1);if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
+  for(const a of present){a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=Math.floor(t*2.1);if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
   if(sheet.visible){const u=Math.min(1,(now-sheet.userData.t)/900),q=1-(1-u)**3;dir.set(0,-.02-.20*(1-q)+(camera.aspect<.8?.035:.02),-.46).applyMatrix4(camera.matrixWorld);sheet.position.copy(dir);sheet.quaternion.copy(camera.quaternion);sheet.rotateX(-.22-.5*(1-q));sheet.rotateZ(.03+.01*Math.sin(t*.8));if(sheet.parent!==current.scene)current.scene.add(sheet);}
-  renderer.render(current.scene,camera);
+  drawn=picture.ok?picture.render(current.scene,camera,t):(renderer.render(current.scene,camera),{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
 }
 function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture?.(e.pointerId);});
   cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.hypot(dx,dy);if(d.m<8)return;const s=camera.fov*Math.PI/180/innerHeight*1.15;look.ty=Math.max(-2.4,Math.min(2.4,look.ty+dx*s));look.tp=Math.max(-.8,Math.min(.8,look.tp+dy*s));});
@@ -146,14 +148,14 @@ function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.cl
   addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const v={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.09],ArrowDown:[0,-.09]}[e.key];if(v){look.ty+=v[0];look.tp=Math.max(-.8,Math.min(.8,look.tp+v[1]));e.preventDefault();}if((e.key===' '||e.key==='Enter')&&line&&e.target===document.body)line.done();if(phase==='choose'&&/^[1-4]$/.test(e.key))options.querySelectorAll('.opt')[e.key-1]?.click();});}
 async function boot(){
   const bar=$('bar'),tick=(p,t)=>{bar.style.width=p+'%';$('load-text').textContent=t;};tick(8,'Opening the house');
-  const [garden,portrait,landscape,models,surfaces]=await Promise.all([image(GARDEN_JPEG),image(PORTRAIT_JPEG),image(LANDSCAPE_JPEG),prepareModels(),prepareSurfaces()]);art={garden,portrait,landscape,models,surfaces};tick(45,'Dressing the household');await wait(20);await prepareCast();
-  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;$('stage').append(renderer.domElement);camera=new T.PerspectiveCamera(44,1,.05,120);resize();addEventListener('resize',resize);controls(renderer.domElement);
+  art=await prepareEstate();tick(45,'Dressing the household');await wait(20);await prepareCast();
+  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputEncoding=T.sRGBEncoding;$('stage').append(renderer.domElement);picture=createPicture(renderer);if(!picture.ok){renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;}camera=new T.PerspectiveCamera(44,1,.05,120);resize();addEventListener('resize',resize);controls(renderer.domElement);
   sheet=new T.Mesh(new T.PlaneGeometry(.31,.19),new T.MeshBasicMaterial({map:letterMap(LETTER_QUOTE),side:T.DoubleSide}));sheet.visible=false;tick(70,'Lighting the lamps');await wait(20);
   await ensure(TITLE.set);stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);tick(100,'');$('loader').classList.add('gone');
   const saved=loadState('story').state;$('begin').textContent=saved.revision&&!complete(saved)?'Continue the weekend':'Begin';$('fresh').hidden=!(saved.revision&&!complete(saved));phase='title';$('title').classList.add('on');
   const go=async s=>{ambience.start();await voices.prepare();ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
   $('begin').onclick=()=>go(complete(saved)?createState():saved);$('fresh').onclick=()=>{clearState('story');go(createState());};
-  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;};
+  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;$('no-voices').hidden=voices.ready;};
   $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
   voices.find().then(voiceUi);
   $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
@@ -161,7 +163,9 @@ async function boot(){
 }
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
+globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
   // Review view: one person, seen from an angle around them.
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
+  // Review view: any room from any point.
+  async view(set,eye,at){hud.style.display='none';$('title').classList.remove('on');fade.classList.remove('on');await ensure(set);stage({set,eye,look:at,cast:[]});aim({eye,look:at},true);},look:()=>picture.look,
   voice:()=>line?.voiced?voices.level():0,setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};

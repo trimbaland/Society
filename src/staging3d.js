@@ -4,7 +4,7 @@ const a=(id,x,z,face,o={})=>({id,x,z,face,...o});
 const farewell=(cast)=>shot('hall_day',[0,1.62,4.25],[-.05,1.45,.6],cast,{push:[0,1.62,4.6]});
 export const TITLE=shot('terrace_day',[-8.5,1.6,-33],[.5,7.6,3.4],[],{drift:true});
 export const SHOTS={
-  arrival:shot('hall_day',[.05,1.62,4.05],[.02,1.50,1.3],[a('margaret',.02,1.95,0,{from:[-1.5,-2.0]}),a('hale',-2.3,-.6,.5),a('thomas',2.35,1.2,-.5)],{place:'The great hall'}),
+  arrival:shot('hall_day',[.62,1.62,4.0],[.02,1.50,1.3],[a('margaret',.02,1.95,0,{from:[-1.5,-2.0]}),a('hale',-2.3,-.6,.5),a('thomas',2.35,1.2,-.5)],{place:'The great hall'}),
   dinner:shot('dining_night',[1.10,1.30,.60],[-1.0,1.00,.12],[a('james',-.99,.52,P/2,{pose:'sit'}),a('vivienne',-.99,-.52,P/2-.1,{pose:'sit'}),a('lord',0,-2.86,0,{pose:'sit'}),a('margaret',0,2.86,P,{pose:'sit'}),a('thomas',-2.75,-1.9,P/2)],{place:'The dining room'}),
   margaret_terms:shot('hall_day',[.75,1.60,2.75],[-.75,1.44,.2],[a('margaret',-.62,.55,.55),a('hale',-2.1,-.5,.8),a('thomas',2.35,1.2,-.5)]),
   dinner_lord:shot('dining_night',[1.02,1.36,-.72],[.02,1.06,-2.86],[a('james',-.99,.52,P/2,{pose:'sit'}),a('vivienne',-.99,-.52,P/2-.1,{pose:'sit'}),a('lord',0,-2.86,0,{pose:'sit'}),a('margaret',0,2.86,P,{pose:'sit'}),a('thomas',-2.75,-1.9,P/2)]),

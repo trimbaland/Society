@@ -21,3 +21,6 @@ Geometry scaled and placed within the previous room footprint. Where decoding fa
 | candelabra (x2) | brass_candleholders | 866f7a05e7e1b3ecee4515306f59e5605c011560 | CC0 |
 
 The side table and bust use the near LOD; two mantel candelabra use the 1,595-triangle LOD to fit the room budget. All keep their maps and UVs from the verified Places CC0 pipeline. Placement/scale is new to Society. Texture repacking uses the same script. The bust is scenery, not a character.
+
+## v0.8.0 estate furniture
+`assets/estate/furniture.js` and `assets/estate/m_*.webp` are repacked by `tools/import_places_art.py` from the Places photo models. The script refuses any photo model whose recorded licence is not CC0 (Poly Haven). The bergere, club chair, commode and salon chandelier geometry comes from Places' `136_ge_models_data.js`. Palms, flowers, clocks, decanters, frames, chimneypieces and curtains are original Society geometry.

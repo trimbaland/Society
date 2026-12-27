@@ -7,3 +7,6 @@ Six more original Places shared photo tiles are reused unchanged from [LIB_TEXP]
 
 ## v0.2.7 additions
 The original country material bundle also supplies yew and charlog, used for the real garden hedge geometry and the unlit logs. Flags and gravel come from the owner's [second country material bundle](https://github.com/trimbaland/Places/blob/3e191f9aba567a61b083ebab0cf3bc2d7e7172fc/src/60_country_tex2_data.js). All are unchanged embedded tiles; calibrated surface colour is in runtime materials, not changed source art. The near terrace and low hedges use original Society geometry, distinct from Places' winter garden.
+
+## v0.8.0 estate materials
+`tools/import_places_art.py` copies the owner's own photographic tiles, paintings and cut-outs from the owner's Places repository (commit 8f59541) into `assets/estate/`. No Places room layout, light or audio is copied. Re-dyed silks, carpets and upholstery are made at run time from those tiles.

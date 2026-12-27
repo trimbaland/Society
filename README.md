@@ -2,6 +2,13 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.8.0 — the house at the standard of Places
+
+- All six rooms and the garden front rebuilt on the owner's photographic materials and paintings, with carved chimneypieces, open grates, gilt frames, swagged curtains, mirrors that reflect the room, dressed tables, palms, flowers and clocks.
+- The offline light solve now stores the direction light arrives from, so carving, silk and wood catch it; floors carry their own finer light and shadow; people are lit from the same solve.
+- New picture stage: high dynamic range, soft glow, film curve and grade (`src/shine.js`). Devices without it fall back to plain rendering.
+- Construction kit in `src/kit3d.js`, rooms in `src/rooms3d.js`, art loading in `src/estate.js`; assets imported by `tools/import_places_art.py`.
+
 ## v0.7.0 — Lady Margaret, Vivienne and Mrs Hale, rebuilt
 
 - The three women are new models with real female anatomy, individual faces and ages, painted skin, separate eyes and lashes, combed hair and draped 1924 dress. Blinking, speech and smiles are now true facial shapes.

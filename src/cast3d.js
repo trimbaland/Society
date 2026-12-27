@@ -3,6 +3,7 @@
 import {THOMAS} from '../assets/characters/thomas.js';
 import {decodeCharacter} from './character.js';
 import {dressWoman,prepareWomen} from './women3d.js';
+import {figureLight,lightFigure} from './figure-light.js';
 const T=globalThis.THREE;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const bump=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
@@ -88,10 +89,10 @@ function headMaterial(src,look,state){
   m.normalScale.set(.8,.8);
   const u={uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
     uSkin:{value:new T.Vector3(...look.skin)},uHair:{value:rgb(look.hair)},uLips:{value:rgb(look.lips??'#a06058')},uCoat:{value:rgb(look.coat??'#111111')},uTrousers:{value:rgb(look.trousers??'#444444')},uTie:{value:rgb(look.tie??'#111111')}};
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);lightFigure(s,state.light);
     s.vertexShader='attribute vec3 rest;varying vec3 vRest;uniform float uTalk,uSmile;\n'+s.vertexShader.replace('#include <begin_vertex>',FACE_VERTEX);
     s.fragmentShader='varying vec3 vRest;uniform float uTalk,uBlink,uAge,uLipMix,uTieMix;uniform vec3 uSkin,uHair,uLips,uCoat,uTrousers,uTie;\n'+s.fragmentShader.replace('#include <map_fragment>',FACE_FRAGMENT);};
-  m.customProgramCacheKey=()=>'ashbourne-face-1';return m;
+  m.customProgramCacheKey=()=>'ashbourne-face-2';return m;
 }
 function legWeights(p,j,w){ // hand the source root weights below the hip to jointed legs
   const J=new Uint16Array(j),W=new Float32Array(w);
@@ -114,7 +115,7 @@ function facialHair(look,src,head){
 }
 let seedCount=0;
 export function createActor(id){
-  const look=LOOKS[id],f=look.sex==='f',state={talk:{value:0},smile:{value:0},blink:{value:0},brow:{value:0}},actor=new T.Group();actor.name=id;
+  const look=LOOKS[id],f=look.sex==='f',state={talk:{value:0},smile:{value:0},blink:{value:0},brow:{value:0},light:figureLight()},actor=new T.Group();actor.name=id;
   let bones,inner;
   if(f){const w=dressWoman(id,null,state);bones=w.bones;inner=w.group;actor.add(inner);
     if(id==='hale'){const km=new T.MeshStandardMaterial({color:'#8b7a4e',roughness:.35,metalness:.8}),at=w.data.bones[SPINE].at;for(let i=0;i<5;i++){const o=new T.Mesh(new T.BoxGeometry(.0045,.052+.008*(i%2),.003),km),ring=new T.Mesh(new T.TorusGeometry(.0065,.0016,6,14),km);o.position.set(-.095-i*.006-at[0],1.000-at[1],.088-i*.004-at[2]);o.rotation.set(.08,-.5,(i-2)*.13);ring.position.y=.034;o.add(ring);bones[SPINE].add(o);}}
@@ -156,5 +157,5 @@ export function createActor(id){
       to(U,'z',s*arms[0]*-1*-1,snap*.6);to(U,'x',(m.pose==='sit'?-.38:arms===clasp&&f?(s>0?-.13:.03):0)+walking*(f?0:.32)*sw*s*-1-g*.10*wave,snap*.6);
       to(F,'x',arms[1]-walking*(f?0:.12)-g*.16*wave,snap*.6);to(F,'z',s*arms[2]*(1-g*.22*wave),snap*.6);}
   };
-  m.height=look.height;return m;
+  m.height=look.height;m.light=state.light;return m;
 }

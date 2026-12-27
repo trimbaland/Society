@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <numeric>
@@ -22,15 +23,25 @@ uint32_t mix(uint32_t x){x^=x>>16;x*=0x7feb352d;x^=x>>15;x*=0x846ca68b;x^=x>>16;
 float rnd(uint32_t&s){s=mix(s+0x9e3779b9);return (s>>8)*(1.f/16777216);}
 
 struct Win{V p,u,v,n;};vector<Win> wins;V sunDir,sky;float sunPower,winPower,ambient;bool open;
-V windows(V p,V n,uint32_t&s,int per){V c={0,0,0};if(winPower<=0)return c;for(auto&w:wins)for(int j=0;j<per;j++){V q=w.p+w.u*(2*rnd(s)-1)+w.v*(2*rnd(s)-1),r=q-p;float l=len(r);if(l<.02)continue;V d=r*(1/l);float area=4*len(w.u)*len(w.v),f=max(0.f,dot(n,d))*max(0.f,-dot(w.n,d))*min(1.6f,area/(3.14159f*l*l));if(f>0&&vis(p,q))c=c+V{.90f,.95f,1.f}*(f*winPower/per);}return c;}
-V direct(V p,V n,uint32_t&s,int per){V c=windows(p,n,s,per);if(sunPower>0){V d=norm(sunDir+V{(rnd(s)-.5f)*.05f,(rnd(s)-.5f)*.05f,(rnd(s)-.5f)*.05f});float f=max(0.f,dot(n,d));if(f>0&&ray(p,d,80).i<0)c=c+V{.80f,.67f,.46f}*(f*sunPower);}
- for(const Fixture&l:fixtures){V d=l.p-p;float dist=len(d),lam=max(0.f,dot(n,norm(d)));if(dist>l.minDistance&&lam>0){V o=l.p-norm(d)*l.minDistance;if(vis(p,o))c=c+l.col*(l.power*lam/(l.softening+dist*dist));}}return c;}
-V gather(V p,V n,uint32_t seed){p=p+n*.008f;V c={0,0,0};for(int k=0;k<3;k++)c=c+direct(p,n,seed,4)*(1.f/3);V t=norm(cross(n,fabs(n.y)<.8f?V{0,1,0}:V{1,0,0})),b=cross(n,t),bounce={0,0,0};float ao=0;const int N=26;
- for(int j=0;j<N;j++){float a=rnd(seed)*6.283185f,r=sqrtf((j+rnd(seed))/N);V d=t*(r*cosf(a))+b*(r*sinf(a))+n*sqrtf(max(0.f,1-r*r));H h=ray(p,d,60);if(h.i<0){ao+=1;bounce=bounce+(open?sky*(.55f+.45f*max(0.f,d.y)):V{.13f,.15f,.18f}*winPower);continue;}ao+=min(1.f,h.t/.8f);auto&q=ts[h.i];V hn=norm(cross(q.b-q.a,q.c-q.a));if(dot(hn,d)>0)hn=hn*-1;V hp=p+d*h.t+hn*.008f;bounce=bounce+(direct(hp,hn,seed,1)+V{.27f,.245f,.21f}*ambient)*q.col;}
- float k=ao/N;V base=V{.205f,.192f,.172f}*(ambient*(.16f+.84f*k*k));return c+base+bounce*(.80f/N);}
-int main(int argc,char**argv){if(argc!=5)return 2;ifstream cf(argv[3]);int n;cf>>sunDir.x>>sunDir.y>>sunDir.z>>sunPower>>winPower>>sky.x>>sky.y>>sky.z>>ambient>>n;sunDir=norm(sunDir);open=sky.x>0;while(n--){Win w;for(V*v:{&w.p,&w.u,&w.v,&w.n})cf>>v->x>>v->y>>v->z;wins.push_back(w);}cf>>n;while(n--){Fixture f;cf>>f.p.x>>f.p.y>>f.p.z>>f.col.x>>f.col.y>>f.col.z>>f.power>>f.softening>>f.minDistance;fixtures.push_back(f);}
+// Light with the direction it arrives from: d is the luminance-weighted mean direction.
+struct L{V c={0,0,0},d={0,0,0};void add(V x,V dir){c=c+x;d=d+dir*(x.x*.3f+x.y*.59f+x.z*.11f);}void add(const L&o,float k){c=c+o.c*k;d=d+o.d*k;}};
+int RAYS=40;float fillK=1;
+void windows(L&o,V p,V n,uint32_t&s,int per){if(winPower<=0)return;for(auto&w:wins)for(int j=0;j<per;j++){V q=w.p+w.u*(2*rnd(s)-1)+w.v*(2*rnd(s)-1),r=q-p;float l=len(r);if(l<.02)continue;V d=r*(1/l);float area=4*len(w.u)*len(w.v),f=max(0.f,dot(n,d))*max(0.f,-dot(w.n,d))*min(1.6f,area/(3.14159f*l*l));if(f>0&&vis(p,q))o.add(V{.80f,.92f,1.06f}*(f*winPower/per),d);}}
+void direct(L&o,V p,V n,uint32_t&s,int per){windows(o,p,n,s,per);if(sunPower>0){V d=norm(sunDir+V{(rnd(s)-.5f)*.035f,(rnd(s)-.5f)*.035f,(rnd(s)-.5f)*.035f});float f=max(0.f,dot(n,d));if(f>0&&ray(p,d,80).i<0)o.add(V{1.f,.74f,.44f}*(f*sunPower),d);}
+ for(const Fixture&l:fixtures){V d=l.p-p;float dist=len(d);V u=norm(d);float lam=max(0.f,dot(n,u));if(dist>l.minDistance&&lam>0){V jit={(rnd(s)-.5f)*.10f,(rnd(s)-.5f)*.10f,(rnd(s)-.5f)*.10f};if(vis(p,l.p-u*l.minDistance+jit))o.add(l.col*(l.power*lam/(l.softening+dist*dist)),u);}}}
+L gather(V p,V n,uint32_t seed,int N){p=p+n*.008f;L o;int M=max(3,N/10);for(int k=0;k<M;k++){L q;direct(q,p,n,seed,4);o.add(q,1.f/M);}
+ V t=norm(cross(n,fabs(n.y)<.8f?V{0,1,0}:V{1,0,0})),b=cross(n,t);L bo;float ao=0;
+ for(int j=0;j<N;j++){float a=rnd(seed)*6.283185f,r=sqrtf((j+rnd(seed))/N);V d=t*(r*cosf(a))+b*(r*sinf(a))+n*sqrtf(max(0.f,1-r*r));H h=ray(p,d,60);if(h.i<0){ao+=1;bo.add(open?sky*(.55f+.45f*max(0.f,d.y)):V{.13f,.15f,.18f}*winPower,d);continue;}ao+=min(1.f,h.t/.9f);auto&q=ts[h.i];V hn=norm(cross(q.b-q.a,q.c-q.a));if(dot(hn,d)>0)hn=hn*-1;V hp=p+d*h.t+hn*.008f;L hl;direct(hl,hp,hn,seed,1);bo.add((hl.c+V{.27f,.225f,.17f}*(ambient*fillK))*q.col,d);}
+ float k=ao/N;o.add(bo,.95f/N);o.c=o.c+V{.205f,.180f,.150f}*(ambient*fillK*(.10f+.90f*k*k));return o;}
+const float RANGE=8;unsigned char enc(float v){return(unsigned char)roundf(sqrtf(clamp(v/RANGE,0.f,1.f))*255);}
+int main(int argc,char**argv){if(argc!=5)return 2;if(getenv("RAYS"))RAYS=atoi(getenv("RAYS"));ifstream cf(argv[3]);int n;cf>>sunDir.x>>sunDir.y>>sunDir.z>>sunPower>>winPower>>sky.x>>sky.y>>sky.z>>ambient>>fillK>>n;sunDir=norm(sunDir);open=sky.x>0;while(n--){Win w;for(V*v:{&w.p,&w.u,&w.v,&w.n})cf>>v->x>>v->y>>v->z;wins.push_back(w);}cf>>n;while(n--){Fixture f;cf>>f.p.x>>f.p.y>>f.p.z>>f.col.x>>f.col.y>>f.col.z>>f.power>>f.softening>>f.minDistance;fixtures.push_back(f);}
+ float x0,z0,x1,z1;int fw,fh,px,pz;cf>>x0>>z0>>x1>>z1>>fw>>fh>>px>>pz;
  ifstream in(argv[1],ios::binary);Tri t;while(in.read((char*)&t,sizeof t))if(len(cross(t.b-t.a,t.c-t.a))>1e-9)ts.push_back(t);ids.resize(ts.size());iota(ids.begin(),ids.end(),0);build(0,ids.size());
- struct S{V p,n;};vector<S> sm;S x;ifstream si(argv[2],ios::binary);while(si.read((char*)&x,sizeof x))sm.push_back(x);vector<unsigned char> out(sm.size()*3);
+ struct S{V p,n;};vector<S> sm;S x;ifstream si(argv[2],ios::binary);while(si.read((char*)&x,sizeof x))sm.push_back(x);size_t nv=sm.size();
+ for(int j=0;j<fh;j++)for(int i=0;i<fw;i++)sm.push_back({{x0+(x1-x0)*(i+.5f)/fw,.030f,z0+(z1-z0)*(j+.5f)/fh},{0,1,0}});size_t nf=sm.size();
+ static const V ax[6]={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};for(int j=0;j<pz;j++)for(int i=0;i<px;i++)for(auto&a:ax)sm.push_back({{x0+(x1-x0)*(i+.5f)/px,1.42f,z0+(z1-z0)*(j+.5f)/pz},a});
+ vector<unsigned char> out(sm.size()*6);
  #pragma omp parallel for schedule(dynamic,512)
- for(size_t i=0;i<sm.size();i++){uint32_t seed=1254;for(int j=0;j<3;j++){seed=mix(seed^uint32_t(int32_t(roundf(sm[i].p[j]*5000))));seed=mix(seed^uint32_t(int32_t(roundf(sm[i].n[j]*5000))));}V c=gather(sm[i].p,norm(sm[i].n),seed);for(int j=0;j<3;j++)out[i*3+j]=(unsigned char)roundf(clamp(c[j]/1.7f*1.55f,0.f,1.f)*255);}
- ofstream(argv[4],ios::binary).write((char*)out.data(),out.size());float a=0;for(auto v:out)a+=v;cerr<<sm.size()<<" vertices, mean "<<a/out.size()<<"\n";}
+ for(size_t i=0;i<sm.size();i++){uint32_t seed=1254;for(int j=0;j<3;j++){seed=mix(seed^uint32_t(int32_t(roundf(sm[i].p[j]*5000))));seed=mix(seed^uint32_t(int32_t(roundf(sm[i].n[j]*5000))));}
+  L c=gather(sm[i].p,norm(sm[i].n),seed,i<nv?RAYS:i<nf?RAYS*2/3:RAYS*4);float lum=max(1e-5f,c.c.x*.3f+c.c.y*.59f+c.c.z*.11f);for(int j=0;j<3;j++){out[i*6+j]=enc(c.c[j]);out[i*6+3+j]=(unsigned char)roundf((clamp(c.d[j]/lum,-1.f,1.f)*.5f+.5f)*255);}}
+ ofstream(argv[4],ios::binary).write((char*)out.data(),out.size());cerr<<nv<<" vertices, "<<nf-nv<<" floor, "<<sm.size()-nf<<" probe\n";}

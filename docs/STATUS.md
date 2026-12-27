@@ -1,4 +1,8 @@
-# Development checkpoint 0.7.0 — the women rebuilt
+# Development checkpoint 0.8.0 — environments rebuilt to the Places standard
+
+Reviewed only as software renders on a desktop at phone and wide sizes. Not measured: phone frame rate, headset. The picture stage adds a multisampled half-float target and a glow chain, which must be reconsidered for headset use. The voice recording is still not bundled (the host is blocked here), so the game is silent until the player adds the file. Places itself was read, not modified.
+
+# Earlier: checkpoint 0.7.0 — the women rebuilt
 
 About 50k triangles each. The busiest scenes (dinner, Sunday, saloon) are heavier than in 0.6.0; phone frame rate is unmeasured and headset use needs a lighter variant of these figures as well as of the saloon. The men still share one reshaped scan. Hands are posed, not animated finger by finger. No headset test.
 

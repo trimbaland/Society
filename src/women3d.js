@@ -1,6 +1,7 @@
 // Lady Margaret, Vivienne Lang and Mrs Hale: real anatomy (CC0 MakeHuman base), with skin, hair and
 // dress made for this game by tools/build_women.py. This file turns the packed data into skinned meshes.
 import {bytesFrom} from './models.js';
+import {lightFigure} from './figure-light.js';
 const T=globalThis.THREE,cache=new Map(),bytes=s=>new Uint8Array(bytesFrom(s));
 export const WOMEN=['margaret','vivienne','hale'];
 export const prepareWomen=()=>Promise.all(WOMEN.map(async id=>{if(!cache.has(id)){const {DATA}=await import(`../assets/characters/${id}.js`);cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}return cache.get(id);}));
@@ -27,11 +28,11 @@ function unpack(P){
 // Expression shapes are added before skinning; vertex colours were painted in sRGB.
 function express(m,geometry,state,extra){
   const keys=['talk','smile','blink','brow'].filter(k=>geometry.getAttribute('m_'+k));
-  m.onBeforeCompile=s=>{for(const k of keys)s.uniforms['u_'+k]=state[k];
+  m.onBeforeCompile=s=>{for(const k of keys)s.uniforms['u_'+k]=state[k];lightFigure(s,state.light);
     s.vertexShader=keys.map(k=>`attribute vec3 m_${k};uniform float u_${k};`).join('\n')+'\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+keys.map(k=>`transformed+=m_${k}*u_${k};`).join('\n'));
     if(m.vertexColors)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=pow(max(vColor,vec3(0.0)),vec3(2.2));');
     extra?.(s);};
-  m.customProgramCacheKey=()=>'woman-'+keys.join('')+(extra?.key??'');return m;
+  m.customProgramCacheKey=()=>'woman-2-'+keys.join('')+(extra?.key??'');return m;
 }
 const SKIN=`
   float graze=pow(1.0-saturate(dot(normalize(vViewPosition),normal)),3.0); // light through the soft edge of the skin

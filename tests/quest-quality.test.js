@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {PacingMonitor,SessionQuality,qualityMode,writeFoveation} from '../src/quest-quality.js';
+function session(rate=72){return {frameRate:rate,renderState:{baseLayer:{fixedFoveation:0}}};}
+function run(q,s,t,dt,seconds,eligible=true){for(let i=0;i<seconds*1000/dt;i++)q.tick(s,t+=dt,eligible);return t;}
+test('safe modes and invalid fallback',()=>{assert.equal(qualityMode('automatic').scale,1);assert.equal(qualityMode('comfort').scale,.9);assert.equal(qualityMode('cinematic').scale,1.05);assert.equal(qualityMode('__proto__'),qualityMode('automatic'));});
+test('bad pacing increases foveation only within cap; slow recovery',()=>{let q=new SessionQuality(),s=session();q.begin(s);let t=run(q,s,0,27.8,6);assert.equal(q.requested,.25);t=run(q,s,t,1000/72,5);assert.equal(q.requested,.25);run(q,s,t,1000/72,16);assert.equal(q.requested,.15);});
+test('healthy capped FPS never sharpens past requested starting mode',()=>{let q=new SessionQuality('cinematic'),s=session();q.begin(s);run(q,s,0,1000/72,30);assert.equal(q.requested,.1);});
+test('visibility and target-rate changes reset evidence',()=>{let q=new SessionQuality(),s=session();q.begin(s);let t=run(q,s,0,27.8,2.1);q.tick(s,t+=10,false);t=run(q,s,t,27.8,2.1);assert.equal(q.requested,.15);s.frameRate=90;run(q,s,t,22.2,2.1);assert.equal(q.requested,.15);});
+test('unknown rate does not invent timing',()=>{let q=new SessionQuality(),s=session(undefined);delete s.frameRate;q.begin(s);run(q,s,0,30,10);assert.equal(q.snapshot().timing,null);assert.equal(q.requested,.15);});
+test('unsupported, throwing and ignored foveation are explicit',()=>{assert.equal(writeFoveation({renderState:{baseLayer:{}}},.25).status,'unsupported');assert.equal(writeFoveation({renderState:{baseLayer:{get fixedFoveation(){return 0;},set fixedFoveation(x){throw Error('no');}}}},.25).status,'failed');assert.equal(writeFoveation({renderState:{baseLayer:{get fixedFoveation(){return 0;},set fixedFoveation(x){}}}},.25).status,'unconfirmed');});
+test('active hitch is reported, hidden hitch is excluded',()=>{let m=new PacingMonitor();m.sample(0,72);assert.equal(m.sample(500,72).disruption,true);m.sample(1000,72,false);m.sample(2000,72);assert.equal(m.hitches,1);});
+test('stop prevents changes and new session starts fresh',()=>{let q=new SessionQuality('comfort'),s=session();q.begin(s);run(q,s,0,27.8,12);assert.equal(q.requested,.45);q.stop();run(q,s,20000,28,5);assert.equal(q.requested,.45);q.begin(s);assert.equal(q.requested,.25);assert.equal(q.snapshot().timing,null);});
+test('unsupported foveation does not keep attempting writes',()=>{let q=new SessionQuality(),writes=0,s={frameRate:72,renderState:{baseLayer:{get fixedFoveation(){return 0},set fixedFoveation(x){writes++}}}};q.begin(s);run(q,s,0,27,12);assert.equal(writes,1);});
+test('monitor measures pacing without mutating parameters',()=>{let m=new PacingMonitor();let result;for(let i=0;i<150;i++){result=m.sample(i*1000/72,72)||result;}assert.ok(Math.abs(result.observedHz-72)<.01);assert.ok(result.lateFraction===0);});

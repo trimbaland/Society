@@ -1,4 +1,8 @@
-# Development checkpoint 0.4.0 — staged 3D story
+# Development checkpoint 0.5.0 — great-house interiors and cast voices
+
+Saloon is about 200k triangles: acceptable for phones and desktops, but it needs a lighter variant before headset use. No headset test. Script length is unchanged.
+
+# Earlier: checkpoint 0.4.0 — staged 3D story
 
 Every story node now plays as a 3D scene with the household present. Women are derived stand-ins; recorded voices and VR entry for the new scenes are outstanding. No headset test.
 

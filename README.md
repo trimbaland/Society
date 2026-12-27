@@ -2,6 +2,14 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.5.0 — great-house interiors, cast voices, speaking by keyboard microphone
+
+- Interiors rebuilt as original rooms in the manner of a Barry/Allom great house, with Highclere Castle as the owner's reference: a double-height Gothic saloon with gilt leather, a column-divided library, yellow silk dining room, green silk drawing room and a towered garden front. Nothing is a survey or copy of the real rooms.
+- Baked surfaces now also reflect a per-room capture, with relief taken from the surface image; fires and candles are animated. Light is stored per set in `assets/materials/bakes/`.
+- `src/voices.js` plays one cast recording (`Society-Voices.mp3`, 21 passages, ElevenLabs v4) with lip movement from its loudness. The file is not in the repository yet; the title screen's **Add the voices** button loads it and keeps it on the device.
+- **Say your line** falls back to a text field for the phone keyboard's own microphone where the page is given none.
+- All synthetic noise (fire crackle, clock) was removed.
+
 ## v0.4.0 — the whole story as staged 3D scenes
 
 - `index.html` is now the game: all 21 story nodes play as live 3D scenes in seven settings (hall, dining room, library, study, drawing room, terrace; day and night). The page version moved to `text.html`; the VR library proof stays at `library.html`.

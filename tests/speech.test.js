@@ -21,3 +21,9 @@ test('unrelated talk, silence and shared words choose nothing',()=>{
   assert.equal(matchLine('I shall your letter',two).id,null);assert.equal(matchLine('I shall keep your letter',two).id,'b');
 });
 test('every speaking character is cast',()=>{for(const p of Object.keys(PEOPLE))if(p!=='arthur')assert.ok(CAST.voices[p]?.id,p);});
+
+import {CUES} from '../src/voices.js';
+test('the cast recording has one passage for every story node, in order and without overlap',()=>{
+  assert.deepEqual(Object.keys(CUES).sort(),Object.keys(NODES).sort());let end=0;
+  for(const [id,[at,len]] of Object.entries(CUES)){assert.ok(at>=end&&len>3,id);end=at+len;}
+});

@@ -260,6 +260,7 @@ export function createActor(id){
     if(look.pearls){const pm=new T.MeshStandardMaterial({color:'#efe6d6',roughness:.25,envMapIntensity:.8}),n=look.dress==='flapper'?54:34,g=new T.SphereGeometry(look.dress==='flapper'?.0048:.0055,8,6),o=new T.InstancedMesh(g,pm,n),q=new T.Matrix4();for(let i=0;i<n;i++){const a=i/n*Math.PI*2,front=Math.max(0,Math.sin(a)),long=look.dress==='flapper';q.makeTranslation(Math.cos(a)*(long?.082:.060),(long?1.437-.24*front**1.6:1.487-.012*front),Math.sin(a)*(long?.070:.058)-.020+(long?.094*bump(front,.9,.55):0));o.setMatrixAt(i,q);}o.position.y=-.99;o.position.z=.015;o.frustumCulled=false;bones[SPINE].add(o);}
     if(look.keys){const km=new T.MeshStandardMaterial({color:'#8b7a4e',roughness:.35,metalness:.8});for(let i=0;i<4;i++){const o=new T.Mesh(new T.BoxGeometry(.006,.075,.004),km);o.position.set(.11+i*.012,-.03,.115-i*.008);o.rotation.z=(i-1.5)*.10;bones[SPINE].add(o);}}
   }
+  if(look.dress==='flapper'){const o=new T.Mesh(new T.CylinderGeometry(.0445,.0465,.020,26,1,true),new T.MeshStandardMaterial({color:'#101012',roughness:.8,side:T.DoubleSide}));o.position.set(0,1.500-.99,-.024+.015);o.scale.z=1.08;bones[SPINE].add(o);}
   if(look.moustache)facialHair(look,src,bones[HEAD]);
   const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,31);gr.addColorStop(0,'rgba(15,9,6,.62)');gr.addColorStop(1,'rgba(15,9,6,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
   const shadow=new T.Mesh(new T.PlaneGeometry(f?.95:.80,f?.90:.72),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.016;actor.add(shadow);
@@ -286,7 +287,7 @@ export function createActor(id){
     const sw=Math.sin(stride),cw=Math.cos(stride);
     if(m.pose==='sit'){inner.position.y+=(-.46-inner.position.y)*1;to(LT,'x',-1.45,snap);to(RT,'x',-1.45,snap);to(LS,'x',1.45,snap);to(RS,'x',1.45,snap);}
     else{inner.position.y=walking*.012*Math.abs(cw);to(LT,'x',-.42*sw*walking,snap);to(RT,'x',.42*sw*walking,snap);to(LS,'x',walking*.55*Math.max(0,-cw),snap);to(RS,'x',walking*.55*Math.max(0,cw),snap);}
-    const relaxed=[-.31,-.10,-.07],clasp=f?[-.30,-1.02,-.86]:relaxed;const arms=m.pose==='sit'?[-.20,-1.15,-.42]:m.pose==='carry'?[-.26,-1.38,-.22]:m.pose==='relaxed'?relaxed:clasp;
+    const relaxed=[-.31,-.10,-.07],clasp=f?[-.30,-.98,-1.04]:relaxed;const arms=m.pose==='sit'?[-.20,-1.15,-.42]:m.pose==='carry'?[-.26,-1.38,-.22]:m.pose==='relaxed'?relaxed:clasp;
     for(const [s,U,F] of [[-1,LU,LF],[1,RU,RF]]){const g=gesture*(s>0?1:.35),wave=.5+.5*Math.sin(t*1.9+seed+s);
       to(U,'z',s*arms[0]*-1*-1,snap*.6);to(U,'x',(m.pose==='sit'?-.38:0)+walking*(f?0:.32)*sw*s*-1-g*.10*wave,snap*.6);
       to(F,'x',arms[1]-walking*(f?0:.12)-g*.16*wave,snap*.6);to(F,'z',s*arms[2]*(1-g*.22*wave),snap*.6);}

@@ -2,7 +2,7 @@
 const P=Math.PI,shot=(set,eye,look,cast,o={})=>({set,eye,look,cast,...o});
 const a=(id,x,z,face,o={})=>({id,x,z,face,...o});
 const farewell=(cast)=>shot('hall_day',[0,1.62,4.25],[-.05,1.45,.6],cast,{push:[0,1.62,4.6]});
-export const TITLE=shot('hall_day',[1.2,1.75,4.4],[-1.4,1.75,-2.5],[],{drift:true});
+export const TITLE=shot('terrace_day',[-8.5,1.6,-33],[.5,7.6,3.4],[],{drift:true});
 export const SHOTS={
   arrival:shot('hall_day',[.05,1.62,4.05],[.02,1.50,1.3],[a('margaret',.02,1.95,0,{from:[-1.5,-2.0]}),a('hale',-2.3,-.6,.5),a('thomas',2.35,1.2,-.5)],{place:'The great hall'}),
   dinner:shot('dining_night',[1.10,1.30,.60],[-1.0,1.00,.12],[a('james',-.99,.52,P/2,{pose:'sit'}),a('vivienne',-.99,-.52,P/2-.1,{pose:'sit'}),a('lord',0,-2.86,0,{pose:'sit'}),a('margaret',0,2.86,P,{pose:'sit'}),a('thomas',-2.75,-1.9,P/2)],{place:'The dining room'}),
@@ -14,7 +14,7 @@ export const SHOTS={
   letter_refused:shot('library_day',[-.10,1.58,1.75],[1.1,1.35,-.3],[a('thomas',2.35,-1.15,2.4,{from:[.98,-.77]})]),
   hale_library:shot('library_day',[-.05,1.57,1.20],[.72,1.33,-.72],[a('hale',.86,-.72,-.40,{from:[2.2,-1.35]})]),
   library_payoff:shot('library_day',[-.55,1.60,1.55],[2.9,1.55,-1.35],[],{drift:true}),
-  will_entry:shot('study_day',[.10,1.36,1.10],[.52,1.12,-1.7],[a('lord',.55,-1.82,-.10,{pose:'sit'})],{place:'The study'}),
+  will_entry:shot('study_day',[.15,1.40,.42],[.50,1.02,-1.7],[a('lord',.55,-1.82,-.10,{pose:'sit'})],{place:'The study'}),
   will_records:shot('study_day',[.35,1.60,-.05],[-1.05,1.38,2.0],[a('hale',-1.0,1.70,2.55,{from:[-1.5,2.75]})]),
   james_private:shot('drawing_day',[1.15,1.62,2.35],[2.9,1.55,.35],[a('james',2.85,.55,-.85,{turn:1.75})],{place:'The drawing room'}),
   vivienne_terrace:shot('terrace_day',[.75,1.60,-.35],[-.62,1.40,-3.0],[a('vivienne',-.52,-2.05,.65,{turn:2.7})],{place:'The terrace'}),

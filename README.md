@@ -2,15 +2,19 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.1.0 — first development checkpoint
+## v0.2.10 — corrected chandelier lighting and lower-detail fixture LOD
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
-- A metric-scale original library greybox, two camera positions, selectable letter plus button equivalent, and Thomas as a deliberately low-detail scale stand-in.
-- Experimental hands-only WebXR session entry, pinch-release selection, room-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
+- A metric-scale original library material-and-form study: patterned rug, wood, rolled-arm seating, bookcases and fireplace, a sealed/open letter plus button equivalent, and Thomas as an original textured nine-bone character study (procedural fallback). The original ancestor canvas, estate landscape and distant garden artwork are embedded for offline use; the reverse wall, ceiling, bookcases and fireplace have actual layered detailing, full-height curtains, a six-arm chandelier and two sconces; real near exterior geometry now separates terrace/hedges from the far image; the architectural lightmaps and static furnishing vertex irradiance are solved offline from the current room geometry. The envelope highlights on a valid hover.
+- Experimental hands-only WebXR session entry, near-letter and ray pinch-release selection, repositionable side-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
 - Local save event replay and backup, offline-first web app, deterministic tests and CI browser evidence workflow.
 
 The prototype is not a finished chapter, final art, voice acting, physics-grab interaction or a native Unity build. No live site is published. The production engine remains a decision after a real hands/character/performance spike.
+
+The accepted minimum visual target is the existing Places English country house, not this intermediate prototype. See [benchmark](docs/VISUAL_BENCHMARK.md) and [model credits](docs/MODEL_CREDITS.md) and [character provenance](docs/CHARACTER_CREDITS.md).
+
+The six architectural faces use a deterministic offline ray-traced diffuse bake with separate UVs, actual furniture occlusion and an approximate one-bounce estimate. See [bake notes](docs/BAKE.md) and [material provenance](docs/MATERIAL_CREDITS.md). Static furnishings now share the same ray-traced irradiance field through per-vertex RGB. Their original texture/normal/roughness maps and static specular cube remain; only the actor, story props and near exterior remain live-lit. Four live fixture descriptors feed the room. The offline bake resolves the six chandelier bulbs as separate light sources from the shared geometry descriptor, without adding six GPU lights.
 
 ## Run locally
 
@@ -19,6 +23,12 @@ Requires Python 3 and a modern browser. There are no package dependencies for th
     python3 -m http.server 8080
 
 Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The repository does not enable hosting; choose a deployment/test route first. No accounts or external services are required in runtime.
+
+## Portable review (no hosting needed)
+
+    python3 tools/build_review.py evidence/portable
+
+Extract `evidence/Society-Portable-Review.zip` and open either self-contained HTML page in a modern browser. Keep both files together to navigate between the flat story and 3D preview. The pages are built from the current source, not separate mockups. They work without network access for desktop/phone preview; file-origin storage may differ or be blocked, and immersive VR still requires the standard build on trusted HTTPS. The Actions artifact includes these files and measured QA. 
 
 ## Tests
 
@@ -31,7 +41,7 @@ Optional actual browser QA (local or Actions; Chromium installation required):
     python -m playwright install chromium
     python tools/browser_qa.py
 
-The QA workflow uploads screenshots and a browser report; these are desktop software-WebGL proxies, not evidence of physical headset performance. See docs/STATUS.md for the test status and remaining gates.
+The QA workflow uploads screenshots and a browser report; these are desktop software-WebGL proxies, not evidence of physical headset performance. See docs/STATUS.md for the test status and remaining gates, and docs/QUEST_TEST.md for the headset test protocol. XR intervals and per-hand tracking counters remain available after exit.
 
 ## Architecture
 
@@ -39,7 +49,7 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.
 - src/app.js — accessible phone/desktop client with journal and choices.
-- src/room.js / library.js / pinch.js — 3D scale proof and hand-only interaction experiment using vendored Three.js r128.
+- src/room.js / decor.js / staging.js / library.js / pinch.js — 3D scale proof and hand-only interaction experiment using vendored Three.js r128.
 - tests/ — schema, branch coverage, save and pinch unit tests.
 - tools/browser_qa.py / .github/workflows/qa.yml — real browser renders and smoke tests.
 

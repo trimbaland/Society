@@ -1,0 +1,65 @@
+# Development checkpoint 0.2.10 — corrected chandelier lighting and fixture detail LOD
+
+The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
+
+## Changes in this checkpoint
+
+- Original texture studies: oak grain, wallpaper, world-space floor and rug contact gradients, woven rug medallion, leather, garden backdrop, envelope, letter, a fictional ancestor portrait. Deterministic generated textures only. No external images, meshes, sound or asset licensing dependencies.
+- Existing metric shell enriched with layered panelling, recessed bookcases, individually banded books, moulded fireplace, brass accessories, shaped desk legs, rounded leather chairs/sofa, draped curtains, and an original clothed Thomas scale/pose study. Instanced static geometry with shared material maps; no dynamic shadow maps or per-frame texture generation.
+- Sealed/open letter and character visibility follow the story's custody and current node. The open letter uses the exact canonical quote; reading is legible on a separate high-contrast paper panel on phone, desktop and in VR. Mrs Hale is off-screen until a later character pass.
+- A closer desk spot enables experimental one-hand near-letter selection, while pointing and explicit menu actions continue to work. One semantic selection on stable pinch release, no direct grabbing or physics. Side-anchored, repositionable VR panel should leave more of the view available; physical validation required.
+- Baseline CI: [15 Node and 13 browser checks passed](https://github.com/trimbaland/Society/actions/runs/51918528216), [v0.1 actual renders](https://github.com/trimbaland/Society/actions/runs/51918528216/artifacts/17900089048). Baseline desktop room 43 calls / 7,368 triangles / 10 programs.
+
+## Self-review corrections from v0.2.0
+
+[v0.2.0 passed 19 Node and 20 browser checks](https://github.com/trimbaland/Society/actions/runs/51919680473), with [actual runtime evidence](https://github.com/trimbaland/Society/actions/runs/51919680473/artifacts/17901116173). Desktop doorway: 87 calls / 69,242 triangles; desk: 78 calls / 66,590 triangles. The review found separated shoes/trouser hems, a cropped left edge of the desktop panel, and a desk view too tight on the character. The v0.2.1 pass corrects mesh connection, balances the head, simplifies repeated geometry, reframes desk/panel, and paints consistent window-light shapes into floor/rug maps. These are authored lighting approximations, not validated lightmaps. Added XR session record retained across exit (interval history, pose availability and per-hand tracking/release counts), and a [physical Quest test protocol](QUEST_TEST.md).
+
+## Additional review fixes
+
+[v0.2.1 passed 21 Node and 22 browser assertions](https://github.com/trimbaland/Society/actions/runs/51950901409). [Actual runtime evidence](https://github.com/trimbaland/Society/actions/runs/51950901409/artifacts/17913187240). Both named views were 94 calls / 51,708 triangles / 11 programs. Review confirmed the character is grounded and the panel fits; the reverse and window views revealed repeated garden images and stiff segmented curtains, and the caption partly covered the envelope. v0.2.2 uses a single continuous garden proxy, wavy curtain geometry, a slightly reframed desk, and a caption outside the canvas. A repeatable portable review builder creates offline self-contained phone and library HTML from the same source, with explicit file-origin storage and HTTPS XR caveats. Fixed blocked localStorage access so it cannot crash or silently claim reset success. CI tests the portable pages offline; the workflow summary links the actual evidence artifact.
+
+## v0.2.3 changes
+
+- Replaced the procedural distant garden and ancestor canvas with embedded original generated art, with procedural fallback and [provenance](ARTWORK.md). Decoding before renderer startup keeps the scene free of late texture decoding. The garden is still a flat far-field proxy.
+- The static analytic light mask projects the window panes and mullions onto floor and rug, including approximate occlusion from desk, chair and sofa volumes. Shared coordinates keep the rug aligned; it is not a physically solved GI bake.
+- Tailored jacket cross-sections, damped gaze toward the actual viewer world position (including XR rig offset), and a downward glance at the letter. No new rig, lip sync, or narrative changes.
+- Added letter hover feedback for the actual desktop pointer and the same XR near/ray target, cleared on selection and tracking loss. The low-precision button/fallback is unchanged.
+- [v0.2.2 verification](https://github.com/trimbaland/Society/actions/runs/51951541823): 22 Node / 27 browser checks; 93 calls / 44,028 triangles / 12 programs in software WebGL, portable files offline.
+
+## Country-house benchmark, v0.2.4
+
+Ollie explicitly requires at least the Places English country house's realism. [Visual acceptance gate](VISUAL_BENCHMARK.md) sets distinct deliverables and a no-premature-acceptance rule. First import of actual CC0 photographed armchairs, sofa, and tea set from the proven Places pipeline (see [credits](MODEL_CREDITS.md)); replace procedural fallbacks only when the assets decode. A single 128px room cube is captured before the first frame, without Thomas/UI, for static PBR reflections on model and selected architectural materials. It remains a static specular approximation, not a radiance/occlusion bake. The actual story layout and placements remain unchanged. v0.2.3 passed 24 Node and 31 browser checks, 92 submissions/43,924 triangles in the desktop views, [CI](https://github.com/trimbaland/Society/actions/runs/51958845923).
+
+## v0.2.5 — architecture and lighting
+
+Period material tiles from the user-owned Places project are mapped at metric scale on actual Society architecture: silk damask, herringbone parquet, Persian rug, gilt relief, book spines, brocade and carved marble. [Materials provenance](MATERIAL_CREDITS.md). Fireplace header and pilasters retain real separate profiles. The architecture now has six scene-derived diffuse maps solved offline from the runtime triangles, including actual furniture occlusion, soft window/direct light, contact occlusion and one-bounce estimate. [Bake pipeline](BAKE.md). The visible actor and furnishings are still live-lit. Previous v0.2.4: 25 Node + 33 browser checks, 88 calls/44,121 triangles doorway, physical Quest not run.
+
+## Verification
+
+- 27/27 Node checks pass locally: all 1,867 guard-equivalent states, all 21 nodes and all 46 choice edges; new staging/near-letter assertions and tracking dropout test. All JavaScript syntax checks and browser QA Python compile pass.
+- Latest CI captures actual 3D doorway, desk, open-letter, reverse, window and desktop simulations of the XR canvas, plus desktop and mobile evidence presentation. Checks include actual canvas hit selection, the fallback button, staged prop visibility, panel framing, actual letter projection, unobstructed caption, portable file mode and offline/reload, and provisional desktop geometry ceiling (115 submissions and 100k triangles). Inspect the run and its screenshots before reporting final metrics.
+- Desktop software-WebGL views are proxies for layout and geometry only; never infer Quest timing from them.
+
+## Remaining gates and limitations
+
+Physical Quest remains untested. This is a material and shape study, not final production art. No multibounce production GI, production exterior geometry, production rig/lip sync, authentic actor likeness, spatial audio, direct physics grab/handoff or six-NPC stress test. The next gate is a trusted HTTPS physical hands-only session: entry, either hand independently, ray and near-letter pinch/release, re-tracking, letter menu equivalent, reposition, seated/standing reach, notebook, fade movement, exit/resume, thermal and frame timing. Compare native Unity candidate with this WebXR proof before choosing production runtime. No public game hosting has been enabled. Browser saves are local only.
+
+## v0.2.6 — shared static diffuse lighting
+Static furnishings, panelling, trim and models now receive vertex irradiance from the same offline solver as the architectural maps; static opaque mesh batches are merged by original material while retaining UVs and normal/roughness maps. Runtime rejects incompatible layout fingerprints before modifying the original scene. Six Places shared material tiles and three licensed Poly Haven models establish more credible mahogany, polished burl, brass, linen, marble, reading table, bust and mantel pieces. The lamp, pose study and summer garden still need production art. No story change. See [bake notes](BAKE.md), [credits](MODEL_CREDITS.md) and [material source](MATERIAL_CREDITS.md).
+
+## v0.2.7 — visual self-review correction
+The actual v0.2.6 CI rendered successfully (29 Node / 37 browser assertions, [run](https://github.com/trimbaland/Society/actions/runs/51998586837)); doorway 88 calls / 58,249 triangles / 29 programs (desktop proxy). However the rendered mahogany was excessively red, sunlight did not reach far enough into the room, the hearth lacked material depth and the near garden was still a flat photograph. This pass calibrates the red-heavy source tile's linear channels, lowers broad ambient fill, increases window/warmer lamp contribution and brings the sun deeper through the actual openings, then rebakes from the updated geometry. Add marble mantel profiles, three dimensional grate/fender/logs, basic outdoor terrace/hedge volumes in front of distant artwork, and a modest correction to Thomas' costume silhouette. The exterior geometry is not the final landscape, nor is the prototype actor a production character. A/B the same actual runtime views and check the new garden-close QA angle.
+
+## v0.2.8 — character study
+
+Original 20,000-triangle textured character, simple nine-bone skin, restrained idle/gaze, and portable asset embedding. See [character provenance](CHARACTER_CREDITS.md). This is not a finished production character or a benchmark acceptance. Prior room geometry/bakes remain unchanged. Actual browser and Quest evidence must be verified separately.
+
+## v0.2.9 — architectural upgrade
+
+Replaces the visually empty backs of the room with original framed artwork and sconces; adds ceiling panel mouldings, a ceiling rose and six-arm brass fixture, improved floor-length curtains, bookcase pilasters, mantle detail and door architrave. Shared live and baked fixture descriptors eliminate duplicate lamp coordinates and the original room geometry is re-exported. Head and spine share bounded gaze turn. The original interaction and save logic is unchanged. No physical Quest test or benchmark acceptance; inspect actual browser captures.
+
+The [v0.2.9 CI run](https://github.com/trimbaland/Society/actions/runs/52080036437) passed 33 Node + 42 browser checks. [Actual browser evidence](https://github.com/trimbaland/Society/actions/runs/52080036437/artifacts/17963959081) confirms richer rear wall, longer curtains, plasterwork and chandelier; doorway 61 calls / 98,007 triangles, desk 59 / 93,904, 31 GPU programs. Review rejected the unnatural ceiling spoke shadow from the central equivalent fixture; near-ceiling geometry was too close to the 100k proxy cap.
+
+## v0.2.10 self-review correction
+
+Use six energy-normalized light sources derived from shared chandelier bulb geometry in the offline bake, retaining four live fixtures. Replace only small hooks, bulbs, finials and leaf relief with bounded lower-tessellation meshes, saving 6,416 exported static triangles. Tighten the two named view geometry ceilings to 95k and record additional camera counts. Require actual runtime screenshot reinspection before claiming improvement. No Quest 3S physical test.

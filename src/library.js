@@ -5,6 +5,7 @@ import {buildRoom,SPOTS} from './room.js';
 import {PinchGate,spotOffset} from './pinch.js';
 import {deriveStaging,isNearLetter,LETTER_POSITION} from './staging.js';
 import {SessionTelemetry,formatTelemetry} from './telemetry.js';
+import {SessionQuality,qualityMode} from './quest-quality.js';
 import {GARDEN_JPEG,PORTRAIT_JPEG,LANDSCAPE_JPEG} from '../assets/library-art.js';
 import {prepareModels} from './models.js';
 import {prepareSurfaces} from './surfaces.js';
@@ -16,6 +17,10 @@ let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,
 let pointerHover=false;const viewerWorld=new T.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const telemetry=new SessionTelemetry();
+let xrQuality=null,qualityReadyAt=null;
+const qualitySelect=$('xr-quality');
+function qualityReport(){return xrQuality?.snapshot()??null;}
+function qualityText(){const q=qualityReport();if(!q)return 'Quest quality: no session';const w=q.timing;return 'Quest quality: '+q.mode+' | requested scale '+q.requestedScale+' | foveation '+q.foveationStatus+' '+(q.reportedFoveation??'—')+(w?' | '+w.observedHz.toFixed(1)+' callback Hz, p95 '+w.p95.toFixed(1)+' ms, late intervals '+(100*w.lateFraction).toFixed(1)+'%':' | pacing not yet sampled');}
 const gates=new Map(), hands=new Map(), trackerOrigin=new T.Vector3(), trackerTip=new T.Vector3();
 const ray=new T.Raycaster(), mouse=new T.Vector2();
 const stage=$('view'), status=$('xr-status');
@@ -231,6 +236,7 @@ function renderFrame(now,frame){
   if(session&&frame){
     const ref=renderer.xr.getReferenceSpace(),viewer=ref&&frame.getViewerPose(ref);
     telemetry.frame(now,Boolean(viewer));
+    if(xrQuality){if(qualityReadyAt===null)qualityReadyAt=now+2000;xrQuality.tick(session,now,Boolean(viewer)&&!travel&&!panelNeedsAnchor&&now>=qualityReadyAt&&session.visibilityState==='visible');}
     if(viewer){
       const p=viewer.transform.position;
       if(panelNeedsAnchor){const offset=spotOffset(p,SPOTS[activeSpot]);rig.position.set(offset.x,0,offset.z);rig.updateMatrixWorld(true);anchorPanel(viewer);}
@@ -261,7 +267,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.10 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.10 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now)),qualityText()].join('\n');
   }
 }
 async function configureXR(){
@@ -273,14 +279,22 @@ async function configureXR(){
     b.disabled=false;b.textContent='Enter hands-only VR';
     b.onclick=async()=>{
       if(session){await session.end();return;}
+      b.disabled=true;qualitySelect.disabled=true;
       try{
+        const selectedMode=qualitySelect.value;
+        // Only before presenting; Three r128 does not support its setter mid-session.
+        renderer.xr.setFramebufferScaleFactor(qualityMode(selectedMode).scale);
         session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor','hand-tracking']});
-        session.addEventListener('end',()=>{telemetry.stop(performance.now());session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
-        await renderer.xr.setSession(session);telemetry.start(performance.now());
-        if(session.supportedFrameRates?.includes(72)&&session.updateTargetFrameRate)try{await session.updateTargetFrameRate(72);}catch{}
+        session.addEventListener('end',()=>{telemetry.stop(performance.now());xrQuality?.stop();qualityReadyAt=null;qualitySelect.disabled=false;b.disabled=false;session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
+        const entering=session;
+        await renderer.xr.setSession(entering);if(session!==entering)return;
+        telemetry.start(performance.now());
+        if(entering.supportedFrameRates?.includes(72)&&entering.updateTargetFrameRate)try{await entering.updateTargetFrameRate(72);}catch{}
+        if(session!==entering)return;
+        xrQuality=new SessionQuality(selectedMode);xrQuality.begin(entering);qualityReadyAt=null;b.disabled=false;
         panel.visible=true;panelNeedsAnchor=true;frameSamples=[];lastFrame=0;b.textContent='Exit VR';drawPanel();
         status.textContent='In VR: point at a choice or bring one index finger near the envelope. Hover, pinch, then release on the same target. Reposition moves the panel, not you.';
-      }catch(e){if(session)try{await session.end();}catch{}session=null;status.textContent='Unable to enter hands-only VR: '+e.message;b.textContent='Enter hands-only VR';}
+      }catch(e){if(session)try{await session.end();}catch{}session=null;xrQuality?.stop();qualitySelect.disabled=false;b.disabled=false;status.textContent='Unable to enter hands-only VR: '+e.message;b.textContent='Enter hands-only VR';}
     };
   }catch(e){b.textContent='VR availability unknown';status.textContent=e.message;}
 }
@@ -293,6 +307,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
 // Read-only test hook for deterministic, actual-runtime camera capture.
 globalThis.societyQA={
   getState:()=>JSON.parse(JSON.stringify(state)),
+  getQuestQuality:qualityReport,
   getCharacterSource:()=>room?.characterRig?.metrics??{source:'procedural fallback'},
   getFixtureCount:()=>scene?.children.filter(o=>o.isPointLight&&o.name.startsWith('Fixture: ')).length,
   getArtSources:()=>room?.artSources,

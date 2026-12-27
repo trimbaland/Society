@@ -27,6 +27,10 @@ try:
         page.wait_for_timeout(500)
         metrics=page.evaluate('societyQA.getMetrics()');report['doorway_metrics']=metrics
         check('Room rendered in actual WebGL',metrics and metrics['calls']>0 and metrics['triangles']>0)
+        check('Automatic is the default Quest quality',page.locator('#xr-quality').input_value()=='automatic')
+        page.locator('#xr-quality').select_option('comfort')
+        check('Quality selector works without altering narrative',page.locator('#xr-quality').input_value()=='comfort' and page.evaluate('societyQA.getQuestQuality()') is None)
+        page.locator('#xr-quality').select_option('automatic')
         check('Three original artwork textures decoded',page.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True,'landscape':True})
         character=page.evaluate('societyQA.getCharacterSource()');report['character']=character
         check('Original textured skin and nine-bone character integrated',character=={'source':'rodin-v2.5','vertices':16935,'triangles':20000,'bones':9})

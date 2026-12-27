@@ -1,4 +1,4 @@
-import {createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseList,leadOf} from './core.js';
+import {beatsBefore,beatsReply,createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseList,leadOf} from './core.js';
 import {CHAPTERS,PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
 import {createPerformance} from './performance.js';
@@ -45,6 +45,8 @@ function render(){
   add(rail,el('p','save-status',saveFailed?'Progress is not saved.':state.revision?'Progress saved locally after each choice.':'Progress will save after each choice.'));
   const top=el('div','scene-top');add(top,el('span','location',n.room),el('span','chapter-chip',ch.time));scene.append(top);
   add(scene,el('h1',null,n.title),el('p','description',n.description));
+  const last=state.trace.at(-1),talk=(list,c)=>{if(!list.length)return;const d=el('div',c);for(const b of list){const p=el('p','small');if(b.who!=='narrator')p.append(el('strong',null,PEOPLE[b.who].name+': '));p.append(document.createTextNode(b.text));d.append(p);}scene.append(d);};
+  talk([...(last?beatsReply(last.node,last.choice):[]),...beatsBefore(state)],'beats');
   const person=PEOPLE[n.speaker],sr=el('div','speaker-row'),initial=el('div','initial',person.name.split(' ').map(x=>x[0]).slice(0,2).join(''));
   initial.setAttribute('aria-hidden','true');const ident=el('div');add(ident,el('div','speaker',person.name),el('div','speaker-role',person.role));add(sr,initial,ident);scene.append(sr);
   if(state.node==='letter_read'){

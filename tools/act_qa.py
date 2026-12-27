@@ -19,11 +19,11 @@ try:
         pg.evaluate("mock.say('lovely weather we are having')");pg.wait_for_timeout(900);assert pg.get_by_role('heading',name='An invitation').is_visible(),'unrelated speech advanced the story'
         pg.evaluate("mock.say('not at all its a privilege to be here')")
         pg.screenshot(path=str(OUT/'phone-say-line.png'),full_page=True)
-        if not pg.get_by_role('heading',name='A place at dinner').is_visible():pg.wait_for_timeout(1500)
+        if not pg.get_by_role('heading',name='Two rules').is_visible():pg.wait_for_timeout(1500)
         print('after noise then line:',pg.locator('h1').inner_text());first=pg.locator('h1').inner_text()
-        if first!='A place at dinner':
+        if first!='Two rules':
             pg.get_by_role('button',name='Listening… tap to stop').click();pg.get_by_role('button',name='Say your line').click();pg.evaluate("mock.say('not at all its a privilege to be here')")
-        pg.get_by_role('heading',name='A place at dinner').wait_for(timeout=4000)
+        pg.get_by_role('heading',name='Two rules').wait_for(timeout=4000)
         assert not pg.evaluate('mock.spoken'),'generic voice used'
         pg.goto(f'http://127.0.0.1:{PORT}/library.html',wait_until='networkidle');pg.wait_for_function('window.societyQA&&societyQA.roomReady()')
         box=pg.locator('#view canvas').bounding_box();before=pg.evaluate('societyQA.getLook()');x,y=box['x']+box['width']/2,box['y']+box['height']/2

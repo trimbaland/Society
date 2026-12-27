@@ -2,6 +2,13 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.6.0 — the longer script
+
+- 33 scenes (12 new) and about 185 performed lines; every choice now gets a spoken answer from the room, and other characters join in. Estimated 20–24 minutes a playthrough.
+- The camera turns to whoever is speaking, and people walk in to deliver a line.
+- Chapter 1 is fully recorded; later chapters have their central lines, with the rest captioned.
+- Content version 0.2.0: saves from earlier builds start again.
+
 ## v0.5.0 — great-house interiors, cast voices, speaking by keyboard microphone
 
 - Interiors rebuilt as original rooms in the manner of a Barry/Allom great house, with Highclere Castle as the owner's reference: a double-height Gothic saloon with gilt leather, a column-divided library, yellow silk dining room, green silk drawing room and a towered garden front. Nothing is a survey or copy of the real rooms.

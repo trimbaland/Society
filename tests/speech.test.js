@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {matchLine} from '../src/speech.js';
-import {NODES,PEOPLE} from '../story/content.js';
+import {NODES,PEOPLE,SCRIPT} from '../story/content.js';
 import {CAST} from '../src/cast.js';
 test('every authored line is recognised from its own words, never as a different choice',()=>{
   for(const [id,n] of Object.entries(NODES))for(const c of n.choices){const m=matchLine(c.text.toUpperCase(),n.choices);assert.equal(m.id,c.id,id+'/'+c.id);}
@@ -22,8 +22,14 @@ test('unrelated talk, silence and shared words choose nothing',()=>{
 });
 test('every speaking character is cast',()=>{for(const p of Object.keys(PEOPLE))if(p!=='arthur')assert.ok(CAST.voices[p]?.id,p);});
 
-import {CUES} from '../src/voices.js';
-test('the cast recording has one passage for every story node, in order and without overlap',()=>{
-  assert.deepEqual(Object.keys(CUES).sort(),Object.keys(NODES).sort());let end=0;
-  for(const [id,[at,len]] of Object.entries(CUES)){assert.ok(at>=end&&len>3,id);end=at+len;}
+import {CUES,RECORDINGS,recordingFor} from '../src/voices.js';
+test('every recorded passage belongs to a line in the script, in order and without overlap',()=>{
+  const keys=new Set(Object.keys(NODES));for(const [id,x] of Object.entries(SCRIPT)){x.before.forEach((_,i)=>keys.add(`${id}.b${i}`));for(const [c,l] of Object.entries(x.replies))l.forEach((_,i)=>keys.add(`${id}.${c}.${i}`));}
+  for(const id of Object.keys(CUES))assert.ok(keys.has(id),id);let end=0;
+  for(const [id,[at,len]] of Object.entries(CUES)){assert.ok(at>=end&&len>.4,id);end=at+len;}
+});
+test('chapter one is recorded in full, and a file is recognised by its length',()=>{
+  for(const [id,n] of Object.entries(NODES))if(n.chapter===1){const x=SCRIPT[id];const need=[id,...x.before.map((_,i)=>`${id}.b${i}`),...Object.entries(x.replies).flatMap(([c,l])=>l.map((_,i)=>`${id}.${c}.${i}`))];for(const k of need)assert.ok(CUES[k],k);}
+  assert.equal(recordingFor(474.1),RECORDINGS[0]);assert.equal(recordingFor(213.9),RECORDINGS[1]);assert.equal(recordingFor(60),null);
+  for(const r of RECORDINGS){const [at,len]=Object.values(r.cues).at(-1);assert.ok(at+len<=r.total);}
 });

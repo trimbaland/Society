@@ -1,4 +1,8 @@
-# Development checkpoint 0.5.0 — great-house interiors and cast voices
+# Development checkpoint 0.6.0 — the longer script
+
+`SCRIPT` in story/content.js holds lines performed around each node; it is presentation only and never changes state. Length (20–24 min) is a reading-speed estimate, not a timed human playthrough. Recording: chapter 1 complete, chapters 2–5 central lines only; the file is not bundled. No headset test.
+
+# Earlier: checkpoint 0.5.0 — great-house interiors and cast voices
 
 Saloon is about 200k triangles: acceptable for phones and desktops, but it needs a lighter variant before headset use. No headset test. Script length is unchanged.
 

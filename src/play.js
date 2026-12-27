@@ -1,5 +1,5 @@
 // The game: every story node staged as a live 3D scene, with the choices laid over it.
-import {createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseList,leadOf} from './core.js';
+import {createState,nodeOf,choicesFor,choose,beatsBefore,beatsReply,complete,endingOf,factList,promiseList,leadOf} from './core.js';
 import {PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
 import {GARDEN_JPEG,PORTRAIT_JPEG,LANDSCAPE_JPEG} from '../assets/library-art.js';
@@ -31,7 +31,7 @@ function resize(){
   // Lift the subject clear of the captions on a tall screen.
   const lift=asp<.8?.15:asp<1.2?.12:.10;camera.setViewOffset(w,h,0,h*lift,w,h);camera.updateProjectionMatrix();
 }
-function aim(s,cut){view.toEye.set(...s.eye);view.toLook.set(...s.look);if(cut){view.eye.copy(view.toEye);view.look.copy(view.toLook);}view.fromEye.copy(view.eye);view.fromLook.copy(view.look);view.t0=performance.now();view.dur=cut||reduced?1:2100;look.ty=look.tp=0;}
+function aim(s,cut,ms=2100){view.toEye.set(...s.eye);view.toLook.set(...s.look);if(cut){view.eye.copy(view.toEye);view.look.copy(view.toLook);}view.fromEye.copy(view.eye);view.fromLook.copy(view.look);view.t0=performance.now();view.dur=cut||reduced?1:ms;look.ty=look.tp=0;}
 function stage(s){
   const next=getSet(s.set),cut=next!==current,before=new Set(present.map(a=>a.id));
   if(cut){for(const a of present)a.actor.parent?.remove(a.actor);current=next;ambience.set(s.set);}
@@ -44,20 +44,31 @@ function stage(s){
     return a;});
   if(current.room?.envelope)current.room.envelope.visible=Boolean(s.envelope);
   sheet.visible=Boolean(s.letter);if(s.letter){ambience.paper();sheet.userData.t=performance.now();}
-  aim(s,cut);shot=s;return cut;
+  aim(s,cut);shot=s;focusState=state;facing=nodeOf(state).speaker;return cut;
 }
 // ---- Interface -----------------------------------------------------------------------------
 const hud=$('hud'),caption=$('caption'),options=$('options'),fade=$('fade'),card=$('card');
 function clearHud(){caption.replaceChildren();options.replaceChildren();options.hidden=true;hud.classList.remove('choosing');}
 async function fadeOut(){fade.classList.add('on');await wait(reduced?60:620);}
 async function fadeIn(){await wait(90);fade.classList.remove('on');}
-function speak(node,mine){
-  const n=nodeOf(state),thought=n.speaker==='narrator',box=el('div',thought?'said thought':'said');
-  if(!thought)box.append(el('p','who',PEOPLE[n.speaker].name));const p=el('p','words'),tokens=n.line.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
-  const who=present.find(a=>a.id===n.speaker);for(const a of present)a.speaking=a===who;
+// Turn to whoever has the line; someone not yet in the room walks in to say it.
+let facing='';
+function focus(id){
+  const home=nodeOf(focusState).speaker;if(id==='narrator'){return 0;}
+  let a=present.find(q=>q.id===id),c=shot.cast.find(q=>q.id===id),walked=0;
+  if(!a&&shot.arrive?.id===id){c=shot.arrive;a=actor(id);a.actor.traverse(o=>{o.userData.actor=true;});current.scene.add(a.actor);if(reduced)a.place(c.x,c.z,c.face,c.pose);else{a.place(c.from[0],c.from[1],Math.atan2(c.x-c.from[0],c.z-c.from[1]),c.pose);a.walkTo(c.x,c.z,c.face);}present=[...present,a];walked=1100;}
+  if(!a||!c||facing===id)return walked;facing=id;
+  if(id===home&&!walked){aim(shot,false,1300);return 0;}
+  const [ex,,ez]=shot.eye,d=Math.hypot(c.x-ex,c.z-ez);aim({eye:shot.eye,look:[c.x,(c.pose==='sit'?1.10:1.46)-.03*Math.min(4,d),c.z]},false,1300);return Math.max(walked,reduced?0:380);
+}
+let focusState=state;
+function speak(n){
+  const thought=n.who==='narrator',box=el('div',thought?'said thought':'said');
+  if(!thought)box.append(el('p','who',PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
+  const who=present.find(a=>a.id===n.who);for(const a of present)a.speaking=a===who;
   const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=.13+.045*x.length+(/[.!?]”?$/.test(x)?.55:/[,;:]$/.test(x)?.24:0);}
-  return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();},mine};
-    const len=voices.play(node);if(len){const k=(len-.35)/t;line.times=times.map(v=>v*k);line.end=len;line.voiced=true;}});
+  return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();}};
+    const len=voices.play(n.key);if(len){const k=(len-.35)/t;line.times=times.map(v=>v*k);line.end=len;line.voiced=true;}});
 }
 function talkLevel(now){ // syllable-like opening driven by the word being revealed
   if(!line?.who)return 0;if(line.voiced){const v=voices.level();if(v!==null)return v;return 0;}const t=(now-line.start)/1000;let i=-1;while(i+1<line.times.length&&line.times[i+1]<=t)i++;if(i<0||t>line.end-.1)return 0;
@@ -85,14 +96,17 @@ const listener=createListener({onText(text,final){heard(text,final);},
 listener.ready.then(ok=>{micReady=ok;if(phase==='choose')offer();});
 let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classList.add('on');clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.classList.remove('on'),4200);}
 async function pick(id){
-  if(phase!=='choose')return;phase='reply';const c=choicesFor(state).find(x=>x.id===id);if(!c)return;if(listener.active)listener.stop();
+  if(phase!=='choose')return;phase='reply';const my=++token;const c=choicesFor(state).find(x=>x.id===id);if(!c)return;if(listener.active)listener.stop();
   const before=state;state=choose(state,id);if(!saveState(state))note('Progress could not be saved on this device.');
   const mine=el('div','said mine');mine.append(el('p','who','You'),el('p','words',c.text));for(const w of mine.querySelectorAll('.words'))w.classList.add('all');caption.replaceChildren(mine);options.hidden=true;hud.classList.remove('choosing');
   // The other person reacts to what was actually said.
   const speaker=present.find(a=>a.id===nodeOf(before).speaker);if(speaker){const d=(state.trust[speaker.id]??0)-(before.trust[speaker.id]??0)-((state.suspicion[speaker.id]??0)-(before.suspicion[speaker.id]??0));if(d>0){speaker.nod=1;speaker.smileTo=1;}else if(d<0){speaker.away=speaker.id.length%2?1:-1;}else speaker.nod=.45;}
   const gained=factList(state).filter(f=>!before.facts[f.id]);if(gained.length)note('Notebook: '+gained.map(f=>f.title).join(', '));
-  await wait(Math.min(3200,900+c.text.length*32));enter(before);
+  await wait(Math.min(3200,900+c.text.length*32));if(my!==token)return;
+  for(const b of beatsReply(before.node,id)){const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);}
+  if(my===token)enter(before);
 }
+const mainLine=()=>({who:nodeOf(state).speaker,text:nodeOf(state).line,key:state.node});
 async function enter(before){
   const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';
   if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const [when,title]=chapterCards[n.chapter];card.append(el('p',null,when),el('h2',null,title));card.classList.add('on');}
@@ -101,7 +115,7 @@ async function enter(before){
   if(my!==token)return;if(s.place)place(s.place);
   if(s.cast.some(c=>c.turn!==undefined))await wait(900);if(my!==token)return;for(const a of present)if(a.turnTo!==undefined){a.walkTo(a.actor.position.x,a.actor.position.z,a.turnTo);delete a.turnTo;}
   if(s.cast.some(c=>c.from))await wait(change?1500:1000);else await wait(change?700:450);if(my!==token)return;
-  phase='speak';await speak(state.node);if(my!==token)return;
+  for(const b of [...beatsBefore(state),mainLine()]){const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);if(my!==token)return;}
   if(complete(state)){phase='end';const e=endingOf(state),box=el('div','ending');box.append(el('p','who',e.subtitle),el('h2',null,e.title));caption.prepend(box);options.hidden=false;hud.classList.add('choosing');
     const again=el('button','opt','Play again');again.type='button';again.onclick=()=>{clearState('story');state=createState();enter(null);};const book=el('button','opt','Review your notebook');book.type='button';book.onclick=openBook;options.replaceChildren(book,again);}
   else offer();
@@ -147,4 +161,4 @@ async function boot(){
 }
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(state.node);if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),voice:()=>line?.voiced?voices.level():0,setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};
+globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),voice:()=>line?.voiced?voices.level():0,setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};

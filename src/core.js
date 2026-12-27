@@ -1,4 +1,4 @@
-import {CONTENT_VERSION, PEOPLE, FACTS, PROMISES, NODES, ENDINGS, SLICE_STOP} from '../story/content.js';
+import {CONTENT_VERSION, PEOPLE, FACTS, PROMISES, NODES, ENDINGS, SLICE_STOP, SCRIPT} from '../story/content.js';
 export const SCHEMA_VERSION=1;
 export class StoryError extends Error {constructor(message){super(message);this.name='StoryError';}}
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -24,6 +24,9 @@ export function check(state,cond){
   }
 }
 export function choicesFor(state){return complete(state)?[]:nodeOf(state).choices.filter(c=>c.requires.every(g=>check(state,g)));}
+// Lines performed around a scene. Keys are stable names for recorded audio.
+export const beatsBefore=state=>(SCRIPT[state.node]?.before??[]).map((b,i)=>({...b,key:`${state.node}.b${i}`})).filter(b=>!b.when||check(state,b.when));
+export const beatsReply=(node,choice)=>(SCRIPT[node]?.replies?.[choice]??[]).map((b,i)=>({...b,key:`${node}.${choice}.${i}`}));
 function effect(state,e){
   switch(e.op){
     case 'fact': if(!own(FACTS,e.id))throw new StoryError('Unknown fact');if(!own(state.facts,e.id))state.facts[e.id]={source:e.source,node:state.node,revision:state.revision+1};break;
@@ -83,6 +86,13 @@ export function validateContent(){
     else if(g.op==='promiseIs'&&(!own(PROMISES,g.id)||!['kept','broken','offered'].includes(g.status)))errors.push(label+' invalid promise guard');
     else if(!['fact','flag','trustAtLeast','promiseIs'].includes(g.op))errors.push(label+' unknown guard');
   }
+  for(const [id,x] of Object.entries(SCRIPT)){
+    if(!own(NODES,id)){errors.push('script for unknown node '+id);continue;}
+    for(const b of [...x.before,...Object.values(x.replies).flat()]){if(!own(PEOPLE,b.who)||b.who==='arthur'||!b.text)errors.push(id+' bad beat');if(b.when)guard(b.when,id+' beat');}
+    for(const k of Object.keys(x.replies))if(!NODES[id].choices.some(c=>c.id===k))errors.push(id+' reply to unknown choice '+k);
+    for(const c of NODES[id].choices)if(!own(x.replies,c.id))errors.push(id+'/'+c.id+' has no reply');
+  }
+  for(const id of Object.keys(NODES))if(!own(SCRIPT,id))errors.push(id+' has no script');
   for(const [id,n] of Object.entries(NODES)){
     if(!own(PEOPLE,n.speaker)||!Number.isInteger(n.chapter)||n.chapter<1||n.chapter>5)errors.push(id+' invalid speaker/chapter');
     if(n.ending&&!own(ENDINGS,n.ending))errors.push(id+' invalid ending');

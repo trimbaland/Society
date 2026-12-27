@@ -2,6 +2,14 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.4.0 — the whole story as staged 3D scenes
+
+- `index.html` is now the game: all 21 story nodes play as live 3D scenes in seven settings (hall, dining room, library, study, drawing room, terrace; day and night). The page version moved to `text.html`; the VR library proof stays at `library.html`.
+- `src/cast3d.js` derives six distinct people from the one scanned character: reshaped, recoloured, dressed, with blinking, lip movement, gestures and walking. The three women are stand-ins until real models exist.
+- `src/rooms3d.js` + `tools/bake_scenes.py` build and light the rooms; `src/staging3d.js` holds blocking and camera; `src/play.js` runs the scenes; `tools/play_qa.py` plays it to an ending.
+- Generic preview voices were removed: they did not match the characters. Only cast recordings will be used.
+- Not yet done: the new scenes do not enter VR, and recorded voices are not bundled.
+
 ## v0.3.0 — playable without a headset, simulated VR testing, spoken lines
 
 - Drag, touch or arrow keys look around the 3D library; the story sits directly beneath the view on phones.

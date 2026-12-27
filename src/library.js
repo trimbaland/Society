@@ -38,7 +38,7 @@ function updateFlat(){
     out.append(elem('p','prompt','What do you do?'));const wrap=elem('div','choices');
     for(const c of choicesFor(state)){const b=btn(c.text,'choice',()=>act(c.id,state.revision,state.node));b.dataset.choice=c.id;wrap.append(b);}out.append(performer.controls({node:state.node,speaker:n.speaker,text:n.line}),wrap);
   }else{
-    out.append(elem('p','ending-title','Library excerpt complete'),btn('Return to the title screen','primary',()=>location.assign('./index.html')));
+    out.append(elem('p','ending-title','Library excerpt complete'),btn('Return to the title screen','primary',()=>location.assign('./text.html')));
   }
   const notebook=elem('details','lead-panel');notebook.append(elem('summary',null,'Notebook • '+factList(state).length+' evidence'));
   notebook.append(elem('p',null,leadOf(state)));
@@ -293,7 +293,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.3.0 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now)),qualityText()].join('\n');
+    $('metrics').textContent=['Build 0.4.0 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now)),qualityText()].join('\n');
   }
 }
 async function configureXR(){

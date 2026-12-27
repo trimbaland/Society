@@ -1,37 +1,41 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#172d29"><meta name="description" content="Society: Ashbourne Manor – a playable social intrigue prototype.">
-  <title>Society • Ashbourne Manor</title>
-  <meta name="claude:search" content="A playable period intrigue story set in an English manor in 1924. The player is a guest who chooses what to say, collects evidence and reaches one of four endings. Includes a 3D library to look around, optional character voices and an option to speak the chosen line aloud. Dark green and gold styling.">
-  <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./src/style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d1512">
+<title>Society: Ashbourne Manor</title>
+<meta name="claude:search" content="A playable 3D period drama set in an English manor in 1924. The player is a guest who walks into live scenes, listens to the household and chooses what to say, in a hall, dining room, library, study, drawing room and terrace, with four endings.">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0d1512;color:#f7f0e0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#stage,#stage canvas{position:fixed;inset:0;touch-action:none;display:block}h1,h2,.words,#card p{font-family:Baskerville,"Libre Baskerville","Hoefler Text",Georgia,serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #f0cf86;outline-offset:2px}[hidden]{display:none!important}
+#hud{position:fixed;inset:auto 0 0;padding:90px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(8,12,10,.62) 40%,rgba(8,12,10,.88));display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
+#hud>*{width:min(720px,100%);pointer-events:auto}#caption{pointer-events:none!important;text-shadow:0 1px 6px #000}
+.who{margin:0 0 2px;color:#f0cf86;font-weight:600;font-size:15px}.words{margin:0;font-size:clamp(19px,2.5vw,25px);line-height:1.38}.w{opacity:0;transition:opacity .22s}.w.on{opacity:1}.thought .words{font-style:italic}.mine .who{color:#a9d3c2}
+.ending h2{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:0 0 10px}#options{display:grid;gap:8px}
+.opt{text-align:left;min-height:48px;padding:11px 16px;border:1px solid rgba(240,207,134,.42);background:rgba(20,38,32,.90);border-radius:4px;line-height:1.35}.opt:hover{background:#28483c;border-color:#f0cf86}
+.mic{min-height:44px;border:1px solid #a9d3c2;background:transparent;border-radius:22px;padding:8px 18px;justify-self:center}.mic.live{background:#a9d3c2;color:#0d1512}
+#tools{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:8px}#tools button{min-height:44px;padding:6px 14px;border:0;border-radius:4px;background:rgba(8,12,10,.62);font-size:15px}
+#place{position:fixed;top:calc(20px + env(safe-area-inset-top));left:18px;margin:0;font:italic 18px Baskerville,Georgia,serif;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .9s;max-width:45vw}#place.on{opacity:1}
+#note{position:fixed;top:calc(68px + env(safe-area-inset-top));right:12px;margin:0;max-width:min(330px,80vw);padding:9px 14px;background:#f1e6cd;color:#2a2115;border-radius:3px;font-size:15px;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}#note.on{opacity:1;transform:none}
+#fade,#card,#title,#loader{position:fixed;inset:0}#fade{background:#070a08;opacity:0;pointer-events:none;transition:opacity .6s}#fade.on{opacity:1}
+#card{display:grid;place-content:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .7s}#card.on{opacity:1}#card p{margin:0;color:#f0cf86;font-style:italic;font-size:20px}#card h2{margin:4px 0;font-size:clamp(42px,9vw,72px);line-height:1.05}
+#title{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:30px clamp(22px,7vw,90px) calc(8vh + env(safe-area-inset-bottom));background:linear-gradient(rgba(8,12,10,.12),rgba(8,12,10,.05) 38%,rgba(8,12,10,.86));opacity:0;pointer-events:none;transition:opacity .9s}#title.on{opacity:1;pointer-events:auto}
+#title h1{font-size:clamp(46px,11vw,104px);line-height:.98;margin:0}#title p{margin:0 0 10px;font-size:19px;max-width:30em}#title .row{display:flex;gap:10px;flex-wrap:wrap}#title button{min-height:52px;padding:12px 30px;border-radius:4px;border:1px solid #f0cf86;background:#f0cf86;color:#1b150a;font-weight:600}#title #fresh{background:transparent;color:#f7f0e0}#title a{color:#e6dcc4;font-size:15px}
+#loader{display:grid;place-content:center;gap:14px;background:#0d1512;text-align:center;transition:opacity .8s;padding:24px}#loader.gone{opacity:0;pointer-events:none}#loader .track{width:min(260px,60vw);height:3px;background:#2b3a33;margin:auto}#bar{height:3px;width:3%;background:#f0cf86;transition:width .5s}#loader a{color:#f0cf86}
+dialog{border:0;border-radius:4px;padding:22px;width:min(560px,92vw);max-height:80vh;background:#f1e6cd;color:#2a2115}dialog::backdrop{background:rgba(5,8,6,.66)}dialog h2{margin:0 0 6px;font-size:30px}dialog h3{margin:16px 0 0;font-size:18px}dialog p{margin:2px 0}.src{font-size:14px;color:#6c5a3c}.lead{font-style:italic}#close-book{margin-top:18px;min-height:44px;padding:8px 20px;border:1px solid #6c5a3c;background:transparent;border-radius:4px}
+@media(max-height:480px){#hud{padding-top:40px;gap:8px}#options{grid-template-columns:1fr 1fr}.opt{padding:8px 12px;min-height:44px;font-size:15px}.words{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-  <header class="masthead">
-    <a class="wordmark" href="./index.html" aria-label="Society home">SOCIETY<span>ASHBOURNE MANOR</span></a>
-    <div class="top-actions"><button class="quiet" id="journal-button" hidden>Notebook</button><button class="quiet" id="settings-button">Settings</button></div>
-  </header>
-  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-  <main id="root" class="shell"></main>
-  <dialog id="journal" aria-labelledby="journal-title">
-    <header class="dialog-head"><h2 id="journal-title">Notebook</h2><button class="quiet" data-close="journal">Close</button></header>
-    <nav class="tabs" aria-label="Notebook sections"><button data-tab="evidence">Evidence</button><button data-tab="people">People</button><button data-tab="promises">Promises</button><button data-tab="leads">Next lead</button></nav>
-    <div id="journal-content"></div>
-  </dialog>
-  <dialog id="settings" aria-labelledby="settings-title">
-    <header class="dialog-head"><h2 id="settings-title">Settings</h2><button class="quiet" data-close="settings">Close</button></header>
-    <label class="setting-row">Larger text <input type="checkbox" id="large-text"></label>
-    <p class="muted small">Story and library progress are saved separately on this device. No account is required.</p>
-    <button class="secondary" id="return-home">Return to title</button>
-    <button class="secondary danger" id="reset-save" hidden>Reset current story</button>
-  </dialog>
-  <dialog id="confirm-reset" aria-labelledby="confirm-title">
-    <h2 id="confirm-title">Start again?</h2><p>This deletes progress for the current prototype on this device.</p>
-    <div class="dialog-actions"><button class="secondary" data-close="confirm-reset">Cancel</button><button class="primary" id="reset-confirm">Reset progress</button></div>
-  </dialog>
-  <footer class="footer">Society • Prototype 0.3.0<span>Summer 1924</span></footer>
-  <script type="module" src="./src/app.js"></script>
-</body>
-</html>
+<div id="stage"></div>
+<div id="hud"><div id="caption" aria-live="polite"></div><div id="options" hidden></div></div>
+<p id="place"></p><p id="note" role="status"></p>
+<div id="tools" hidden><button type="button" id="open-book">Notebook</button><button type="button" id="sound">Sound on</button></div>
+<div id="fade"></div><div id="card"></div>
+<section id="title"><h1>Ashbourne Manor</h1><p>Summer, 1924. An invitation is rarely a kindness.</p><div class="row"><button type="button" id="begin">Begin</button><button type="button" id="fresh" hidden>Start again</button></div><a href="./text.html">Text version</a></section>
+<div id="loader"><div class="track"><div id="bar"></div></div><div id="load-text">Opening the house</div></div>
+<dialog id="book" aria-labelledby="book-title"><h2 id="book-title">Notebook</h2><div id="book-body"></div><button type="button" id="close-book">Close</button></dialog>
+<script src="./vendor/three.min.js"></script><script type="module" src="./src/play.js"></script>
+</body></html>

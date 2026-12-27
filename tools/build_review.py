@@ -33,11 +33,11 @@ def inline_tag(value,tag):
     return re.sub(r'</'+tag,r'<\\/'+tag,value,flags=re.I)
 def build(output):
     output.mkdir(parents=True,exist_ok=True)
-    names={'index.html':'Society-Phone-Review.html','library.html':'Society-Library-Review.html'}
+    names={'text.html':'Society-Phone-Review.html','library.html':'Society-Library-Review.html'}
     css=(ROOT/'src/style.css').read_text()
     vendor=(ROOT/'vendor/three.min.js').read_text()
     # Original module graph and original UI, not a separate mock story.
-    for source,entry in [('index.html','src/app.js'),('library.html','src/library.js')]:
+    for source,entry in [('text.html','src/app.js'),('library.html','src/library.js')]:
         html=(ROOT/source).read_text().replace('<html lang="en-GB">','<html lang="en-GB" data-review="portable">')
         html=re.sub(r'<link\s+[^>]*(?:rel="manifest"|rel="icon")[^>]*>','',html)
         html=html.replace('<link rel="stylesheet" href="./src/style.css">','<style>'+inline_tag(css,'style')+'</style>')

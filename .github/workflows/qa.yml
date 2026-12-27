@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: python3 tools/bake_room.py --check
+      - run: python3 tools/bake_scenes.py --check
       - run: for f in src/*.js story/*.js assets/materials/*.js sw.js; do node --check "$f"; done
   browser:
     runs-on: ubuntu-24.04
@@ -27,6 +28,7 @@ jobs:
       - run: pip install 'playwright==1.58.0'
       - run: python -m playwright install --with-deps chromium
       - run: python tools/browser_qa.py
+      - run: python tools/play_qa.py
       - run: python tools/act_qa.py
       - run: python tools/xr_qa.py
       - name: Write measured QA summary

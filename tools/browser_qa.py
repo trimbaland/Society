@@ -102,7 +102,7 @@ try:
         check('Returned letter and exited character hidden',page.evaluate('societyQA.getStaging()')=={'envelope':False,'openLetter':False,'thomas':False})
         page.reload(wait_until='networkidle');page.wait_for_function('window.societyQA')
         check('3D page reload retains state',page.evaluate('societyQA.getState().node')=='library_payoff')
-        page.goto(url,wait_until='networkidle')
+        page.goto(url+'text.html',wait_until='networkidle')
         page.get_by_role('button',name='Continue the library excerpt').click()
         check('Phone and 3D share excerpt save',page.get_by_role('heading',name='The first fracture').is_visible())
         page.get_by_role('button',name='Notebook',exact=True).click()
@@ -120,7 +120,7 @@ try:
         mp=mobile.new_page();mobile_errors=[]
         mp.on('pageerror',lambda e: mobile_errors.append(str(e)))
         mp.on('console',lambda msg: mobile_errors.append(msg.text) if msg.type=='error' else None)
-        mp.goto(url,wait_until='networkidle');mp.screenshot(path=str(OUT/'phone-title.png'),full_page=True)
+        mp.goto(url+'text.html',wait_until='networkidle');mp.screenshot(path=str(OUT/'phone-title.png'),full_page=True)
         mp.get_by_role('button',name='Begin the weekend').click()
         mp.get_by_role('button',name='How kind. Did Lord Ashbourne ask for me particularly?').click()
         mp.get_by_role('button',name='Miss Lang, perhaps you will tell me what I have missed.').click()

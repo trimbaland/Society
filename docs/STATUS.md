@@ -1,4 +1,8 @@
-# Development checkpoint 0.3.0 — headset-free development
+# Development checkpoint 0.4.0 — staged 3D story
+
+Every story node now plays as a 3D scene with the household present. Women are derived stand-ins; recorded voices and VR entry for the new scenes are outstanding. No headset test.
+
+# Earlier: checkpoint 0.3.0 — headset-free development
 
 Physical headset testing is deferred to the final stage, by owner decision (27 December 2026). Until then the simulated-headset run is the gate for VR logic, reach and occlusion; comfort, tracking quality and frame rate remain unproven.
 

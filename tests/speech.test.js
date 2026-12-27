@@ -20,4 +20,4 @@ test('unrelated talk, silence and shared words choose nothing',()=>{
   const two=[{id:'a',text:'I shall return your letter.'},{id:'b',text:'I shall keep your letter.'}];
   assert.equal(matchLine('I shall your letter',two).id,null);assert.equal(matchLine('I shall keep your letter',two).id,'b');
 });
-test('every speaking character is cast',()=>{for(const p of Object.keys(PEOPLE))if(p!=='arthur')assert.ok(CAST.voices[p]?.id&&CAST.standIn[p],p);});
+test('every speaking character is cast',()=>{for(const p of Object.keys(PEOPLE))if(p!=='arthur')assert.ok(CAST.voices[p]?.id,p);});

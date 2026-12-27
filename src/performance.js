@@ -1,11 +1,10 @@
 // Shared "act the scene" controls for the phone story and the 3D library.
-// Recorded cast audio is used when present; until then a preview voice stands in, only if switched on.
+// Voices play only from recordings made for each character. No generic stand-in voices.
 import {matchLine,createListener} from './speech.js';
 import {CAST} from './cast.js';
 export function createPerformance({choices,choose,notify}){
-  let on=false,tts=null,audio=null,done=false,bar=null,mic=null,said=null,micReady=false;
+  let on=false,audio=null,done=false,bar=null,mic=null,said=null,micReady=false;
   try{on=globalThis.localStorage.getItem('society:voices')==='1';}catch{}
-  if(typeof globalThis.claude?.use==='function')Promise.resolve(globalThis.claude.use('tts')).then(t=>{tts=t;refresh();}).catch(()=>{});
   const listener=createListener({
     onText(text,final){
       if(done)return;if(said)said.textContent='“'+text+'”';
@@ -19,8 +18,8 @@ export function createPerformance({choices,choose,notify}){
       if(!active&&['not_granted','not-allowed','audio-capture'].includes(reason)){micReady=false;refresh();notify('The microphone is not available here. You can still tap a line.');}}
   });
   listener.ready.then(ok=>{micReady=ok;refresh();});
-  function silence(){try{audio?.pause();}catch{}audio=null;try{tts?.stop();}catch{}}
-  function canSpeak(){return Boolean(tts)||Object.keys(CAST.recorded).length>0;}
+  function silence(){try{audio?.pause();}catch{}audio=null;}
+  function canSpeak(){return Object.keys(CAST.recorded).length>0;}
   function refresh(){
     if(!bar)return;bar.replaceChildren();
     if(micReady&&choices().length){
@@ -38,7 +37,6 @@ export function createPerformance({choices,choose,notify}){
     if(!on||!line)return;silence();
     const file=CAST.recorded[line.node];
     if(file){audio=new Audio(file);audio.play().catch(()=>{});return;}
-    tts?.speak(line.text,{voice:CAST.standIn[line.speaker],rate:CAST.pace[line.speaker]??1,language:'en'}).catch(()=>{});
   }
   return {
     // Called after each render with the line on screen; returns the control strip to place by the choices.

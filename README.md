@@ -2,7 +2,13 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.10 — corrected chandelier lighting and lower-detail fixture LOD
+## v0.3.0 — playable without a headset, simulated VR testing, spoken lines
+
+- Drag, touch or arrow keys look around the 3D library; the story sits directly beneath the view on phones.
+- **Say your line:** speak a choice instead of tapping it (`src/speech.js`). Only a choice on screen can be selected; unclear speech selects nothing. Needs browser speech input, so tapping always remains.
+- **Voices:** cast in `src/cast.js`. Final recordings are not bundled yet; a temporary preview voice stands in where the host provides one.
+- `tools/xr_qa.py` plays the real VR code with a simulated headset and hands; `tools/act_qa.py` covers looking, speaking and voices. Neither is evidence of headset comfort, tracking or speed.
+
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.

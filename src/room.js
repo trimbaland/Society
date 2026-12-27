@@ -83,7 +83,7 @@ export function buildRoom(scene,art={}){
   function outdoorTex(key,rx,ry){const m=mapFrom(period[key],false,true);if(m)m.repeat.set(rx,ry);return m;}
   const flags=new T.MeshLambertMaterial({map:outdoorTex('flags',2,9),color:0xffffff});
   const gravel=new T.MeshLambertMaterial({map:outdoorTex('gravel',4,13),color:0xbcae94});
-  const hedgeMat=new T.MeshLambertMaterial({map:outdoorTex('yew',1,2),color:0xd9e4b7});
+  const hedgeMat=new T.MeshLambertMaterial({map:outdoorTex('yew',1,1),color:0xd9e4b7});
   gardenMesh(new T.PlaneGeometry(1.65,7.6),flags,4.16,-.06,0,1,1,1,-Math.PI/2);
   gardenMesh(new T.PlaneGeometry(3.1,13),gravel,6.54,-.068,0,1,1,1,-Math.PI/2);
   const clipped=roundedBox(.16,9),hedgePos=clipped.attributes.position;
@@ -92,9 +92,18 @@ export function buildRoom(scene,art={}){
     hedgePos.setXYZ(i,x+x*n*2,y+2*y*n,z+z*n*1.4);
   }
   clipped.computeVertexNormals();
-  for(const z of [-2.64,2.64])gardenMesh(clipped,hedgeMat,5.08,.46,z,.72,.95,3.60);
+  // Metric UVs: one yew tile every 0.8 m on every face, instead of one stretched per side.
+  function hedge(x,y,z,sx,sy,sz){
+    const g=clipped.clone(),a=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,tile=.8;
+    for(let i=0;i<a.count;i++){
+      const px=a.getX(i)*sx,py=a.getY(i)*sy,pz=a.getZ(i)*sz,nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));
+      if(ny>=nx&&ny>=nz)uv.setXY(i,px/tile,pz/tile);else if(nx>=nz)uv.setXY(i,pz/tile,py/tile);else uv.setXY(i,px/tile,py/tile);
+    }
+    return gardenMesh(g,hedgeMat,x,y,z,sx,sy,sz);
+  }
+  for(const z of [-2.64,2.64])hedge(5.08,.46,z,.72,.95,3.60);
   // A gap along the central gravel walk preserves the garden view. Low return hedges add stereo depth.
-  for(const z of [-4.47,4.47])gardenMesh(clipped,hedgeMat,6.26,.43,z,2.1,.88,.62);
+  for(const z of [-4.47,4.47])hedge(6.26,.43,z,2.1,.88,.62);
   
   const drape=mat('drape','#a39882',{map:mapFrom(period.brocade,false,true)??leatherTex,side:T.DoubleSide}),curtain=curtainMesh();
   for(const z of [-1.52,1.52]){
@@ -102,21 +111,25 @@ export function buildRoom(scene,art={}){
     for(const zz of [z-1.22,z,z+1.22])box(3.28,1.93,zz,.12,1.91,.067,cream);
     box(3.28,1.90,z,.12,.065,2.45,cream);
     for(const zz of [z-.61,z+.61]){box(3.28,2.36,zz,.08,.91,.032,cream);box(3.28,1.45,zz,.08,.91,.032,cream);}
-    cyl(3.05,2.99,z,.035,2.85,brass,Math.PI/2);for(const zz of [z-1.45,z+1.45])oval(3.05,2.99,zz,.052,.052,.052,brass);
+    // The north window meets the projecting bookcase: stop the rod short and stack that drape narrower.
+    const rodFrom=z<0?-2.385:z-1.45,rodTo=z+1.45;
+    cyl(3.05,2.99,(rodFrom+rodTo)/2,.035,rodTo-rodFrom,brass,Math.PI/2);for(const zz of [rodFrom,rodTo])oval(3.05,2.99,zz,.052,.052,.052,brass);
     for(const sign of [-1,1]){
-      const zz=z+sign*1.22;
-      batch(curtain,drape,2.975,1.53,zz,1,1,1);
+      const tight=z<0&&sign<0,zz=tight?-2.155:z+sign*1.22,gather=tight?.60:1;
+      batch(curtain,drape,2.975,1.53,zz,1,1,gather);
       // Real looped cord and tassel, not a bar passing through the fabric.
-      ring(2.94,1.585,zz,.105,.205,.030,brassDark,Math.PI/2);
-      cyl(2.835,1.51,zz+sign*.11,.012,.12,brassDark);
-      smallOval(2.835,1.44,zz+sign*.11,.026,.057,.026,brass);
-      for(let i=0;i<5;i++){const q=zz+(i-2)*.122;smallRing(3.05,2.99,q,.047,.047,.047,brassDark,0,Math.PI/2);}
+      ring(2.945,1.585,zz,.085,.200*gather,.28,brassDark,Math.PI/2-sign*.16);
+      cyl(2.852,1.50,zz+sign*.07*gather,.012,.13,brassDark);
+      smallOval(2.852,1.425,zz+sign*.07*gather,.026,.057,.026,brass);
+      for(let i=0;i<5;i++){const q=zz+(i-2)*.122*gather;smallRing(3.05,2.99,q,.047,.047,.047,brassDark,0,Math.PI/2);}
     }
   }
   // Multilayer panelling and cornice; window/door trim in cream and stained oak.
   for(const z of [-3.20,3.20]){
     const f=z<0?1:-1;
     box(0,.15,z,6.7,.30,.10,dark);box(0,.31,z+f*.045,6.7,.035,.15,trim);box(0,1.01,z,6.7,.11,.14,trim);box(0,1.09,z+f*.027,6.7,.04,.16,dark);
+    // Continuous stile behind the raised panels, so no wallpaper shows between them.
+    box(0,.66,f*-3.205,6.7,.72,.05,dark);
     box(0,3.36,z,6.7,.14,.14,cream);box(0,3.28,z+f*.04,6.7,.05,.18,cream);box(0,3.42,z+f*.06,6.7,.05,.25,cream);
     for(let x=-3.05;x<3.2;x+=.82){
       box(x,.57,z,.78,.76,.07,wood);box(x,.57,z+f*.057,.66,.61,.025,dark);box(x,.57,z+f*.073,.56,.51,.025,panel);
@@ -126,6 +139,7 @@ export function buildRoom(scene,art={}){
   for(const x of [-3.31,3.31]){
     const f=x<0?1:-1;
     box(x,.15,0,.10,.30,6.5,dark);box(x+f*.045,.31,0,.15,.035,6.5,trim);box(x,1.01,0,.14,.11,6.5,trim);
+    box(f*-3.305,.66,0,.05,.72,6.5,dark);
     box(x,3.36,0,.14,.14,6.5,cream);box(x+f*.04,3.28,0,.18,.05,6.5,cream);
     for(let z=-2.85;z<3.2;z+=.82){box(x,.57,z,.07,.76,.78,wood);box(x+f*.06,.57,z,.025,.61,.66,dark);box(x+f*.075,.57,z,.03,.51,.56,panel);}
   }

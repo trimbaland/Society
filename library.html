@@ -8,14 +8,16 @@
   <header class="library-head"><div><p class="eyebrow">Hands-only interaction proof</p><h1>The library</h1></div><button id="xr-button" class="primary" disabled>Checking WebXR…</button></header>
   <section aria-label="Interactive library prototype">
     <div id="view" class="scene-frame"></div>
-    <div class="scene-caption" id="scene-caption">Runtime view • Material and character study (not final artwork)</div>
+    <div class="scene-caption" id="scene-caption">Drag to look around • Tap the letter to inspect it</div>
     <div class="library-controls"><button class="secondary" id="door-view">Doorway view</button><button class="secondary" id="desk-view">Desk view</button><button class="secondary" id="inspect-letter">Inspect letter</button></div>
+  </section>
+  <article class="scene" id="story-panel" aria-live="polite"></article>
+  <section class="library-tools" aria-label="VR settings and diagnostics">
     <div class="library-controls"><label for="xr-quality">VR quality (next entry)</label><select id="xr-quality"><option value="automatic">Automatic</option><option value="comfort">Comfort</option><option value="cinematic">Cinematic (experimental)</option></select></div>
     <p class="xr-note" id="xr-status" role="status">The browser preview uses the same narrative state as the phone excerpt. WebXR requires a supported secure browser.</p>
     <details><summary>Prototype diagnostics</summary><pre class="metrics" id="metrics">Waiting for the renderer…</pre><button class="secondary" id="copy-diagnostics">Copy diagnostics</button></details>
   </section>
-  <article class="scene" id="story-panel" aria-live="polite"></article>
 </main>
-<footer class="footer">Society • Prototype 0.2.10<span>Library material study</span></footer>
+<footer class="footer">Society • Prototype 0.3.0<span>Library material study</span></footer>
 <script src="./vendor/three.min.js"></script><script type="module" src="./src/library.js"></script>
 </body></html>

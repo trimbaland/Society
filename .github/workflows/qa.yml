@@ -18,7 +18,7 @@ jobs:
       - run: for f in src/*.js story/*.js assets/materials/*.js sw.js; do node --check "$f"; done
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,6 +27,8 @@ jobs:
       - run: pip install 'playwright==1.58.0'
       - run: python -m playwright install --with-deps chromium
       - run: python tools/browser_qa.py
+      - run: python tools/act_qa.py
+      - run: python tools/xr_qa.py
       - name: Write measured QA summary
         if: always()
         run: python tools/qa_summary.py

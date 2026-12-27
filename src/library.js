@@ -1,6 +1,7 @@
 import {nodeOf,choicesFor,choose,complete,factList,promiseList,leadOf,createState} from './core.js';
 import {PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
+import {createPerformance} from './performance.js';
 import {buildRoom,SPOTS} from './room.js';
 import {PinchGate,spotOffset} from './pinch.js';
 import {deriveStaging,isNearLetter,LETTER_POSITION} from './staging.js';
@@ -14,7 +15,7 @@ import {prepareThomas,attachThomas} from './character.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
-let pointerHover=false;const viewerWorld=new T.Vector3();
+let pointerHover=false,look={yaw:0,pitch:0},drag=null;const viewerWorld=new T.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const telemetry=new SessionTelemetry();
 let xrQuality=null,qualityReadyAt=null;
@@ -26,6 +27,7 @@ const ray=new T.Raycaster(), mouse=new T.Vector2();
 const stage=$('view'), status=$('xr-status');
 function elem(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
 function btn(text,cls,fn){const b=elem('button',cls,text);b.type='button';b.onclick=fn;return b;}
+const performer=createPerformance({choices:()=>choicesFor(state),choose:id=>act(id,state.revision,state.node),notify:t=>{status.textContent=t;}});
 function updateFlat(){
   const n=nodeOf(state),p=PEOPLE[n.speaker],out=$('story-panel');out.replaceChildren();
   out.append(elem('p','eyebrow','Saturday morning • Library'),elem('h2',null,n.title),elem('p','description',n.description),elem('p','speaker',p.name));
@@ -34,7 +36,7 @@ function updateFlat(){
   }else out.append(elem('p','line',n.line));
   if(!complete(state)){
     out.append(elem('p','prompt','What do you do?'));const wrap=elem('div','choices');
-    for(const c of choicesFor(state))wrap.append(btn(c.text,'choice',()=>act(c.id,state.revision,state.node)));out.append(wrap);
+    for(const c of choicesFor(state)){const b=btn(c.text,'choice',()=>act(c.id,state.revision,state.node));b.dataset.choice=c.id;wrap.append(b);}out.append(performer.controls({node:state.node,speaker:n.speaker,text:n.line}),wrap);
   }else{
     out.append(elem('p','ending-title','Library excerpt complete'),btn('Return to the title screen','primary',()=>location.assign('./index.html')));
   }
@@ -43,14 +45,17 @@ function updateFlat(){
   for(const f of factList(state))notebook.append(elem('h3',null,f.title),elem('p',null,f.body),elem('p','entry-meta','Source: '+f.source));
   for(const p of promiseList(state))notebook.append(elem('h3',null,p.title),elem('p',null,p.body));
   out.append(notebook);
-  const reset=btn('Reset library excerpt','secondary danger',()=>{if(confirm('Reset the saved library excerpt on this device?')){const cleared=clearState('slice');state=createState('slice');panelMode='story';updateFlat();applyStaging();drawPanel();status.textContent=cleared?'Library progress reset.':'Session reset; saved progress could not be cleared.';}});
+  const reset=btn('Reset library excerpt','secondary danger',()=>{
+    // In-page confirmation: native dialogs are unavailable in embedded previews.
+    if(reset.dataset.armed!=='1'){reset.dataset.armed='1';reset.textContent='Tap again to delete this progress';return;}
+    {const cleared=clearState('slice');state=createState('slice');panelMode='story';updateFlat();applyStaging();drawPanel();status.textContent=cleared?'Library progress reset.':'Session reset; saved progress could not be cleared.';}});
   out.append(reset);
   $('inspect-letter').disabled=!choicesFor(state).some(x=>x.id==='inspect');
 }
 function applyStaging(){
   if(!room)return;const v=deriveStaging(state);
   pointerHover=false;room.letterHover.visible=false;renderer.domElement.style.cursor='default';room.envelope.visible=v.envelope;room.letter.visible=v.openLetter;room.actor.visible=v.thomas;
-  $('scene-caption').textContent=state.node==='hale_library'?'Mrs Hale speaks off-screen in this prototype.':'Runtime view • Material and character study (not final artwork)';
+  $('scene-caption').textContent=state.node==='hale_library'?'Mrs Hale speaks off-screen in this prototype.':v.canInspect?'Drag to look around • Tap the letter to inspect it':'Drag to look around';
 }
 function act(id,revision,node){
   if(revision!==state.revision||node!==state.node)return;
@@ -66,7 +71,14 @@ function setView(which){
   if(session||!camera)return;
   camera.position.set(s.x,1.56,s.z);
   if(which==='desk'){camera.fov=72;camera.lookAt(.14,.95,-.72);}else{camera.fov=63;camera.lookAt(-.15,1.20,-1.30);}
+  const e=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');look={yaw:e.y,pitch:e.x};
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
+}
+// Touch, mouse and arrow-key look for the flat build. The headset always owns its own view.
+function turnView(dYaw,dPitch){
+  if(session||!camera)return;
+  look.yaw+=dYaw;look.pitch=Math.max(-1.1,Math.min(1.1,look.pitch+dPitch));
+  camera.rotation.set(look.pitch,look.yaw,0,'YXZ');camera.updateMatrixWorld();
 }
 function loadArtImage(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
 async function setup(){
@@ -112,9 +124,20 @@ function setupRenderer(art){
     const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);
     return ray.intersectObject(room.letterHit,false).length>0;
   }
-  renderer.domElement.addEventListener('pointermove',e=>{pointerHover=pointerHitsLetter(e);renderer.domElement.style.cursor=pointerHover?'pointer':'default';});
+  const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('role','application');
+  canvas.setAttribute('aria-label','3D library. Drag or use the arrow keys to look around. The same choices are listed as buttons.');
+  canvas.addEventListener('pointerdown',e=>{if(session||!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0};canvas.setPointerCapture?.(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.travel+=Math.hypot(dx,dy);
+    if(drag.travel<8)return;
+    const perPixel=camera.fov*Math.PI/180/Math.max(1,canvas.clientHeight);turnView(dx*perPixel,dy*perPixel);
+  });
+  canvas.addEventListener('pointercancel',()=>{drag=null;});
+  canvas.addEventListener('keydown',e=>{const step={ArrowLeft:[.09,0],ArrowRight:[-.09,0],ArrowUp:[0,.07],ArrowDown:[0,-.07]}[e.key];if(step&&!session){e.preventDefault();turnView(...step);}});
+  renderer.domElement.addEventListener('pointermove',e=>{if(drag?.travel>=8)return;pointerHover=pointerHitsLetter(e);renderer.domElement.style.cursor=pointerHover?'pointer':'default';});
   renderer.domElement.addEventListener('pointerleave',()=>{pointerHover=false;renderer.domElement.style.cursor='default';});
-  renderer.domElement.addEventListener('pointerup',e=>{if(pointerHitsLetter(e))act('inspect',state.revision,state.node);});
+  renderer.domElement.addEventListener('pointerup',e=>{const looked=drag?.id===e.pointerId&&drag.travel>=8;drag=null;if(!looked&&pointerHitsLetter(e))act('inspect',state.revision,state.node);});
   renderer.setAnimationLoop(renderFrame);
 }
 function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines=5){
@@ -198,8 +221,11 @@ function select(target){
 function anchorAt(head,direction){
   direction.y=0;if(direction.lengthSq()<.001)direction.set(0,0,-1);direction.normalize();
   const right=new T.Vector3().crossVectors(direction,new T.Vector3(0,1,0)).normalize();
-  panel.position.copy(head).addScaledVector(direction,1.40).addScaledVector(right,-.34);
-  panel.position.y=Math.max(.82,head.y-.21);panel.lookAt(head.x,panel.position.y,head.z);panel.updateMatrixWorld(true);
+  // Equal angular size at both spots. At the desk it floats nearer, above the blotter and in front
+  // of the lamp, so a seated player's lower buttons are never buried in the furniture.
+  const atDesk=activeSpot==='desk',k=atDesk?.95/1.40:1;
+  panel.scale.setScalar(.88*k);panel.position.copy(head).addScaledVector(direction,1.40*k).addScaledVector(right,-.34*k);
+  panel.position.y=Math.max(atDesk?1.18:.82,head.y-.21*k);panel.lookAt(head.x,panel.position.y,head.z);panel.updateMatrixWorld(true);
 }
 function anchorPanel(viewer){
   if(!viewer)return;const p=viewer.transform.position,q=viewer.transform.orientation;
@@ -235,7 +261,7 @@ function renderFrame(now,frame){
   if(lastFrame>0&&now>lastFrame&&now-lastFrame<2000){frameSamples.push(now-lastFrame);if(frameSamples.length>600)frameSamples.shift();}lastFrame=now;
   if(session&&frame){
     const ref=renderer.xr.getReferenceSpace(),viewer=ref&&frame.getViewerPose(ref);
-    telemetry.frame(now,Boolean(viewer));
+    telemetry.frame(now,Boolean(viewer),session.frameRate);
     if(xrQuality){if(qualityReadyAt===null)qualityReadyAt=now+2000;xrQuality.tick(session,now,Boolean(viewer)&&!travel&&!panelNeedsAnchor&&now>=qualityReadyAt&&session.visibilityState==='visible');}
     if(viewer){
       const p=viewer.transform.position;
@@ -267,7 +293,7 @@ function renderFrame(now,frame){
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.10 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now)),qualityText()].join('\n');
+    $('metrics').textContent=['Build 0.3.0 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now)),qualityText()].join('\n');
   }
 }
 async function configureXR(){
@@ -317,6 +343,18 @@ globalThis.societyQA={
   getStaticBake:()=>room?.staticBake,
   getGardenDepth:()=>{const near=scene?.getObjectByName('Garden geometry'),far=scene?.getObjectByName('Distant garden');return near&&far?{meshes:near.children.filter(o=>o.isMesh&&o.visible).length,hedgeX:near.children[2]?.position.x,farX:far.position.x}:null;},
   hasLetterHover:()=>Boolean(room?.letterHover.visible),
+  getLook:()=>({...look}),
+  // World positions of the live VR targets and whether furniture hides any of them from the head.
+  getXR:()=>{
+    if(!session||!panel)return null;panel.updateMatrixWorld(true);
+    const hidden=[],eye=viewerWorld.clone(),targets={};
+    for(const t of panelTargets){
+      const p=panel.localToWorld(new T.Vector3(((t.x+t.w/2)/1024-.5)*1.02,(.5-(t.y+t.h/2)/1024)*1.02,0));targets[t.id]=p.toArray();
+      const r=new T.Raycaster(eye,p.clone().sub(eye).normalize(),.05,eye.distanceTo(p)-.01);
+      if(r.intersectObjects(scene.children.filter(o=>o.isMesh&&o!==panel&&o!==fade&&o.visible&&o.material.visible!==false),false).length)hidden.push(t.id);
+    }
+    return {targets,hidden,letter:[LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z],rig:rig.position.toArray(),head:eye.toArray(),panel:panel.position.toArray(),spot:activeSpot,mode:panelMode,travelling:Boolean(travel),telemetry:telemetry.snapshot(performance.now())};
+  },
   getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,
   getStaging:()=>room?{envelope:room.envelope.visible,openLetter:room.letter.visible,thomas:room.actor.visible}:null,
   letterPoint:()=>{if(!room||!renderer)return null;const p=room.letterHit.getWorldPosition(new T.Vector3()).project(camera),rect=renderer.domElement.getBoundingClientRect();return {x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};},

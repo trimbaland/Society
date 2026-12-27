@@ -1,4 +1,14 @@
-# Development checkpoint 0.2.10 — corrected chandelier lighting and fixture detail LOD
+# Development checkpoint 0.3.0 — headset-free development
+
+Physical headset testing is deferred to the final stage, by owner decision (27 December 2026). Until then the simulated-headset run is the gate for VR logic, reach and occlusion; comfort, tracking quality and frame rate remain unproven.
+
+- Late-frame diagnostic now uses 1.35 periods of the reported refresh rate. The old 13.89 ms threshold equalled a healthy 72 Hz frame.
+- At the desk the VR panel is nearer and smaller (same angular size) and kept above the blotter, so a seated player's lower buttons are not inside the furniture.
+- North curtain no longer passes through the bookcase; cord tie-backs have thickness; continuous stile behind the panelling; hedges use metric UVs. Lighting rebaked.
+- Spoken line selection and cast voice playback added; story content and save schema unchanged.
+- Owner's target for the first release: a complete, fully voiced five-chapter demo with multiple rooms and every character present.
+
+# Earlier: checkpoint 0.2.10 — corrected chandelier lighting and fixture detail LOD
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 

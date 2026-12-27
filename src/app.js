@@ -1,6 +1,7 @@
 import {createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseList,leadOf} from './core.js';
 import {CHAPTERS,PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
+import {createPerformance} from './performance.js';
 const $=id=>document.getElementById(id);
 const root=$('root'), journal=$('journal'),settings=$('settings'),confirm=$('confirm-reset');
 const portable=document.documentElement.dataset.review==='portable';
@@ -13,8 +14,9 @@ function focusHeading(){const heading=root.querySelector('h1');if(heading){headi
 function start(which){
   notify();saveFailed=false;const read=loadState(which);state=read.state;mode=which;render();focusHeading();if(read.recovered)notify('Recovered the last valid save, or started a new save.');
 }
+const performer=createPerformance({choices:()=>state?choicesFor(state):[],choose:id=>action(id),notify:t=>notify(t)});
 function home(){
-  notify();saveFailed=false;state=null;mode=null;root.replaceChildren();$('journal-button').hidden=true;$('reset-save').hidden=true;
+  performer.leave();notify();saveFailed=false;state=null;mode=null;root.replaceChildren();$('journal-button').hidden=true;$('reset-save').hidden=true;
   const hero=el('section','hero'),copy=el('div','hero-copy'),visual=el('figure','hero-visual');
   const story=loadState('story').state,slice=loadState('slice').state;
   add(copy,el('p','eyebrow','Summer 1924'),el('h1',null,'Ashbourne Manor'),el('p','tagline','An invitation is rarely a kindness.'),el('p',null,'A weekend in an English country house. A dying patriarch, an unsettled inheritance, and a guest who has yet to decide where his loyalties lie.'));
@@ -56,7 +58,7 @@ function render(){
     scene.append(controls);
   }else{
     scene.append(el('p','prompt','What do you do?'));const opts=el('div','choices');
-    for(const c of choicesFor(state))opts.append(button(c.text,'choice',()=>action(c.id)));scene.append(opts);
+    for(const c of choicesFor(state)){const b=button(c.text,'choice',()=>action(c.id));b.dataset.choice=c.id;opts.append(b);}scene.append(performer.controls({node:state.node,speaker:n.speaker,text:n.line}),opts);
   }
   const lead=el('div','lead-panel');add(lead,el('strong',null,'Next lead'),document.createTextNode(leadOf(state)));scene.append(lead);
   add(grid,rail,scene);root.append(grid);

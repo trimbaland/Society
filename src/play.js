@@ -19,7 +19,7 @@ const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>se
 let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
-const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const at=n=>new URL(`../assets/materials/bakes/${n}.webp`,import.meta.url).href,[m,light,floorLight]=await Promise.all([import(`../assets/materials/bakes/${id}.js`),image(at(id)),image(at(id+'_floor'))]);bakes.set(id,light&&floorLight?{...m.BAKE,light,floorLight}:null);}catch(e){console.warn(e);bakes.set(id,null);}};
+const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const m=await import(`../assets/materials/bakes/${id}.js`),[light,floorLight]=await Promise.all([image(m.BAKE.light),image(m.BAKE.floorLight)]);bakes.set(id,light&&floorLight?{...m.BAKE,light,floorLight}:null);}catch(e){console.warn(e);bakes.set(id,null);}};
 function getSet(id){
   if(sets.has(id)){const s=sets.get(id);sets.delete(id);sets.set(id,s);return s;}
   const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);sets.set(id,s);

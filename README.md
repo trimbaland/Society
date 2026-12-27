@@ -2,6 +2,11 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.7.0 — Lady Margaret, Vivienne and Mrs Hale, rebuilt
+
+- The three women are new models with real female anatomy, individual faces and ages, painted skin, separate eyes and lashes, combed hair and draped 1924 dress. Blinking, speech and smiles are now true facial shapes.
+- Built offline by `tools/build_women.py` from the public-domain (CC0) MakeHuman base mesh; see docs/CHARACTER_CREDITS.md.
+
 ## v0.6.0 — the longer script
 
 - 33 scenes (12 new) and about 185 performed lines; every choice now gets a spoken answer from the room, and other characters join in. Estimated 20–24 minutes a playthrough.

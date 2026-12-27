@@ -6,3 +6,10 @@ Thomas is Society's fictional young adult footman in 1924, not a reconstruction 
 - Runtime asset built from GLB by `python3 tools/import_character.py` (NumPy, Pillow). Unity/WebXR-ready original GLB is **unrigged**; Society's WebXR pack adds quantized geometry, a manually authored nine-bone hierarchy, normalized weights, 1.77m height, embedded albedo/normal/roughness-metal maps. Texture size limited to 1024/1024/512 pixels, no runtime external dependencies.
 - WebGL skin: one draw, simple restrained shoulder/forearm rest pose, head gaze and slight spine movement; reduced motion respected. No walking, facial blendshapes, lip sync, blinking, hand articulation, retargeted animation, cloth physics or device proof. The older procedural mannequin is retained as a fallback; the actual imported skin must be apparent and separately tested in both hosted and portable builds.
 - Inspect actual close, doorway and desk render before acceptance. The source GLB has been checked at front and three-quarter in Blender; an asset render is not proof of correct runtime pose or lighting.
+
+# Lady Margaret, Vivienne Lang and Mrs Hale (v0.7.0)
+Fictional characters, not likenesses of real people.
+
+- Base: MakeHuman base mesh, shape targets, facial expression units, rig weights and eye model/texture, from https://github.com/makehumancommunity/makehuman at commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`. The project's `LICENSE.ASSETS.md` releases these assets under CC0 1.0 (public domain, commercial use permitted). None of MakeHuman's program code (AGPL) is used or included.
+- Made for Society by `tools/build_women.py`: individual faces and ages, pose, painted skin, brows and lashes, iris colour, hair, dresses, collars, shoes, pearls, ambient shading and the packed files in `assets/characters/`. Deterministic; needs NumPy, SciPy, OpenCV, Pillow and gcc.
+- Rebuild: `MAKEHUMAN_DATA=<clone>/makehuman/data python3 tools/build_women.py`.

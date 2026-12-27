@@ -1,0 +1,31 @@
+def both(d):
+    o={}
+    for k,v in d.items():
+        if k.startswith('eyes/*'):
+            for s in 'lr':o['eyes/'+s+'-eye-'+k[6:]]=v
+        elif k.startswith('cheek/*'):
+            for s in 'lr':o['cheek/'+s+'-cheek-'+k[7:]]=v
+        else:o[k]=v
+    return o
+WHO={
+ 'vivienne':dict(age=.0,weight=-.12,ideal=.8,d=both({'head/head-oval':.55,'head/head-scale-horiz-decr':.35,'head/head-invertedtriangular':.25,'chin/chin-width-decr':.5,'chin/chin-height-decr':.25,'chin/chin-bones-decr':.4,'nose/nose-volume-decr':.12,'nose/nose-scale-horiz-decr':.35,'nose/nose-point-up':.08,'nose/nose-width2-decr':.3,'nose/nose-scale-depth-decr':.6,'eyes/*scale-incr':.55,'eyes/*corner2-up':.25,'eyes/*eyefold-up':.3,'eyebrows/eyebrows-trans-up':.35,'mouth/mouth-upperlip-volume-incr':.2,'mouth/mouth-lowerlip-volume-incr':.25,'mouth/mouth-trans-backward':.15,'mouth/mouth-cupidsbow-incr':.4,'mouth/mouth-scale-horiz-decr':.25,'mouth/mouth-angles-up':.2,'cheek/*bones-incr':.4,'cheek/*inner-decr':.2,'neck/neck-scale-horiz-decr':.5,'neck/neck-scale-depth-decr':.3,'forehead/forehead-scale-vert-decr':.2,'forehead/forehead-temple-incr':.2})),
+ 'margaret':dict(age=.72,weight=.12,ideal=.6,d=both({'head/head-oval':.6,'head/head-scale-horiz-decr':.3,'chin/chin-width-decr':.45,'chin/chin-bones-decr':.25,'chin/chin-prominent-incr':.2,'nose/nose-hump-incr':.25,'nose/nose-scale-horiz-decr':.35,'nose/nose-width2-decr':.35,'nose/nose-point-width-decr':.35,'eyes/*scale-incr':.3,'eyes/*corner2-down':.15,'eyes/*bag-incr':.35,'eyes/*eyefold-down':.2,'eyebrows/eyebrows-angle-up':.35,'eyebrows/eyebrows-trans-up':.35,'mouth/mouth-upperlip-volume-decr':.1,'mouth/mouth-scale-horiz-decr':.15,'mouth/mouth-laugh-lines-in':.45,'cheek/*bones-incr':.7,'cheek/*volume-decr':.25,'neck/neck-scale-horiz-decr':.45,'neck/neck-scale-vert-incr':.2,'forehead/forehead-temple-decr':.1})),
+ 'hale':dict(age=.55,weight=.02,ideal=.3,d=both({'head/head-rectangular':.25,'head/head-oval':.3,'head/head-scale-horiz-decr':.2,'chin/chin-width-decr':.3,'chin/chin-bones-decr':.2,'chin/chin-height-incr':.15,'nose/nose-scale-vert-incr':.15,'nose/nose-scale-horiz-decr':.15,'nose/nose-point-down':.1,'nose/nose-scale-depth-decr':.4,'eyes/*scale-incr':.2,'eyes/*height2-decr':.2,'eyes/*bag-incr':.3,'eyes/*corner2-down':.2,'eyebrows/eyebrows-trans-up':.15,'mouth/mouth-angles-down':.05,'mouth/mouth-upperlip-volume-decr':.15,'mouth/mouth-laugh-lines-in':.35,'cheek/*bones-incr':.35,'cheek/*inner-decr':.3,'cheek/*volume-decr':.2,'neck/neck-scale-horiz-decr':.35,'neck/neck-double-decr':.3})),
+}
+WHO['vivienne'].update(seed=5,skin=(238,208,190),rouge=.42,lid=(.78,.69,.67),liner=.85,lips=(156,48,50),lipmix=.70,iris=(92,112,74),brow=dict(n=170,y=.0225,arch=.0060,fall=.030,w=.0016,c=(58,38,30)),heel=.045)
+WHO['margaret'].update(seed=9,skin=(231,201,185),rouge=.34,lid=(.88,.80,.79),liner=.42,lips=(168,92,90),lipmix=.55,iris=(104,126,142),brow=dict(n=260,y=.0205,arch=.0050,fall=.025,w=.0024,c=(112,96,84)),heel=.03)
+WHO['hale'].update(seed=14,skin=(234,203,184),rouge=.30,lid=(.90,.82,.80),liner=.34,lips=(166,104,96),lipmix=.38,iris=(112,78,48),brow=dict(n=340,y=.0195,arch=.0036,fall=.022,w=.0032,c=(66,54,48)),heel=.02)
+# seam, hem, ease [hem, below seam, above seam, waist, underarm, shoulder], cling (how fast cloth may fall in, per metre)
+WHO['vivienne']['dress']=dict(seam=.905,hem=.40,ease=[.010,.012,.016,.016,.010,.006],cling=[.02,.05,.06,.10,.25],flare=.030,fold=.0055,folds=[17,23,9],wr=.0011,sleeve=[.006]*6,neck=dict(front=1.318,curve=15,pow=2,back=1.365,curveb=9),armhole=.46,sash=(.915,.040,.006),dip=.012,dipn=5,leg=.30,rows=18)
+WHO['margaret']['dress']=dict(seam=1.075,hem=.075,ease=[.010,.010,.012,.012,.009,.006],cling=[.02,.06,.60,.70,.55],flare=.075,fold=.0075,folds=[13,19,7],wr=.0012,sleeve=[.009,.014,.013,.014,.018,.011],neck=dict(front=1.405,curve=16,pow=2,back=1.455,curveb=9),cuff=.965,sash=(1.085,.038,.006),leg=.14,rows=20)
+WHO['hale']['dress']=dict(seam=1.06,hem=.095,ease=[.010,.010,.013,.013,.009,.006],cling=[.02,.06,.55,.65,.5],flare=.085,fold=.0080,folds=[12,21,8],wr=.0013,sleeve=[.010,.012,.010,.009,.009,.008],neck=dict(front=1.468,curve=16,pow=2,back=1.482,curveb=12),cuff=.955,sash=(1.068,.022,.004),blouse=.008,leg=.14,rows=20)
+
+import numpy as np
+def _line(rows):
+    a,d=np.array(rows,float).T
+    return lambda EY:(lambda az:EY+np.interp(np.degrees(np.abs(az)),a,d))
+WHO['vivienne'].update(tuck=1.,hairline_rows=_line([(0,.054),(25,.053),(42,.046),(55,.030),(66,.010),(78,-.012),(95,-.02),(120,-.045),(180,-.06)]),scalp=(40,26,20),style='bob')
+WHO['margaret'].update(tuck=.45,hairline_rows=_line([(0,.056),(14,.059),(30,.057),(45,.047),(57,.030),(68,.010),(78,-.008),(90,.002),(104,-.004),(120,-.034),(145,-.056),(180,-.062)]),scalp=(122,110,100),style='pompadour')
+WHO['hale'].update(tuck=.55,hairline_rows=_line([(0,.056),(20,.055),(38,.047),(52,.031),(64,.010),(76,-.014),(90,-.010),(106,-.016),(125,-.040),(150,-.055),(180,-.060)]),scalp=(62,54,50),style='bun')
+WHO['margaret'].update(ease=.20,lidrest=.17);WHO['hale'].update(ease=.10,lidrest=.18);WHO['vivienne'].update(ease=.22,lidrest=.15)
+WHO['vivienne'].update(cloth='#17605a',trim='#d7bf84',shoe='#c9ab6c',stocking='#b98f78');WHO['margaret'].update(cloth='#3d2447',trim='#b79b67',shoe='#1c1519');WHO['hale'].update(cloth='#17181b',trim='#ece7dc',shoe='#0e0d0e')

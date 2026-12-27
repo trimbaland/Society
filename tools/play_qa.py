@@ -25,7 +25,7 @@ try:
             box=g.locator('#options').bounding_box();assert box['y']+box['height']<=760,(q['node'],box);assert box['y']>210,('choices cover the scene',q['node'],box)
             if i in(0,2,7,19):g.screenshot(path=str(OUT/f'play-{q["node"]}.png'))
             if i in (0,2): # speak through the phone keyboard's microphone
-                g.click('#mic');line=g.evaluate(f"document.querySelector('[data-choice={choice}]').textContent");g.locator('#spoken').press_sequentially(line.lower().replace(',','').replace('.','').replace('?',''),delay=4)
+                g.click('#mic');line=g.evaluate(f"document.querySelector('[data-choice={choice}]').textContent");g.locator('#spoken').fill(line.lower().replace(',','').replace('.','').replace('?','')) # dictation arrives as whole phrases
             else:g.click(f'[data-choice={choice}]')
         for _ in range(1200):
             q=g.evaluate('ashbourne.get()')

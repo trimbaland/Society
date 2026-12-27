@@ -1,4 +1,8 @@
-# Development checkpoint 0.6.0 — the longer script
+# Development checkpoint 0.7.0 — the women rebuilt
+
+About 50k triangles each. The busiest scenes (dinner, Sunday, saloon) are heavier than in 0.6.0; phone frame rate is unmeasured and headset use needs a lighter variant of these figures as well as of the saloon. The men still share one reshaped scan. Hands are posed, not animated finger by finger. No headset test.
+
+# Earlier: checkpoint 0.6.0 — the longer script
 
 `SCRIPT` in story/content.js holds lines performed around each node; it is presentation only and never changes state. Length (20–24 min) is a reading-speed estimate, not a timed human playthrough. Recording: chapter 1 complete, chapters 2–5 central lines only; the file is not bundled. No headset test.
 

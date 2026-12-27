@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.7 — Places visual benchmark: calibrated lighting and exterior depth
+# Development checkpoint 0.2.8 — original textured Thomas character
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -49,3 +49,7 @@ Static furnishings, panelling, trim and models now receive vertex irradiance fro
 
 ## v0.2.7 — visual self-review correction
 The actual v0.2.6 CI rendered successfully (29 Node / 37 browser assertions, [run](https://github.com/trimbaland/Society/actions/runs/51998586837)); doorway 88 calls / 58,249 triangles / 29 programs (desktop proxy). However the rendered mahogany was excessively red, sunlight did not reach far enough into the room, the hearth lacked material depth and the near garden was still a flat photograph. This pass calibrates the red-heavy source tile's linear channels, lowers broad ambient fill, increases window/warmer lamp contribution and brings the sun deeper through the actual openings, then rebakes from the updated geometry. Add marble mantel profiles, three dimensional grate/fender/logs, basic outdoor terrace/hedge volumes in front of distant artwork, and a modest correction to Thomas' costume silhouette. The exterior geometry is not the final landscape, nor is the prototype actor a production character. A/B the same actual runtime views and check the new garden-close QA angle.
+
+## v0.2.8 — character study
+
+Original 20,000-triangle textured character, simple nine-bone skin, restrained idle/gaze, and portable asset embedding. See [character provenance](CHARACTER_CREDITS.md). This is not a finished production character or a benchmark acceptance. Prior room geometry/bakes remain unchanged. Actual browser and Quest evidence must be verified separately.

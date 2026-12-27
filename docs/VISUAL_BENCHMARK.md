@@ -29,3 +29,6 @@ Shared Places period finishes, three additional CC0 models, real static vertex i
 
 ## Checkpoint 0.2.7
 Responds to the actual v0.2.6 render: calibrated aged-brown mahogany, deeper daylight and warmer lamp component, finer marble profiles and a real hearth fender, layered near garden volumes and far imagery. Require inspection of the matched window/door/desk/reverse screenshots and the new closer garden QA angle; the latter is not a new navigation spot. Character production model remains the major visual blocker alongside texel-level GI refinement and physical Quest verification.
+
+## Checkpoint 0.2.8
+A genuine textured 20K triangle Thomas with nine-bone authored skin replaces the visible mannequin when all maps/geometry decode. First test of a realistic character, not full animation or facial acting. Inspect actual close and matched doorway/desk captures; require physical headset validation and continue environment quality work.

@@ -9,6 +9,7 @@ import {GARDEN_JPEG,PORTRAIT_JPEG} from '../assets/library-art.js';
 import {prepareModels} from './models.js';
 import {prepareSurfaces} from './surfaces.js';
 import {applyStaticBake} from './static-bake.js';
+import {prepareThomas,attachThomas} from './character.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
@@ -64,8 +65,8 @@ function setView(which){
 }
 function loadArtImage(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src;});}
 async function setup(){
-  const [garden,portrait,models,surfaces]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG),prepareModels(),prepareSurfaces()]);
-  setupRenderer({garden,portrait,models,surfaces});await configureXR();
+  const [garden,portrait,models,surfaces,thomas]=await Promise.all([loadArtImage(GARDEN_JPEG),loadArtImage(PORTRAIT_JPEG),prepareModels(),prepareSurfaces(),prepareThomas()]);
+  setupRenderer({garden,portrait,models,surfaces,thomas});await configureXR();
 }
 function setupRenderer(art){
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -74,7 +75,7 @@ function setupRenderer(art){
   renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
   scene=new T.Scene();rig=new T.Group();scene.add(rig);
   camera=new T.PerspectiveCamera(63,1,.05,30);rig.add(camera);
-  room=buildRoom(scene,art);room.staticBake=applyStaticBake(scene,room);
+  room=buildRoom(scene,art);room.staticBake=applyStaticBake(scene,room);room.characterRig=attachThomas(room,art.thomas);
   // One-time scene capture for static specular response, never refreshed per frame.
   // No visible character, UI or interaction state is baked into the environment.
   const capture=new T.WebGLCubeRenderTarget(128,{format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter});
@@ -249,15 +250,18 @@ function renderFrame(now,frame){
     const t=now*.001,dx=viewerWorld.x-room.actor.position.x,dz=viewerWorld.z-room.actor.position.z;
     const yaw=Math.max(-.42,Math.min(.42,Math.atan2(dx,dz)));
     const pitch=state.node==='letter_read'?.13:Math.max(-.14,Math.min(.14,Math.atan2(1.65-viewerWorld.y,Math.hypot(dx,dz))));
+    if(room.characterRig)room.characterRig.update({yaw,pitch,t,reducedMotion});
+    else{
     room.head.rotation.y=reducedMotion?yaw:room.head.rotation.y+(yaw-room.head.rotation.y)*.09;
     room.head.rotation.x=reducedMotion?pitch:room.head.rotation.x+(pitch-room.head.rotation.x)*.09;
     if(!reducedMotion){room.torso.position.y=1.22+Math.sin(t*1.6)*.003;room.head.position.y=1.65+Math.sin(t*1.6)*.002;}
+    }
   }
   renderer.render(scene,camera);
   if(now-lastMetrics>1000){
     lastMetrics=now;const sorted=frameSamples.slice().sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)],p95=sorted[Math.floor(sorted.length*.95)];
     const info=renderer.info.render;
-    $('metrics').textContent=['Build 0.2.7 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
+    $('metrics').textContent=['Build 0.2.8 • '+(session?'WebXR session':'Desktop/phone preview (not Quest timing)'), 'Draw calls: '+info.calls+' | Triangles: '+info.triangles,'Animation interval median: '+(mid?.toFixed(2)??'—')+' ms; p95 '+(p95?.toFixed(2)??'—')+' ms','Programs: '+(renderer.info.programs?.length??'—'),'Frames: '+renderedFrameCount,'Spot: '+activeSpot+' | Story: '+state.node+' #'+state.revision,'XR intervals are not GPU timing. Device comfort/performance not validated.',formatTelemetry(telemetry.snapshot(now))].join('\n');
   }
 }
 async function configureXR(){
@@ -289,6 +293,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
 // Read-only test hook for deterministic, actual-runtime camera capture.
 globalThis.societyQA={
   getState:()=>JSON.parse(JSON.stringify(state)),
+  getCharacterSource:()=>room?.characterRig?.metrics??{source:'procedural fallback'},
   getArtSources:()=>room?.artSources,
   getModelSources:()=>room?.modelSources,
   getMaterialSources:()=>room?.materialSources,
@@ -306,6 +311,7 @@ globalThis.societyQA={
     if(session||!camera)return;camera.fov=68;
     if(which==='reverse'){camera.position.set(1.4,1.56,-2.06);camera.lookAt(-1.45,1.22,2.75);}
     else if(which==='window'){camera.position.set(-1.4,1.56,1.75);camera.lookAt(3.4,1.65,-.65);}
+    else if(which==='character-close'){camera.fov=52;camera.position.set(.56,1.53,.81);camera.lookAt(.98,1.22,-.77);}
     else if(which==='garden-close'){camera.position.set(1.95,1.58,.22);camera.lookAt(5.3,1.1,-.60);}
     else return;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();

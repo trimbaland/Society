@@ -2,17 +2,17 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.7 — country house benchmark: calibrated daylight, period detail and initial garden depth
+## v0.2.8 — original textured and skinned Thomas character
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
-- A metric-scale original library material-and-form study: patterned rug, wood, rolled-arm seating, bookcases and fireplace, a sealed/open letter plus button equivalent, and Thomas as a provisional tailored clothed pose study. The original ancestor canvas and distant garden artwork are embedded for offline use; real near exterior geometry now separates terrace/hedges from the far image; the architectural lightmaps and static furnishing vertex irradiance are solved offline from the current room geometry. The envelope highlights on a valid hover.
+- A metric-scale original library material-and-form study: patterned rug, wood, rolled-arm seating, bookcases and fireplace, a sealed/open letter plus button equivalent, and Thomas as an original textured nine-bone character study (procedural fallback). The original ancestor canvas and distant garden artwork are embedded for offline use; real near exterior geometry now separates terrace/hedges from the far image; the architectural lightmaps and static furnishing vertex irradiance are solved offline from the current room geometry. The envelope highlights on a valid hover.
 - Experimental hands-only WebXR session entry, near-letter and ray pinch-release selection, repositionable side-anchored readable dialogue and fade movement between fixed spots. **Not tested on a physical Quest.**
 - Local save event replay and backup, offline-first web app, deterministic tests and CI browser evidence workflow.
 
 The prototype is not a finished chapter, final art, voice acting, physics-grab interaction or a native Unity build. No live site is published. The production engine remains a decision after a real hands/character/performance spike.
 
-The accepted minimum visual target is the existing Places English country house, not this intermediate prototype. See [benchmark](docs/VISUAL_BENCHMARK.md) and [model credits](docs/MODEL_CREDITS.md).
+The accepted minimum visual target is the existing Places English country house, not this intermediate prototype. See [benchmark](docs/VISUAL_BENCHMARK.md) and [model credits](docs/MODEL_CREDITS.md) and [character provenance](docs/CHARACTER_CREDITS.md).
 
 The six architectural faces use a deterministic offline ray-traced diffuse bake with separate UVs, actual furniture occlusion and an approximate one-bounce estimate. See [bake notes](docs/BAKE.md) and [material provenance](docs/MATERIAL_CREDITS.md). Static furnishings now share the same ray-traced irradiance field through per-vertex RGB. Their original texture/normal/roughness maps and static specular cube remain; only the actor and story props remain live-lit.
 

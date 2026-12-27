@@ -28,6 +28,8 @@ try:
         metrics=page.evaluate('societyQA.getMetrics()');report['doorway_metrics']=metrics
         check('Room rendered in actual WebGL',metrics and metrics['calls']>0 and metrics['triangles']>0)
         check('Both original artwork textures decoded',page.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
+        character=page.evaluate('societyQA.getCharacterSource()');report['character']=character
+        check('Original textured skin and nine-bone character integrated',character=={'source':'rodin-v2.5','vertices':16935,'triangles':20000,'bones':9})
         depth=page.evaluate('societyQA.getGardenDepth()');report['garden_depth']=depth
         check('Six actual exterior meshes in front of distant backdrop',depth and depth['meshes']==6 and depth['farX']>depth['hedgeX']>3.32)
         check('CC0 furniture and tea really appear in the room',page.evaluate('societyQA.getModelSources()')=={'chairs':2,'sofa':True,'tea':True,'sideTable':True,'bust':True,'candelabra':2})
@@ -49,6 +51,8 @@ try:
         page.locator('#view canvas').screenshot(path=str(OUT/'library-reverse.jpg'),type='jpeg',quality=92)
         page.evaluate("societyQA.qaView('window')");page.wait_for_timeout(250)
         page.locator('#view canvas').screenshot(path=str(OUT/'library-window.jpg'),type='jpeg',quality=92)
+        page.evaluate("societyQA.qaView('character-close')");page.wait_for_timeout(500)
+        page.locator('#view canvas').screenshot(path=str(OUT/'library-character-close.jpg'),type='jpeg',quality=92)
         page.evaluate("societyQA.qaView('garden-close')");page.wait_for_timeout(250)
         page.locator('#view canvas').screenshot(path=str(OUT/'library-garden-close.jpg'),type='jpeg',quality=92)
         page.get_by_role('button',name='Desk view').click();page.wait_for_timeout(250)
@@ -143,6 +147,7 @@ try:
         fp.wait_for_function('societyQA.getMetrics().triangles>0')
         check('Portable 3D file renders WebGL offline',fp.evaluate('societyQA.getMetrics().triangles')>0)
         check('Portable artwork decodes offline',fp.evaluate('societyQA.getArtSources()')=={'garden':True,'portrait':True})
+        check('Portable textured character decodes offline',fp.evaluate('societyQA.getCharacterSource()')==character)
         check('Portable models decode offline',fp.evaluate('societyQA.getModelSources()')=={'chairs':2,'sofa':True,'tea':True,'sideTable':True,'bust':True,'candelabra':2})
         check('Portable period materials and bake active offline',len(fp.evaluate('societyQA.getMaterialSources()'))==20 and bool(fp.evaluate('societyQA.getBakeStatus()')) and bool(fp.evaluate('societyQA.getStaticBake()')))
         check('Portable file explains secure XR requirement',fp.get_by_role('button',name='VR requires trusted HTTPS').is_disabled())

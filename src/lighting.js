@@ -1,14 +1,28 @@
 // A deterministic static floor-light approximation using the actual windows and blocking boxes.
 // All dimensions are metres; no runtime shadow passes and no claim of a solved lightmap.
 export const SUN=Object.freeze([1.125,1,0]);
-// One source of truth for live warm fixtures and offline ray-traced direct light.
+// One source of truth for geometry, live warm fixtures and offline ray-traced direct light.
 // The bake source may be just outside a shade/bulb, so rays do not self-occlude.
+export const CHANDELIER=Object.freeze({x:-.35,z:-.32,radius:.51,bulbY:3.092,arms:6});
+export function chandelierBulbs(){
+  const c=CHANDELIER;
+  return Array.from({length:c.arms},(_,i)=>{const a=i*2*Math.PI/c.arms;return {a,x:c.x+c.radius*Math.cos(a),y:c.bulbY,z:c.z-c.radius*Math.sin(a)};});
+}
+
 export const ROOM_LIGHTS=Object.freeze([
   {id:'desk',at:[-1.04,1.27,-.56],color:[1,.65,.30],power:.34,softening:.22,minDistance:.13,hex:'#ffbb78',live:.46,range:2.4},
-  {id:'chandelier',at:[-.35,2.675,-.32],color:[1,.78,.46],power:.54,softening:.32,minDistance:.20,hex:'#ffcf91',live:.30,range:5.0},
+  {id:'chandelier',at:[CHANDELIER.x,2.675,CHANDELIER.z],color:[1,.78,.46],power:.54,softening:.32,minDistance:.20,hex:'#ffcf91',live:.30,range:5.0},
   {id:'south-left',at:[-.05,2.30,2.79],color:[1,.70,.38],power:.21,softening:.15,minDistance:.09,hex:'#ffc283',live:.19,range:2.9},
   {id:'south-right',at:[2.15,2.30,2.79],color:[1,.70,.38],power:.21,softening:.15,minDistance:.09,hex:'#ffc283',live:.19,range:2.9},
 ].map(light=>Object.freeze({...light,at:Object.freeze(light.at),color:Object.freeze(light.color)})));
+// Use each physical flame location for static light transport; keep just one
+// equivalent live light on the dynamic actor, to avoid six extra GPU lights.
+export function bakeFixtures(){
+  return ROOM_LIGHTS.flatMap(l=>l.id!=='chandelier'?[l]:chandelierBulbs().map(b=>({
+    ...l,at:[b.x+.048*Math.cos(b.a),b.y+.012,b.z-.048*Math.sin(b.a)],
+    power:l.power/CHANDELIER.arms,softening:.21,minDistance:.045
+  })));
+}
 export const STATIC_BLOCKERS=Object.freeze([
   [-1.185,.725,-.77,.485,.815,.13],[-1.115,.535,-.70,.415,.725,.06],
   ...[-1.04,.34].flatMap(x=>[-.66,.02].map(z=>[x-.077,.05,z-.077,x+.077,.59,z+.077])),

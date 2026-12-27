@@ -1,4 +1,4 @@
-# Development checkpoint 0.2.9 — architectural and lighting pass
+# Development checkpoint 0.2.10 — corrected chandelier lighting and fixture detail LOD
 
 The v0.1.0 story model is preserved: 21 nodes, 46 authored edges, four ending classes, alternate letter route, phone app, notebook, local trace saves/backups. Save schema and content version remain 0.1.0.
 
@@ -57,3 +57,9 @@ Original 20,000-triangle textured character, simple nine-bone skin, restrained i
 ## v0.2.9 — architectural upgrade
 
 Replaces the visually empty backs of the room with original framed artwork and sconces; adds ceiling panel mouldings, a ceiling rose and six-arm brass fixture, improved floor-length curtains, bookcase pilasters, mantle detail and door architrave. Shared live and baked fixture descriptors eliminate duplicate lamp coordinates and the original room geometry is re-exported. Head and spine share bounded gaze turn. The original interaction and save logic is unchanged. No physical Quest test or benchmark acceptance; inspect actual browser captures.
+
+The [v0.2.9 CI run](https://github.com/trimbaland/Society/actions/runs/52080036437) passed 33 Node + 42 browser checks. [Actual browser evidence](https://github.com/trimbaland/Society/actions/runs/52080036437/artifacts/17963959081) confirms richer rear wall, longer curtains, plasterwork and chandelier; doorway 61 calls / 98,007 triangles, desk 59 / 93,904, 31 GPU programs. Review rejected the unnatural ceiling spoke shadow from the central equivalent fixture; near-ceiling geometry was too close to the 100k proxy cap.
+
+## v0.2.10 self-review correction
+
+Use six energy-normalized light sources derived from shared chandelier bulb geometry in the offline bake, retaining four live fixtures. Replace only small hooks, bulbs, finials and leaf relief with bounded lower-tessellation meshes, saving 6,416 exported static triangles. Tighten the two named view geometry ceilings to 95k and record additional camera counts. Require actual runtime screenshot reinspection before claiming improvement. No Quest 3S physical test.

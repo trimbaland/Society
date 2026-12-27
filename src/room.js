@@ -5,7 +5,7 @@ import {placeModel,MODEL_DATA} from './models.js';
 import {surfaceGeometry,surfaceMaterial,mapFrom,croppedMap,bakeStatus} from './surfaces.js';
 import {LETTER_QUOTE} from '../story/content.js';
 import {LETTER_POSITION} from './staging.js';
-import {ROOM_LIGHTS} from './lighting.js';
+import {ROOM_LIGHTS,CHANDELIER,chandelierBulbs} from './lighting.js';
 const T=globalThis.THREE;
 export const SPOTS={door:{x:0,z:2.55,label:'Doorway'},desk:{x:-.20,z:.69,label:'Desk'}};
 export function buildRoom(scene,art={}){
@@ -38,7 +38,7 @@ export function buildRoom(scene,art={}){
   const candle=mat('electricalCandle','#ead5ad');
   const bulb=new T.MeshStandardMaterial({color:'#fff1d2',emissive:'#ffbe66',emissiveIntensity:1.55,roughness:.65,metalness:0});bulb.color.convertSRGBToLinear();bulb.emissive.convertSRGBToLinear();
   const green=mat('green','#6b7b63',{map:leatherTex}),red=mat('red','#c5a494',{map:mapFrom(period.leather)??leatherTex}),greenDark=mat('greenDark','#404e41',{map:leatherTex}),redDark=mat('redDark','#633a35',{map:leatherTex});
-  const boxGeo=new T.BoxGeometry(1,1,1),boxVariants=new Map(),roundGeo=roundedBox(.18,4),sphereGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16);
+  const boxGeo=new T.BoxGeometry(1,1,1),boxVariants=new Map(),roundGeo=roundedBox(.18,4),sphereGeo=new T.SphereGeometry(1,12,8),cylGeo=new T.CylinderGeometry(1,1,1,14),torusGeo=new T.TorusGeometry(1,.12,6,16),smallRingGeo=new T.TorusGeometry(1,.12,5,10),smallSphereGeo=new T.SphereGeometry(1,8,5);
   function batch(geo,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){
     tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix();
     if(!batches.has(geo))batches.set(geo,new Map());const group=batches.get(geo);if(!group.has(m))group.set(m,[]);group.get(m).push(tmp.matrix.clone());
@@ -52,8 +52,10 @@ export function buildRoom(scene,art={}){
   }
   function round(x,y,z,w,h,d,m,ry=0){batch(roundGeo,m,x,y,z,w,h,d,0,ry);}
   function oval(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(sphereGeo,m,x,y,z,w,h,d,rx,ry,rz);}
+  function smallOval(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(smallSphereGeo,m,x,y,z,w,h,d,rx,ry,rz);}
   function cyl(x,y,z,r,h,m,rx=0,ry=0,rz=0){batch(cylGeo,m,x,y,z,r,h,r,rx,ry,rz);}
   function ring(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(torusGeo,m,x,y,z,w,h,d,rx,ry,rz);}
+  function smallRing(x,y,z,w,h,d,m,rx=0,ry=0,rz=0){batch(smallRingGeo,m,x,y,z,w,h,d,rx,ry,rz);}
   function mesh(geo,m,x,y,z,rx=0,ry=0,rz=0){const v=new T.Mesh(geo,m);v.position.set(x,y,z);v.rotation.set(rx,ry,rz);scene.add(v);return v;}
   // Architecture is real metric planar geometry; the baked and albedo UVs are separate.
   function surface(face,albedo,base,tileW,tileH,u0=0,v0=0,u1=1,v1=1,offset=0,whole=false,fallback=null){
@@ -107,8 +109,8 @@ export function buildRoom(scene,art={}){
       // Real looped cord and tassel, not a bar passing through the fabric.
       ring(2.94,1.585,zz,.105,.205,.030,brassDark,Math.PI/2);
       cyl(2.835,1.51,zz+sign*.11,.012,.12,brassDark);
-      oval(2.835,1.44,zz+sign*.11,.026,.057,.026,brass);
-      for(let i=0;i<5;i++){const q=zz+(i-2)*.122;ring(3.05,2.99,q,.047,.047,.047,brassDark,0,Math.PI/2);}
+      smallOval(2.835,1.44,zz+sign*.11,.026,.057,.026,brass);
+      for(let i=0;i<5;i++){const q=zz+(i-2)*.122;smallRing(3.05,2.99,q,.047,.047,.047,brassDark,0,Math.PI/2);}
     }
   }
   // Multilayer panelling and cornice; window/door trim in cream and stained oak.
@@ -143,14 +145,14 @@ export function buildRoom(scene,art={}){
     box(side*1.99,3.462,0,.065,.036,4.96,plaster);
     box(0,3.462,side*2.47,4.00,.036,.065,plaster);
   }
-  const fixtureX=-.35,fixtureZ=-.32;
+  const fixtureX=CHANDELIER.x,fixtureZ=CHANDELIER.z;
   // Concentric ceiling rose, fluted fan petals and hanging spindle.
   cyl(fixtureX,3.455,fixtureZ,.49,.055,plaster);
   ring(fixtureX,3.412,fixtureZ,.455,.455,.105,plasterShadow,Math.PI/2);
   ring(fixtureX,3.401,fixtureZ,.405,.405,.115,plaster,Math.PI/2);
   ring(fixtureX,3.389,fixtureZ,.217,.217,.11,plaster,Math.PI/2);
   for(let i=0;i<12;i++){
-    const a=i*Math.PI/6;oval(fixtureX+.315*Math.cos(a),3.397,fixtureZ+.315*Math.sin(a),.101,.031,.047,plaster,0,-a);
+    const a=i*Math.PI/6;smallOval(fixtureX+.315*Math.cos(a),3.397,fixtureZ+.315*Math.sin(a),.101,.031,.047,plaster,0,-a);
   }
   const stemProfile=[[.10,3.38],[.13,3.345],[.095,3.30],[.045,3.245],[.031,3.07],[.066,3.02],[.094,2.955],[.12,2.93],[.086,2.885],[.033,2.84]];
   mesh(new T.LatheGeometry(stemProfile.slice().reverse().map(([r,y])=>new T.Vector2(r,y)),20),brass,fixtureX,0,fixtureZ);
@@ -158,11 +160,10 @@ export function buildRoom(scene,art={}){
   // Six curved cast arms and individual electric candle sleeves.
   const armCurve=new T.CatmullRomCurve3([new T.Vector3(.07,2.90,0),new T.Vector3(.18,2.79,0),new T.Vector3(.37,2.79,0),new T.Vector3(.49,2.85,0),new T.Vector3(.51,2.94,0)]);
   const armGeo=new T.TubeGeometry(armCurve,16,.017,7,false);
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/3,px=fixtureX+.51*Math.cos(a),pz=fixtureZ-.51*Math.sin(a);
+  for(const {a,x:px,z:pz,y:bulbY} of chandelierBulbs()){
     batch(armGeo,brass,fixtureX,0,fixtureZ,1,1,1,0,a);
     cyl(px,2.947,pz,.069,.021,brassDark);cyl(px,2.967,pz,.049,.024,brass);
-    cyl(px,3.022,pz,.021,.10,candle);oval(px,3.092,pz,.018,.036,.018,bulb);
+    cyl(px,3.022,pz,.021,.10,candle);smallOval(px,bulbY,pz,.018,.036,.018,bulb);
   }
     // Tall bookcases with cornices, recessed backs and individually varied cloth/leather spines.
   const books=['#ffffff','#decbae','#e4d9c7','#ffffff','#e4cbb9','#c8d3c4','#d0bfa5'].map((col,i)=>mat('book'+i,period.books?col:['#784238','#455d4a','#48443c','#a08046','#76503c','#3e5660','#464949'][i],{map:croppedMap(period.books,(i%6)/6,0,1/6,1)??leatherTex}));
@@ -190,7 +191,7 @@ export function buildRoom(scene,art={}){
       box(x,1.79,-2.45,.106,2.74,.048,trim);
       for(const q of [-1,0,1])box(x+q*.029,1.79,-2.416,.012,2.46,.014,dark);
       box(x,.38,-2.427,.16,.12,.08,trim);box(x,3.105,-2.427,.17,.12,.085,trim);
-      oval(x,3.03,-2.403,.044,.056,.015,brassDark);
+      smallOval(x,3.03,-2.403,.044,.056,.015,brassDark);
     }
     for(let x=center-.91;x<center+.94;x+=.128)box(x,3.15,-2.45,.071,.034,.045,trim);
   }
@@ -217,8 +218,8 @@ export function buildRoom(scene,art={}){
   }
   // Small real rosette and relief leaf fan in the carved central frieze.
   oval(0,.944,-2.584,.071,.065,.019,stone);
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;oval(.10*Math.cos(a),.944+.061*Math.sin(a),-2.583,.044,.018,.017,stone,0,0,a);}
-  for(const sgn of [-1,1])for(let i=0;i<4;i++){const x=sgn*(.22+i*.07);oval(x,.947-.009*i,-2.583,.043,.018,.016,stone,0,0,sgn*(.55-i*.11));}
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;smallOval(.10*Math.cos(a),.944+.061*Math.sin(a),-2.583,.044,.018,.017,stone,0,0,a);}
+  for(const sgn of [-1,1])for(let i=0;i<4;i++){const x=sgn*(.22+i*.07);smallOval(x,.947-.009*i,-2.583,.043,.018,.016,stone,0,0,sgn*(.55-i*.11));}
   for(const x of [-.527,.527])box(x,.49,-2.707,.035,.72,.038,stone);
   box(0,.84,-2.704,1.055,.046,.048,stone);
   for(const x of [-.39,-.26,-.13,0,.13,.26,.39])box(x,.23,-2.801,.026,.28,.027,black);
@@ -353,7 +354,7 @@ export function buildRoom(scene,art={}){
     oval(x,2.15,3.125,.074,.164,.035,brassDark);oval(x,2.15,3.09,.043,.112,.019,brass);
     batch(sconceArm,brass,x,0,0,1,1,1);
     cyl(x,2.166,2.837,.067,.025,brassDark);cyl(x,2.193,2.837,.046,.025,brass);
-    cyl(x,2.246,2.837,.020,.10,candle);oval(x,2.31,2.837,.017,.031,.017,bulb);
+    cyl(x,2.246,2.837,.020,.10,candle);smallOval(x,2.31,2.837,.017,.031,.017,bulb);
   }
   // Thomas: provisional original, clothed scale/pose study; not a production face or rig.
   const actor=new T.Group();actor.position.set(.98,0,-.77);scene.add(actor);

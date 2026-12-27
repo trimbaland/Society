@@ -17,4 +17,6 @@ with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary:
     for key,label in [('doorway_metrics','Doorway'),('desk_metrics','Desk')]:
         v=data.get(key)
         if v:summary.write(f'| {label} | {v["calls"]} | {v["triangles"]} | {v["programs"]} |\n')
+    for key,v in data.get('qa_view_metrics',{}).items():
+        if v:summary.write(f'| QA: {key} | {v["calls"]} | {v["triangles"]} | {v["programs"]} |\n')
     summary.write('\nDownload the workflow artifact for the actual renders, browser report and portable review ZIP. The ZIP is not a native Quest or production-hosted build.\n')

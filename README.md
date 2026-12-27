@@ -2,7 +2,7 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.2.9 — architectural detailing and unified fixture light bake
+## v0.2.10 — corrected chandelier lighting and lower-detail fixture LOD
 
 - A phone/desktop story prototype with five **abbreviated** chapters, 21 authored nodes, evidence, commitments, relationships and four reachable ending classes.
 - The focused library/letter excerpt, with alternate evidence routes and the same save/semantic actions on phone and 3D page.
@@ -14,7 +14,7 @@ The prototype is not a finished chapter, final art, voice acting, physics-grab i
 
 The accepted minimum visual target is the existing Places English country house, not this intermediate prototype. See [benchmark](docs/VISUAL_BENCHMARK.md) and [model credits](docs/MODEL_CREDITS.md) and [character provenance](docs/CHARACTER_CREDITS.md).
 
-The six architectural faces use a deterministic offline ray-traced diffuse bake with separate UVs, actual furniture occlusion and an approximate one-bounce estimate. See [bake notes](docs/BAKE.md) and [material provenance](docs/MATERIAL_CREDITS.md). Static furnishings now share the same ray-traced irradiance field through per-vertex RGB. Their original texture/normal/roughness maps and static specular cube remain; only the actor, story props and near exterior remain live-lit. Four shared fixture descriptors feed the live room lights and the offline bake.
+The six architectural faces use a deterministic offline ray-traced diffuse bake with separate UVs, actual furniture occlusion and an approximate one-bounce estimate. See [bake notes](docs/BAKE.md) and [material provenance](docs/MATERIAL_CREDITS.md). Static furnishings now share the same ray-traced irradiance field through per-vertex RGB. Their original texture/normal/roughness maps and static specular cube remain; only the actor, story props and near exterior remain live-lit. Four live fixture descriptors feed the room. The offline bake resolves the six chandelier bulbs as separate light sources from the shared geometry descriptor, without adding six GPU lights.
 
 ## Run locally
 

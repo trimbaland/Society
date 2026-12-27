@@ -8,7 +8,7 @@ globalThis.Image=class {width=512;height=512;set src(v){queueMicrotask(()=>this.
 const T=globalThis.THREE;
 const {buildRoom}=await import('../src/room.js');const {prepareModels}=await import('../src/models.js');
 const {staticLayout,layoutKey}=await import('../src/static-bake.js');
-const {prepareSurfaces}=await import('../src/surfaces.js');const {ROOM_LIGHTS}=await import('../src/lighting.js');
+const {prepareSurfaces}=await import('../src/surfaces.js');const {ROOM_LIGHTS,bakeFixtures}=await import('../src/lighting.js');
 const models=await prepareModels(),surfaces=await prepareSurfaces(),scene=new T.Scene();
 const room=buildRoom(scene,{garden:{width:768,height:260},portrait:{width:512,height:614},landscape:{width:768,height:576},models,surfaces});
 if(room.modelSources.chairs!==2||!room.modelSources.sofa||!room.modelSources.tea||!room.modelSources.sideTable||!room.modelSources.bust||room.modelSources.candelabra!==2)throw Error('Missing CC0 mesh in export');
@@ -39,5 +39,5 @@ fs.writeFileSync(process.argv[3],Buffer.from(samples.buffer));fs.writeFileSync(p
 console.log(JSON.stringify({vertexSamples:samples.length/6,groups:groups.length}));
 
 // Shared runtime lamp descriptors: no separately maintained C++ fixture coordinates.
-fs.writeFileSync(process.argv[5],Buffer.from(new Float32Array(ROOM_LIGHTS.flatMap(l=>[...l.at,...l.color,l.power,l.softening,l.minDistance])).buffer));
-console.log(JSON.stringify({fixtureCount:ROOM_LIGHTS.length}));
+fs.writeFileSync(process.argv[5],Buffer.from(new Float32Array(bakeFixtures().flatMap(l=>[...l.at,...l.color,l.power,l.softening,l.minDistance])).buffer));
+console.log(JSON.stringify({fixtureCount:ROOM_LIGHTS.length,bakeSourceCount:bakeFixtures().length}));

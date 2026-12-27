@@ -1,12 +1,15 @@
-// Quiet synthesised room tone: clocks, fire, birds, footsteps. No recordings.
+// Very quiet, purely tonal room sound: garden birds and footfalls. No noise beds, fire or clock loops.
+let ctx=null;
+export function audioContext(){
+  if(ctx)return ctx;const C=globalThis.AudioContext??globalThis.webkitAudioContext;if(!C)return null;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{} // speak even when an iPhone's ring switch is off
+  ctx=new C();return ctx;
+}
 export function createAmbience(){
-  let ctx=null,out=null,noise=null,mode='',timers=[],on=true,bed=null;
-  function start(){if(ctx){ctx.resume?.();return;}const C=globalThis.AudioContext??globalThis.webkitAudioContext;if(!C)return;ctx=new C();out=ctx.createGain();out.gain.value=on?.55:0;out.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;if(mode){const m=mode;mode='';set(m);}}
-  function burst(freq,q,gain,len,at=0,type='bandpass'){if(!ctx)return;const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime+at;s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(f).connect(g).connect(out);s.start(t,Math.random());s.stop(t+len);}
-  function chirp(){if(!ctx)return;const base=2300+Math.random()*1700,n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.13;o.frequency.setValueAtTime(base,t);o.frequency.exponentialRampToValueAtTime(base*(1.2+Math.random()*.4),t+.05);o.frequency.exponentialRampToValueAtTime(base*.9,t+.10);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.022,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g).connect(out);o.start(t);o.stop(t+.12);}}
-  const every=(f,lo,hi)=>{let id;const go=()=>{id=setTimeout(()=>{if(!document.hidden)f();go();},lo+Math.random()*(hi-lo));timers[slot]=()=>clearTimeout(id);},slot=timers.length;timers.push(null);go();};
-  function set(next){if(next===mode)return;mode=next;for(const f of timers)f?.();timers=[];if(!ctx)return;try{bed?.stop();}catch{}
-    const night=/night/.test(next),outdoor=/terrace/.test(next);bed=ctx.createBufferSource();const f=ctx.createBiquadFilter(),g=ctx.createGain();bed.buffer=noise;bed.loop=true;f.type='lowpass';f.frequency.value=outdoor?620:210;g.gain.value=outdoor?.030:.020;bed.connect(f).connect(g).connect(out);bed.start();
-    if(outdoor)every(chirp,900,3600);else{let k=0;every(()=>burst(k++%2?1900:2500,9,.10,.035),1000,1002);if(!night)every(chirp,5000,14000);if(night||/hall/.test(next))every(()=>burst(900+Math.random()*2600,2.5,.05+Math.random()*.10,.02+Math.random()*.05),70,520);}}
-  return {start,set,step(){burst(170,1.3,.22,.09,0,'lowpass');burst(1300,2,.018,.03);},paper(){for(let i=0;i<4;i++)burst(3200,.8,.05,.09,i*.07);},toggle(){on=!on;if(out)out.gain.value=on?.55:0;return on;},get on(){return on;}};
+  let out=null,mode='',timer=null,on=true;
+  function start(){const c=audioContext();if(!c)return;c.resume?.();if(!out){out=c.createGain();out.gain.value=on?.4:0;out.connect(c.destination);const m=mode;mode='';if(m)set(m);}}
+  function tone(f0,f1,t,len,gain){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+len*.2);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02);}
+  function chirp(){if(!out)return;const b=2300+Math.random()*1500,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)tone(b,b*(1.15+Math.random()*.3),ctx.currentTime+i*.14,.10,.014);}
+  function set(next){if(next===mode)return;mode=next;clearTimeout(timer);if(!out||!/terrace/.test(next))return;const go=()=>{timer=setTimeout(()=>{if(!document.hidden)chirp();go();},1800+Math.random()*4200);};go();}
+  return {start,set,step(){if(out)tone(105,52,ctx.currentTime,.10,.16);},paper(){},toggle(){on=!on;if(out)out.gain.value=on?.4:0;return on;},get on(){return on;}};
 }

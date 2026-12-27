@@ -3,34 +3,26 @@ import {createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseL
 import {PEOPLE,LETTER_QUOTE} from '../story/content.js';
 import {loadState,saveState,clearState} from './save.js';
 import {GARDEN_JPEG,PORTRAIT_JPEG,LANDSCAPE_JPEG} from '../assets/library-art.js';
-import {SCENE_BAKES} from '../assets/materials/scene-bakes.js';
 import {prepareModels} from './models.js';
 import {prepareSurfaces} from './surfaces.js';
-import {buildRoom} from './room.js';
-import {applyStaticBake} from './static-bake.js';
-import {assembleSet} from './rooms3d.js';
+import {assembleSet,captureSet} from './rooms3d.js';
 import {prepareCast,createActor} from './cast3d.js';
 import {SHOTS,TITLE,chapterCards} from './staging3d.js';
 import {createAmbience} from './ambience.js';
 import {createListener,matchLine} from './speech.js';
 import {letterMap} from './decor.js';
-import {CAST} from './cast.js';
+import {createVoices} from './voices.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
-const ambience=createAmbience(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 let state=createState(),art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
 const image=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
-function librarySet(night){
-  const scene=new T.Scene(),room=buildRoom(scene,art);room.staticBake=applyStaticBake(scene,room);room.actor.visible=false;room.letterHover.visible=false;room.letterHit.visible=false;
-  if(night){const seen=new Set();scene.traverse(o=>{if(o.isLight){o.intensity*=o.isPointLight?2.3:.34;return;}const m=o.material;if(!m||seen.has(m)||Array.isArray(m))return;seen.add(m);if(o.name==='Distant garden'||o.parent?.name==='Garden geometry'){m.color.setRGB(.035,.05,.085);return;}if(m.emissive&&m.emissiveIntensity>0&&(m.emissive.r+m.emissive.g)>.05)return;m.color.multiply(new T.Color(.40,.305,.235));});scene.background=new T.Color('#05080c');}
-  else{const h=new T.HemisphereLight('#efe6d2','#5b4d3d',.18);scene.add(h);}
-  return {scene,info:{},room};
-}
+const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{bakes.set(id,(await import(`../assets/materials/bakes/${id}.js`)).BAKE);}catch(e){console.warn(e);bakes.set(id,null);}};
 function getSet(id){
   if(sets.has(id)){const s=sets.get(id);sets.delete(id);sets.set(id,s);return s;}
-  const s=id.startsWith('library')?librarySet(id.endsWith('night')):assembleSet(id,art,SCENE_BAKES.sets);sets.set(id,s);
-  while(sets.size>3){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);if(!k.startsWith('library'))old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose();}});}
+  const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);sets.set(id,s);
+  while(sets.size>3){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);old.target?.dispose();old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose();}});}
   return s;
 }
 const actor=id=>{if(!actors.has(id))actors.set(id,createActor(id));return actors.get(id);};
@@ -50,7 +42,7 @@ function stage(s){
     else if(c.turn!==undefined&&!reduced){a.place(c.x,c.z,c.turn,c.pose);a.turnTo=c.face;}
     else if(stay){a.pose=c.pose??'stand';a.walkTo(c.x,c.z,c.face);}else a.place(c.x,c.z,c.face,c.pose);
     return a;});
-  if(current.room){current.room.envelope.visible=Boolean(s.envelope);current.room.letter.visible=false;}
+  if(current.room?.envelope)current.room.envelope.visible=Boolean(s.envelope);
   sheet.visible=Boolean(s.letter);if(s.letter){ambience.paper();sheet.userData.t=performance.now();}
   aim(s,cut);shot=s;return cut;
 }
@@ -64,21 +56,32 @@ function speak(node,mine){
   if(!thought)box.append(el('p','who',PEOPLE[n.speaker].name));const p=el('p','words'),tokens=n.line.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
   const who=present.find(a=>a.id===n.speaker);for(const a of present)a.speaking=a===who;
   const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=.13+.045*x.length+(/[.!?]”?$/.test(x)?.55:/[,;:]$/.test(x)?.24:0);}
-  return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();},mine};
-    const file=CAST.recorded[node];if(file){const a=new Audio(file);line.audio=a;a.onloadedmetadata=()=>{if(line&&isFinite(a.duration)){const k=a.duration/t;line.times=times.map(v=>v*k);line.end=a.duration;line.start=performance.now();}};a.play().catch(()=>{});}});
+  return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();},mine};
+    const len=voices.play(node);if(len){const k=(len-.35)/t;line.times=times.map(v=>v*k);line.end=len;line.voiced=true;}});
 }
 function talkLevel(now){ // syllable-like opening driven by the word being revealed
-  if(!line?.who)return 0;const t=(now-line.start)/1000;let i=-1;while(i+1<line.times.length&&line.times[i+1]<=t)i++;if(i<0||t>line.end-.1)return 0;
+  if(!line?.who)return 0;if(line.voiced){const v=voices.level();if(v!==null)return v;return 0;}const t=(now-line.start)/1000;let i=-1;while(i+1<line.times.length&&line.times[i+1]<=t)i++;if(i<0||t>line.end-.1)return 0;
   const word=line.spans[i].textContent,local=t-line.times[i],len=.10+.045*word.length;if(local>len)return 0;const syl=Math.max(1,(word.match(/[aeiouy]+/gi)??[]).length),wide=/[ao]/i.test(word)?1:.62;return Math.abs(Math.sin(local/len*Math.PI*syl))*(.45+.55*wide)*.9;
 }
 function offer(){
   phase='choose';options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
   const list=choicesFor(state);for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
-  if(micReady){const m=el('button','mic',listener.active?'Listening…':'Say your line');m.type='button';m.id='mic';m.onclick=()=>{if(listener.active)listener.stop();else{heardOnce=false;listener.start();}};options.append(m);}
+  const m=el('button','mic',listener.active?'Listening…':'Say your line');m.type='button';m.id='mic';m.onclick=()=>{if(micReady){if(listener.active)listener.stop();else{heardOnce=false;listener.start();}}else openPrompt();};options.append(m);
+}
+function heard(text,final){
+  if(phase!=='choose'||heardOnce)return true;const m=matchLine(text,choicesFor(state));
+  if(m.id&&(final||m.complete)){heardOnce=true;listener.stop();pick(m.id,true);return true;}
+  if(final)note(m.reason==='ambiguous'?'That could be more than one line. Say the whole of it.':'I heard “'+text+'”. Try again, or tap a line.');return false;
+}
+// A page inside the Claude phone app is given no microphone, but the keyboard has its own.
+function openPrompt(){
+  heardOnce=false;$('mic')?.remove();const f=el('form','prompter'),i=el('input'),x=el('button',null,'Cancel');i.type='text';i.id='spoken';i.autocomplete='off';i.enterKeyHint='go';i.setAttribute('aria-label','Speak your line with the keyboard microphone');i.placeholder='Tap the keyboard’s microphone, then speak';x.type='button';x.onclick=()=>offer();f.append(i,x);
+  let timer;i.oninput=()=>{clearTimeout(timer);if(!heard(i.value,false))timer=setTimeout(()=>{if(i.value.trim().split(/\s+/).length>=2&&matchLine(i.value,choicesFor(state)).id)heard(i.value,true);},1100);};
+  f.onsubmit=e=>{e.preventDefault();clearTimeout(timer);if(heard(i.value,true))i.blur();else i.value='';};options.append(f);i.focus();
 }
 let micReady=false,heardOnce=false;
-const listener=createListener({onText(text,final){if(phase!=='choose'||heardOnce)return;const m=matchLine(text,choicesFor(state));if(m.id&&(final||m.complete)){heardOnce=true;listener.stop();pick(m.id,true);}else if(final)note(m.reason==='ambiguous'?'That could be more than one line. Say the whole of it.':'I heard “'+text+'”. Try again, or tap a line.');},
-  onState(on,reason){const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture'].includes(reason)){micReady=false;$('mic')?.remove();note('The microphone is not available here. Tap a line instead.');}}});
+const listener=createListener({onText(text,final){heard(text,final);},
+  onState(on,reason){const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture'].includes(reason)){micReady=false;if(phase==='choose')openPrompt();}}});
 listener.ready.then(ok=>{micReady=ok;if(phase==='choose')offer();});
 let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classList.add('on');clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.classList.remove('on'),4200);}
 async function pick(id){
@@ -93,7 +96,7 @@ async function pick(id){
 async function enter(before){
   const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';
   if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const [when,title]=chapterCards[n.chapter];card.append(el('p',null,when),el('h2',null,title));card.classList.add('on');}
-    await wait(40);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
+    await ensure(s.set);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
   else{clearHud();stage(s);}
   if(my!==token)return;if(s.place)place(s.place);
   if(s.cast.some(c=>c.turn!==undefined))await wait(900);if(my!==token)return;for(const a of present)if(a.turnTo!==undefined){a.walkTo(a.actor.position.x,a.actor.position.z,a.turnTo);delete a.turnTo;}
@@ -106,7 +109,7 @@ async function enter(before){
 let currentId='';const getSetId=s=>s.set;
 function place(t){const p=$('place');p.textContent=t;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),3600);}
 function warm(){ // build the likely next room while the player is reading
-  const ids=[...new Set(nodeOf(state).choices.map(c=>SHOTS[c.next]?.set).filter(Boolean))].filter(i=>!sets.has(i));setTimeout(()=>{for(const i of ids.slice(0,1)){const s=getSet(i);renderer.compile(s.scene,camera);const k=sets.get(currentId);if(k){sets.delete(currentId);sets.set(currentId,k);}}},1600);
+  const ids=[...new Set(nodeOf(state).choices.map(c=>SHOTS[c.next]?.set).filter(Boolean))].filter(i=>!sets.has(i));setTimeout(async()=>{for(const i of ids.slice(0,1)){await ensure(i);if(phase==='move')return;const s=getSet(i);renderer.compile(s.scene,camera);const k=sets.get(currentId);if(k){sets.delete(currentId);sets.set(currentId,k);}}},1600);
 }
 function openBook(){const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));$('book').showModal();}
 // ---- Frame ---------------------------------------------------------------------------------
@@ -129,15 +132,18 @@ function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.cl
 async function boot(){
   const bar=$('bar'),tick=(p,t)=>{bar.style.width=p+'%';$('load-text').textContent=t;};tick(8,'Opening the house');
   const [garden,portrait,landscape,models,surfaces]=await Promise.all([image(GARDEN_JPEG),image(PORTRAIT_JPEG),image(LANDSCAPE_JPEG),prepareModels(),prepareSurfaces()]);art={garden,portrait,landscape,models,surfaces};tick(45,'Dressing the household');await wait(20);await prepareCast();
-  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputEncoding=T.sRGBEncoding;$('stage').append(renderer.domElement);camera=new T.PerspectiveCamera(44,1,.05,120);resize();addEventListener('resize',resize);controls(renderer.domElement);
+  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('stage').append(renderer.domElement);camera=new T.PerspectiveCamera(44,1,.05,120);resize();addEventListener('resize',resize);controls(renderer.domElement);
   sheet=new T.Mesh(new T.PlaneGeometry(.31,.19),new T.MeshBasicMaterial({map:letterMap(LETTER_QUOTE),side:T.DoubleSide}));sheet.visible=false;tick(70,'Lighting the lamps');await wait(20);
-  stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);tick(100,'');$('loader').classList.add('gone');
+  await ensure(TITLE.set);stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);tick(100,'');$('loader').classList.add('gone');
   const saved=loadState('story').state;$('begin').textContent=saved.revision&&!complete(saved)?'Continue the weekend':'Begin';$('fresh').hidden=!(saved.revision&&!complete(saved));phase='title';$('title').classList.add('on');
-  const go=s=>{ambience.start();ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
+  const go=async s=>{ambience.start();await voices.prepare();ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
   $('begin').onclick=()=>go(complete(saved)?createState():saved);$('fresh').onclick=()=>{clearState('story');go(createState());};
-  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('sound').onclick=()=>{const on=ambience.toggle();$('sound').textContent=on?'Sound on':'Sound off';};
+  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;};
+  $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
+  voices.find().then(voiceUi);
+  $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
   document.documentElement.dataset.ready='1';
 }
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-globalThis.ashbourne={jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(state.node);if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};
+globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(state.node);if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};

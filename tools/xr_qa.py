@@ -37,11 +37,14 @@ try:
                 req=pg.evaluate('xrSim.requested');check('Session asks for hands and floor only, no controllers',req=={'requiredFeatures':['local-floor','hand-tracking']})
                 shot(pg,'xr-stereo-doorway.jpg')
             s=xr(pg);check(f'Player starts at the doorway spot ({label})',abs(s['head'][0])<.01 and abs(s['head'][2]-2.55)<.01)
+            check(f'Both-hand drawing follows tracking ({label})',xr(pg)['gloves']=={'left':False,'right':False})
             hidden={}
             for choice in [':inspect',':read',':promise',':return',':ledger']:
                 h=xr(pg)['hidden'];hidden.update({choice:h} if h else {});press(pg,hand,choice)
             check(f'Whole excerpt completes ({label})',st(pg)['node']=='library_payoff',st(pg)['node'])
             check(f'No button is hidden by furniture at the doorway ({label})',not hidden,hidden)
+            check(f'Tracked hand is drawn and the other is not ({label})',xr(pg)['gloves']=={hand:True,('left' if hand=='right' else 'right'):False},xr(pg)['gloves'])
+            pg.wait_for_function('societyQA.getXR().voice.ready');check(f'Recorded line follows the story ({label})',xr(pg)['voice']['last']=='library_payoff',xr(pg)['voice'])
             press(pg,hand,'system:journal');check(f'Notebook opens ({label})',xr(pg)['mode']=='journal')
             t=xr(pg)['telemetry'];check(f'Only the intended releases are counted ({label})',t['hands'][hand]['releases']==6 and t['lateIntervals']==0,t)
             check(f'No script errors ({label})',not pg.errors,pg.errors);pg.context.close()
@@ -72,6 +75,16 @@ try:
         node=st(pg)['node'];pg.evaluate('xrSim.session.end()');pg.wait_for_function("document.querySelector('#xr-button').textContent==='Enter hands-only VR'")
         pg.evaluate('Object.assign(xrSim.head,{yaw:0})');enter(pg);check('Leaving and re-entering VR keeps the story place',st(pg)['node']==node and xr(pg) is not None)
         press(pg,'left','system:exit');pg.wait_for_function("document.querySelector('#xr-button').textContent==='Enter hands-only VR'");check('Exit VR button works by hand',True)
+        # 4b. No hands yet, the system palm gesture, and the headset's own recentre button.
+        pg.context.close();pg=visit();check('No warning before the hands have had time to appear',not xr(pg)['handsMissing']);pg.evaluate('xrSim.step(200)')
+        check('Panel asks for hands when none are seen',xr(pg)['handsMissing']);shot(pg,'xr-no-hands.jpg')
+        t=xr(pg)['targets'];ins=next(v for k,v in t.items() if k.endswith(':inspect'))
+        pg.evaluate("p=>{xrSim.palmIn=true;xrSim.pinch('right',p);xrSim.palmIn=false;xrSim.drop('right');xrSim.step(2)}",ins)
+        check('Pinching with the palm turned inward selects nothing',st(pg)['revision']==0 and not xr(pg)['handsMissing'])
+        pg.evaluate("p=>{xrSim.aim('right',p);xrSim.step(16)}",ins);shot(pg,'xr-hand-pointing.jpg');pg.evaluate("xrSim.drop('right');xrSim.step(2)")
+        pg.evaluate("Object.assign(xrSim.head,{x:.8,z:-.6});xrSim.space.dispatchEvent(new Event('reset'));xrSim.step(3)");s=xr(pg)
+        check('Recentring returns the player to their place',abs(s['head'][0])<.01 and abs(s['head'][2]-2.55)<.01,s['head'])
+        pg.evaluate('xrSim.session.end()');pg.wait_for_function("document.querySelector('#xr-button').textContent==='Enter hands-only VR'")
         # 5. Quality controller responds to sustained slowness and stays inside its cap.
         enter(pg);pg.evaluate('xrSim.step(180);xrSim.step(330,27.8)');q=pg.evaluate('societyQA.getQuestQuality()')
         check('Sustained slow frames raise foveation within its cap',q['requestedFoveation']==.25 and q['reportedFoveation']==.25,q)

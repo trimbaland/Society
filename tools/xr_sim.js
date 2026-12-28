@@ -10,7 +10,8 @@
   for(const c of [globalThis.WebGLRenderingContext,globalThis.WebGL2RenderingContext])if(c)for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
     const real=c.prototype[k];if(real)c.prototype[k]=function(...a){if(!sim.session||sim.draw)return real.apply(this,a);};
   }
-  const names=['index-finger-tip','thumb-tip','index-finger-phalanx-proximal'];
+  const finger=n=>['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'].map(j=>n+'-finger-'+j);
+  const names=['wrist','thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip',...['index','middle','ring','pinky'].flatMap(finger)];
   const quat=(yaw,pitch)=>{const a=Math.sin(yaw/2),b=Math.cos(yaw/2),c=Math.sin(pitch/2),d=Math.cos(pitch/2);return {x:b*c,y:a*d,z:-a*c,w:b*d};};
   function rigid(p,q){
     const {x,y,z,w}=q,m=new Float32Array([1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,p.x,p.y,p.z,1]);
@@ -24,11 +25,11 @@
   for(const c of [globalThis.WebGLRenderingContext,globalThis.WebGL2RenderingContext])if(c)c.prototype.makeXRCompatible=async()=>{};
   class Session extends EventTarget{
     constructor(){super();this.renderState={baseLayer:null,depthNear:.05,depthFar:30};this.visibilityState='visible';this.frameRate=sim.rate;this.supportedFrameRates=sim.hz;this.queue=new Map();this.next=1;this.ended=false;
-      this.sources=['left','right'].map(side=>({handedness:side,targetRayMode:'tracked-pointer',profiles:['generic-hand'],hand:new Map(names.map(n=>[n,{side,name:n}]))}));}
+      this.sources=['left','right'].map(side=>({handedness:side,targetRayMode:'tracked-pointer',profiles:['generic-hand'],targetRaySpace:{side,ray:true},hand:new Map(names.map(n=>[n,{side,name:n}]))}));}
     get inputSources(){return this.sources.filter(s=>sim.hands[s.handedness]);}
     updateRenderState(v){Object.assign(this.renderState,v);}
     async updateTargetFrameRate(v){this.frameRate=v;}
-    async requestReferenceSpace(){return new EventTarget();}
+    async requestReferenceSpace(){return sim.space=new EventTarget();}
     requestAnimationFrame(f){const id=this.next++;this.queue.set(id,f);return id;}
     cancelAnimationFrame(id){this.queue.delete(id);}
     async end(){if(this.ended)return;this.ended=true;sim.session=null;clock=null;this.dispatchEvent(Object.assign(new Event('end'),{session:this}));}
@@ -42,6 +43,7 @@
       const gl=s.renderState.baseLayer.gl,aspect=(gl.drawingBufferWidth/2)/gl.drawingBufferHeight,n=.05,z=30;
       const proj=new Float32Array([1/(t*aspect),0,0,0,0,1/t,0,0,0,0,-(z+n)/(z-n),-1,0,0,-2*z*n/(z-n),0]);
       return {transform:rigid({x:h.x,y:h.y,z:h.z},q),views:[-1,1].map((e,i)=>({eye:i?'right':'left',projectionMatrix:proj,transform:rigid({x:h.x+e*.032*r[0],y:h.y,z:h.z+e*.032*r[1]},q)}))};
+    },getPose(j){const h=sim.hands[j.side];if(!h||sim.palmIn)return null;return {transform:{position:h.ray.from,orientation:h.ray.q}};
     },getJointPose(j){const h=sim.hands[j.side];return h?{transform:{position:h[j.name]},radius:.008}:null;}};
     return f;
   }
@@ -52,7 +54,13 @@
     const c=Math.cos(h.yaw),s=Math.sin(h.yaw),from=near?[p[0],p[1]+.10,p[2]+.05]:[h.x+sx*c-.36*s,h.y-.32,h.z-sx*s-.36*c];
     const d=p.map((v,i)=>v-from[i]),l=Math.hypot(...d),u=d.map(v=>v/l),tip=near?[p[0],p[1]+.03,p[2]]:from.map((v,i)=>v+u[i]*.09);
     const o=(a)=>({x:a[0],y:a[1],z:a[2]});
-    sim.hands[side]={'index-finger-tip':o(tip),'index-finger-phalanx-proximal':o(from),'thumb-tip':{x:tip[0]+gap,y:tip[1],z:tip[2]}};
+    const h1=sim.hands[side]={'index-finger-tip':o(tip),'thumb-tip':{x:tip[0]+gap,y:tip[1],z:tip[2]}};
+    // A plausible flat hand behind the fingertip, enough to draw. The steadied ray runs from the palm to the target.
+    const flat=Math.hypot(u[0],u[2])||1,rx=near?1:-u[2]/flat,rz=near?0:u[0]/flat,k=side==='left'?-1:1;
+    const at=(back,across)=>({x:tip[0]-u[0]*back+rx*across*k,y:tip[1]-u[1]*back,z:tip[2]-u[2]*back+rz*across*k});
+    ['index','middle','ring','pinky'].forEach((f,i)=>finger(f).forEach((n,j)=>{h1[n]??=at([.16,.09,.045,.02,0][j]+[0,-.006,0,.018][i]*(j>0),i*.021);}));
+    h1.wrist=at(.185,.032);h1['thumb-metacarpal']=at(.15,-.012);h1['thumb-phalanx-proximal']=at(.105,-.035);const m=h1['thumb-phalanx-proximal'],t=h1['thumb-tip'];h1['thumb-phalanx-distal']={x:(m.x+t.x)/2,y:(m.y+t.y)/2,z:(m.z+t.z)/2};
+    const e=p.map((v,i)=>v-from[i]),el=Math.hypot(...e);h1.ray={from:o(from),q:quat(Math.atan2(-e[0],-e[2]),Math.asin(e[1]/el))};
     return Math.hypot(tip[0]-h.x,tip[1]-h.y,tip[2]-h.z);
   };
   sim.drop=side=>{sim.hands[side]=null;};

@@ -1,3 +1,7 @@
+# Library excerpt in VR, first headset try (28 December 2026)
+
+Drawn hands from tracked joints, the headset's steadied pointing ray (finger direction only as a fallback), a margin around the target while pinching, a prompt when no hands are seen, recentring, mipmapped panel text, and the recorded lines of this excerpt (`assets/audio/Library-Voices.mp3`, cut from Society-Voices-2.mp3). Verified with the simulated headset only. No physical Quest result yet.
+
 # Development checkpoint 0.12.1 — flicker, roof gap and light leaks fixed after the owner's first phone report (28 Dec); microphone reduced to one button. `tools/bake_scenes.cpp` now solves points in the plane of a wall or ceiling from just inside. `ashbourne.near(n)` nudges the depth range: pictures that change with it reveal surfaces sharing a plane.
 
 # Development checkpoint 0.12.0 — story twists (content 0.3.0), placeholder voices, arm poses and scene props. Room geometry and light unchanged. Lines still to record: everything performed around chapters 2–5 and the central lines of closed_account, night_fire, night_ashes, hale_design and dawn. Phone voice quality depends on the voices installed on the phone.

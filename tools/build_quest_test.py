@@ -1,12 +1,13 @@
 """Collect only the files the VR library scene loads, as a small static site for a headset test.
 
-The files are copied unchanged from the committed sources. The full game, its recordings and the
-artwork sources are left out. The output still needs a trusted HTTPS address; this script hosts nothing.
+The files are copied unchanged from the committed sources. The rest of the game, its full
+recording and the artwork sources are left out. The output still needs a trusted HTTPS address; this script hosts nothing.
 """
 import pathlib,re,shutil,sys
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 IMPORT=re.compile(r"""(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+)['"]""")
 LOCAL=re.compile(r"""(?:src|href)="\./([^"]+\.(?:js|css|svg))\"""")
+AUDIO=re.compile(r"'\./(assets/audio/[^']+)'")
 STUB='<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=./library.html"><title>Society</title><a href="./library.html">Open the library scene</a>\n'
 def files():
     found=[];todo=LOCAL.findall((ROOT/'library.html').read_text())
@@ -15,7 +16,8 @@ def files():
         if rel in found:continue
         found.append(rel)
         if rel.startswith(('src/','story/')) and rel.endswith('.js'):
-            for dep in IMPORT.findall((ROOT/rel).read_text()):
+            source=(ROOT/rel).read_text();todo+=AUDIO.findall(source)
+            for dep in IMPORT.findall(source):
                 todo.append((ROOT/rel).parent.joinpath(dep).resolve().relative_to(ROOT).as_posix())
     return sorted(found+['vendor/LICENSE-three.txt','docs/MODEL_CREDITS.md','docs/MATERIAL_CREDITS.md','docs/CHARACTER_CREDITS.md'])
 def build(output):

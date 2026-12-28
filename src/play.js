@@ -153,11 +153,12 @@ async function boot(){
   sheet=new T.Mesh(new T.PlaneGeometry(.31,.19),new T.MeshBasicMaterial({map:letterMap(LETTER_QUOTE),side:T.DoubleSide}));sheet.visible=false;tick(70,'Lighting the lamps');await wait(20);
   await ensure(TITLE.set);stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);tick(100,'');$('loader').classList.add('gone');
   const saved=loadState('story').state;$('begin').textContent=saved.revision&&!complete(saved)?'Continue the weekend':'Begin';$('fresh').hidden=!(saved.revision&&!complete(saved));phase='title';$('title').classList.add('on');
-  const go=async s=>{ambience.start();await voices.prepare();ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
+  let starting=false,voicesFound=false;const finding=voices.find().then(()=>{voicesFound=true;},()=>{voicesFound=true;});
+  const go=async s=>{if(starting)return;starting=true;ambience.start();if(!voicesFound)$('begin').textContent='Calling the cast…';await finding;if(voices.ready&&!await voices.prepare())note('The voices could not be played on this device. Captions will carry the story.');ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
   $('begin').onclick=()=>go(complete(saved)?createState():saved);$('fresh').onclick=()=>{clearState('story');go(createState());};
   $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;$('no-voices').hidden=voices.ready;};
   $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
-  voices.find().then(voiceUi);
+  finding.then(voiceUi);
   $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
   document.documentElement.dataset.ready='1';
 }

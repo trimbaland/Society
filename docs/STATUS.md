@@ -1,6 +1,10 @@
+# Development checkpoint 0.8.1 — the cast recording ships with the game
+
+`assets/audio/Society-Voices-2.mp3` (supplied by the owner) is bundled and loads by itself. It covers chapter 1 and the central line of each later scene; the rest is captioned.
+
 # Development checkpoint 0.8.0 — environments rebuilt to the Places standard
 
-Reviewed only as software renders on a desktop at phone and wide sizes. Not measured: phone frame rate, headset. The picture stage adds a multisampled half-float target and a glow chain, which must be reconsidered for headset use. The voice recording is still not bundled (the host is blocked here), so the game is silent until the player adds the file. Places itself was read, not modified.
+Reviewed only as software renders on a desktop at phone and wide sizes. Not measured: phone frame rate, headset. The picture stage adds a multisampled half-float target and a glow chain, which must be reconsidered for headset use. Places itself was read, not modified.
 
 # Earlier: checkpoint 0.7.0 — the women rebuilt
 

@@ -33,3 +33,4 @@ test('chapter one is recorded in full, and a file is recognised by its length',(
   assert.equal(recordingFor(474.1),RECORDINGS[0]);assert.equal(recordingFor(213.9),RECORDINGS[1]);assert.equal(recordingFor(60),null);
   for(const r of RECORDINGS){const [at,len]=Object.values(r.cues).at(-1);assert.ok(at+len<=r.total);}
 });
+test('the cast recording ships with the game',async()=>{const {statSync,readFileSync}=await import('node:fs');assert.ok(statSync(new URL('../assets/audio/Society-Voices-2.mp3',import.meta.url)).size>4e6);assert.match(readFileSync(new URL('../src/voices.js',import.meta.url),'utf8'),/BUNDLED=true/);});

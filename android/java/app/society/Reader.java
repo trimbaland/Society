@@ -44,7 +44,6 @@ final class Reader {
                 out.voiced(key, false);
             }
         });
-        if (ok) fetchBritish();
         for (Runnable job : waiting) job.run();
         waiting.clear();
     }
@@ -81,23 +80,6 @@ final class Reader {
             if (speech.synthesizeToFile(text, new Bundle(), part(key), key) != TextToSpeech.SUCCESS) out.voiced(key, false);
         } catch (RuntimeException broken) {
             out.voiced(key, false);
-        }
-    }
-
-    /** If the phone has no British voices yet, asking for one is how its speech service knows to download them. */
-    private void fetchBritish() {
-        try {
-            Voice missing = null;
-            for (Voice v : speech.getVoices()) {
-                if (!v.getName().startsWith("en-gb-x-") || v.isNetworkConnectionRequired()) continue;
-                if (!v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) return;
-                missing = v;
-            }
-            if (missing == null) return;
-            speech.setVoice(missing);
-            speech.synthesizeToFile("Good evening.", new Bundle(), part("warm"), "warm");
-        } catch (RuntimeException none) {
-            // The voices already on the phone will do.
         }
     }
 

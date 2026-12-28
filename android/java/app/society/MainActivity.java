@@ -34,6 +34,9 @@ public class MainActivity extends Activity implements Microphone.Out {
         WindowManager.LayoutParams look = getWindow().getAttributes();
         look.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         getWindow().setAttributes(look);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().setNavigationBarColor(0);
+        getWindow().setStatusBarColor(0);
         microphone = new Microphone(getApplicationContext(), this);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web = new WebView(this);

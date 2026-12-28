@@ -42,7 +42,7 @@ try:
             assert time.time()-t<900,js("JSON.stringify(ashbourne.get())")
         js("document.getElementById('mic').click()") # microphone off while the test recording is placed
         lines=json.loads(js("JSON.stringify([...document.querySelectorAll('.opt')].map(b=>b.textContent))"));want=lines[turn%len(lines)];node=js("ashbourne.get().node")
-        fit=js("(()=>{const r=document.getElementById('mic').getBoundingClientRect();return [Math.round(r.bottom),innerHeight,innerWidth,screen.height]})()");print('microphone bottom, page height, width, screen',fit);assert fit[0]<=fit[1]-8,fit
+        fit=js("(()=>{const r=document.getElementById('mic').getBoundingClientRect();return [Math.round(r.bottom),innerHeight,innerWidth,screen.height]})()");print('microphone bottom, page height, width, screen',fit);assert fit[0]<=fit[1]-30,fit
         say(want);js("document.getElementById('mic').click()");s=time.time();shot(f'phone-listening-{turn}.png')
         while js("ashbourne.get().phase")=='choose':
             assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)

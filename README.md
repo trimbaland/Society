@@ -2,6 +2,11 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.9.0 — say your line, hands-free
+
+- Android app with the microphone built in: when the choices appear it is already listening; say a line and the scene goes on. Whisper runs on the phone. Tapping always works, and the microphone button turns listening off.
+- In the browser page, the older tap-to-dictate and typed fallbacks remain.
+
 ## v0.8.0 — the house at the standard of Places
 
 - All six rooms and the garden front rebuilt on the owner's photographic materials and paintings, with carved chimneypieces, open grates, gilt frames, swagged curtains, mirrors that reflect the room, dressed tables, palms, flowers and clocks.

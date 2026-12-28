@@ -1,3 +1,11 @@
+# Development checkpoint 0.9.0 — hands-free lines on Android
+
+The Android app (`android/`) runs the same game offline and opens the microphone whenever it is the player's turn. `Turn.java` decides when they have started and stopped; Whisper base.en (whisper.cpp v1.9.6, the engine and pinned model used by Pocket Voice) turns it into words on the phone, told which lines are on screen; `src/speech.js` matches the words to a choice. Audio is never stored or sent, and the app has no internet permission.
+
+Measured: 61/61 cast lines matched and 0/61 unrelated lines accepted, on a desktop (`android/test/Bench.java`); the whole story by simulated voice (`tools/voice_qa.py`); two spoken lines through the installed app on an Android 14 emulator (`tools/phone_qa.py`, synthetic voice fed in place of the microphone). Not measured: a real microphone, the owner's voice, speed, heat and battery on a real phone.
+
+Build: the Android parts workflow leaves the shell, library and model on `android-parts`; `tools/pack_android.py` adds the game and signs it. The signing key is not in the repository.
+
 # Development checkpoint 0.8.1 — the cast recording ships with the game
 
 `assets/audio/Society-Voices-2.mp3` (supplied by the owner) is bundled and loads by itself. It covers chapter 1 and the central line of each later scene; the rest is captioned.

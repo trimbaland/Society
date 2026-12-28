@@ -50,6 +50,9 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: python3 tools/phone_qa.py /tmp/test.apk
+      - name: Keep the screenshots beside the parts
+        if: always()
+        run: cd /tmp/w && cp "$GITHUB_WORKSPACE"/evidence/*.png . && git add -A && git commit -qm "Screenshots for ${GITHUB_SHA}" && git push -f origin HEAD:android-parts
       - uses: actions/upload-artifact@v4
         if: always()
         with:

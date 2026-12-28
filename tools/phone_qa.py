@@ -33,9 +33,8 @@ try:
     print('ready after',round(time.time()-t),'s; Whisper supported:',js('SocietyMic.supported()'),'; WebView',js('navigator.userAgent')[-60:]);shot('phone-title.png')
     assert js('SocietyMic.supported()')
     said=[]
-    js("document.getElementById('begin').click()")
+    js("window.lines=[];new MutationObserver(()=>{const e=document.querySelector('.said.mine .words');if(e&&lines.at(-1)!==e.textContent)lines.push(e.textContent);}).observe(document.body,{childList:true,subtree:true});document.getElementById('begin').click()")
     for turn in range(2):
-        first=js("Object.keys(1)&&1")
         while js("ashbourne.get().phase")!='choose':
             # Put the next line in place while the characters are still talking.
             if js("ashbourne.get().phase")=='speak':js("ashbourne.skip()")
@@ -46,7 +45,7 @@ try:
         say(want);js("document.getElementById('mic').click()");s=time.time();shot(f'phone-listening-{turn}.png')
         while js("ashbourne.get().phase")=='choose':
             assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)
-        got=js("document.querySelector('.said.mine .words')?.textContent");assert got and got.strip()==want.strip(),(want,got);said.append((node,want,round(time.time()-s,1)))
+        got=js("lines.at(-1)");assert got and got.strip()==want.strip(),(want,got);said.append((node,want,round(time.time()-s,1)))
     shot('phone-reply.png');print('SPOKEN, NOT TAPPED',said)
     crash=adb('logcat','-d','-b','crash');assert 'app.society' not in crash,crash[-3000:];print('PHONE TEST PASSED')
 except BaseException:

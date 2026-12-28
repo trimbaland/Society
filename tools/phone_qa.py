@@ -53,4 +53,6 @@ try:
     shot('phone-reply.png');print('SPOKEN, NOT TAPPED',said)
     crash=adb('logcat','-d','-b','crash');assert 'app.society' not in crash,crash[-3000:];print('PHONE TEST PASSED')
 except BaseException:
-    shot('phone-failed.png');print(adb('logcat','-d')[-6000:]);raise
+    shot('phone-failed.png');import re
+    print('CRASH BUFFER',adb('logcat','-d','-b','crash',check=False)[-3500:]);log=adb('logcat','-d','-b','all',check=False).split('\n')
+    print('WHY',*[l[:260] for l in log if re.search(r'app\.society|lmkd|lowmemorykiller|am_kill|am_proc_died|Fatal signal|FATAL EXCEPTION|has died|render_process_gone|tombstone',l)][-60:],sep='\n');raise

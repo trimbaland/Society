@@ -17,9 +17,9 @@ try:
         g.goto(f'http://127.0.0.1:{PORT}/',wait_until='load');g.wait_for_function("document.documentElement.dataset.ready==='1'",timeout=90000);g.click('#begin')
         def until(phase):
             for _ in range(1500):
-                q=g.evaluate('ashbourne.get()')
+                q=g.evaluate('({...ashbourne.get(),open:fake.lines})') # both in one look: the turn can pass between two
                 if q['phase']=='speak':
-                    assert g.evaluate('fake.lines')is None,'the microphone was open while a character spoke';g.evaluate('ashbourne.skip()')
+                    assert q['open']is None,'the microphone was open while a character spoke';g.evaluate('ashbourne.skip()')
                 if q['phase']==phase:return q
                 g.wait_for_timeout(50)
             raise AssertionError((phase,q))

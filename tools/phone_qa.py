@@ -47,7 +47,8 @@ try:
         while js("ashbourne.get().phase")=='choose':
             assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)
         got=js("lines.at(-1)");assert got and got.strip()==want.strip(),(want,got);said.append((node,want,round(time.time()-s,1)))
-    print('PLACEHOLDER VOICE ENGINE',js('SocietyMic.voices()'));print('PLACEHOLDER LINES',js("(async()=>{const o=[];for(const [w,l,x] of [['margaret','en-GB','f'],['lord','en-GB','m'],['vivienne','en-US','f']]){const k='test-'+w;const ok=await new Promise(r=>{const was=globalThis.societyVoice;globalThis.societyVoice=(a,b)=>{was?.(a,b);if(a===k)r(b);};SocietyMic.voice(k,'There is a dead man in clause nine.',l,x,'none',1,1);setTimeout(r,30000,'late');});let n=0;if(ok===true)n=(await (await fetch('/voice/'+k+'.wav')).arrayBuffer()).byteLength;o.push([w,ok,n]);}return JSON.stringify(o)})()"))
+    got=json.loads(js("""(async()=>{const {STAND_INS}=await import('/src/standin.js'),o=[];for(const [w,v] of Object.entries(STAND_INS)){const k=w+'-test';const ok=await new Promise(r=>{const was=globalThis.societyVoice;globalThis.societyVoice=(a,b)=>{was?.(a,b);if(a===k)r(b);};SocietyMic.voice(k,'There is a dead man in clause nine.',v.lang,v.sex,v.want.join(' '),v.pitch,v.rate);setTimeout(r,40000,'late');});let n=0;if(ok===true)n=(await (await fetch('/voice/'+k+'.wav')).arrayBuffer()).byteLength;o.push([w,ok,n]);}return JSON.stringify(o)})()"""))
+    print('PLACEHOLDER LINES',got);print('PLACEHOLDER VOICES',js('SocietyMic.voices()'));assert all(ok is True and n>8000 for _,ok,n in got),got
     shot('phone-reply.png');print('SPOKEN, NOT TAPPED',said)
     crash=adb('logcat','-d','-b','crash');assert 'app.society' not in crash,crash[-3000:];print('PHONE TEST PASSED')
 except BaseException:

@@ -20,6 +20,7 @@ final class Reader {
     private final List<Runnable> waiting = new ArrayList<>();
     private TextToSpeech speech;
     private Boolean works;
+    private final java.util.Map<String, String> picked = new java.util.TreeMap<>();
 
     Reader(Context context, Out out) {
         this.out = out;
@@ -75,6 +76,7 @@ final class Reader {
             boolean wanted = voice != null && listed(voice.getName(), want.split(" ")) >= 0;
             speech.setPitch(wanted ? pitch : pitch * ("m".equals(sex) ? 0.82f : 1.06f));
             speech.setSpeechRate(rate);
+            picked.put(key.substring(0, Math.max(0, key.indexOf('-'))), voice == null ? "default" : voice.getName());
             if (speech.synthesizeToFile(text, new Bundle(), part(key), key) != TextToSpeech.SUCCESS) out.voiced(key, false);
         } catch (RuntimeException broken) {
             out.voiced(key, false);
@@ -112,7 +114,9 @@ final class Reader {
         if (works == null) return "starting";
         if (!works) return "none";
         Set<Voice> all = speech.getVoices();
-        return speech.getDefaultEngine() + " " + (all == null ? 0 : all.size());
+        StringBuilder names = new StringBuilder();
+        if (all != null) for (Voice v : all) if ("en".equals(v.getLocale().getLanguage()) && !v.isNetworkConnectionRequired()) names.append(' ').append(v.getName()).append(v.getFeatures());
+        return speech.getDefaultEngine() + " " + (all == null ? 0 : all.size()) + " " + picked + names;
     }
 
     synchronized void close() { speech.shutdown(); }

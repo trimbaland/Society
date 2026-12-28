@@ -130,7 +130,7 @@ def make(k):
     def string(path,r,bone):
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))];m=int(L[-1]/(2.02*r))
         for s in np.linspace(0,L[-1],m,endpoint=False):pearls.append([*[float(np.interp(s,L,path[:,i])) for i in range(3)],r,bone])
-    nkv=np.where((np.arange(len(p))<13380)&(arm<.6)&(p[:,1]>1.36)&(p[:,1]<1.56))[0];Nd=p[nkv];a=np.linspace(-np.pi,np.pi,241)
+    nkv=np.where((np.arange(len(p))<13380)&(arm<(.6 if k=='vivienne' else .05))&(p[:,1]>1.36)&(p[:,1]<1.56))[0];Nd=p[nkv];a=np.linspace(-np.pi,np.pi,241)
     def lie(yf,out):
         tr=T['body'];tr=tr[np.isin(tr,nkv).all(1)];uu=np.arctan2(p[:,0],p[:,2]+.035)/(2*np.pi)+.5;tr=tr[np.ptp(uu[tr],axis=1)<.5];_,z_,_=raster(tr,np.c_[uu*240,(p[:,1]-1.36)/.2*200,np.hypot(p[:,0],p[:,2]+.035)],np.ones((len(p),1)),240,200);y_=yf(a);i=np.clip(((a/(2*np.pi)+.5)*240).astype(int),0,239);j=np.clip(((y_-1.36)/.2*200).astype(int),0,199);r_=z_[j,i];ok=r_>0;r_=np.interp(a,a[ok],r_[ok])
         from scipy.ndimage import gaussian_filter1d;r_=gaussian_filter1d(r_,3,mode='wrap')+out;return np.c_[np.sin(a)*r_,y_,np.cos(a)*r_-.035]

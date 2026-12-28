@@ -7,7 +7,7 @@ import {SHOTS} from '../src/staging3d.js';
 import {PinchGate,spotOffset} from '../src/pinch.js';
 const go=(state,ids)=>ids.reduce((s,id)=>choose(s,id),state);
 const base=['ask_invite','honest','vivienne','small','wait','accept','plain','inspect','read','promise','return','ledger','next','why','ask_will','mercy','inventory','private','now'];
-const extra=([terrace,night,library])=>[terrace,'truth',night,'unsure','fair',library,'name','say'];
+const extra=([terrace,night,library,fire='why'])=>[terrace,'truth','who',night,'unsure','fair',library,'name',fire,'book','want','go','say'];
 const full=(last,end)=>go(createState(),[...base,...extra(last),end]);
 test('content schema is valid',()=>assert.deepEqual(validateContent(),[]));
 test('guest ending requires corroboration and testimony',()=>{
@@ -17,8 +17,8 @@ test('guest ending requires corroboration and testimony',()=>{
 test('opportunist ending with alliance',()=>assert.equal(endingOf(full(['ally','bargain','refuse'],'ally')).title,'A Seat at the Table'));
 test('hybrid ending reachable',()=>assert.equal(endingOf(full(['listen','bargain','protect'],'mixed')).title,'A Useful Truth'));
 test('unresolved ending with every lead refused',()=>{
-  const state=go(createState(),['polite','travel','listen','soup','rescue','neutral','ease','decline','hale','decline','next','kind','leave','mercy','continue','silence','cost','no','dodge','abstain','repay','tired','leave','careful','quiet','leave']);
-  assert.equal(endingOf(state).title,'The Unfinished Invitation');assert.equal(Object.keys(state.facts).length,1);
+  const state=go(createState(),['polite','travel','listen','soup','rescue','neutral','ease','decline','hale','decline','next','kind','leave','mercy','continue','silence','cost','no','dodge','debt','abstain','repay','tired','leave','careful','why','thomas','asked','james','quiet','leave']);
+  assert.equal(endingOf(state).title,'The Unfinished Invitation');assert.deepEqual(Object.keys(state.facts).sort(),['E01_INVITE','E10_WITNESS','E11_FORTUNE','E12_DESIGN']);
 });
 test('refusal opens alternate documented copy; slice completes',()=>{
   const state=go(createState('slice'),['decline','hale','read_copy']);
@@ -52,7 +52,7 @@ test('save recovery uses prior valid backup',()=>{
 });
 test('all guard-equivalent reachable states terminate and all authored nodes/choices are reachable',()=>{
   // Projection includes every field used by guards, not irrelevant flavour state.
-  const key=s=>JSON.stringify([s.mode,s.node,Object.keys(s.facts).sort(),!!s.flags.hale_copy_route,!!s.flags.lord_confirmation,!!s.flags.thomas_exposed,s.trust.vivienne,s.promises.vivienne??null]);
+  const key=s=>JSON.stringify([s.mode,s.node,Object.keys(s.facts).sort(),!!s.flags.hale_copy_route,!!s.flags.lord_confirmation,!!s.flags.thomas_exposed,!!s.flags.witness_burned,s.trust.vivienne,s.promises.vivienne??null]);
   const seen=new Set(),nodes=new Set(),endings=new Set(),edges=new Set(),stack=[createState(),createState('slice')];let steps=0;
   while(stack.length){const s=stack.pop();const k=key(s);if(seen.has(k))continue;seen.add(k);nodes.add(s.node);steps++;
     assert.ok(steps<100000,'bounded state graph');
@@ -86,6 +86,23 @@ test('everyone who speaks is staged where Arthur can see them, and every beat ca
   assert.ok(heard.size>90);
 });
 test('Thomas knows whether the Captain has spoken to him',()=>{
-  const run=war=>go(createState(),[...base.slice(0,-1),war,'listen','truth','independent','unsure','fair']);
+  const run=war=>go(createState(),[...base.slice(0,-1),war,'listen','truth','who','independent','unsure','fair']);
   const told=beatsBefore(run('thomas')),not=beatsBefore(run('now'));assert.equal(told.length,1);assert.equal(not.length,1);assert.notEqual(told[0].key,not[0].key);
+});
+
+test('burning the receipt closes the honest ending, and the house notices',()=>{
+  const before=[...base,...extra(['listen','independent','protect','burn'])],s=go(createState(),before);
+  assert.ok(!choicesFor(s).some(c=>c.id==='disclose'));assert.ok(choicesFor(s).some(c=>c.id==='mixed'));
+  assert.match(beatsBefore(s).at(-1).text,/burned/);assert.match(beatsBefore(choose(s,'leave')).at(-1).text,/grate/);
+  const kept=go(createState(),[...base,...extra(['listen','independent','protect','keep'])]);assert.match(beatsBefore(kept).at(-1).text,/two names/);
+});
+test('the receipt can still be saved at the fire by someone who missed it earlier',()=>{
+  const s=go(createState(),['polite','travel','listen','soup','rescue','neutral','ease','inspect','read','promise','return','ledger','next','why','ask_will','mercy','inventory','silence','now','no','dodge','who','abstain','unsure','fair','protect','name','keep','initials','want','go','say','disclose']);
+  assert.equal(endingOf(s).title,'A Proper Reckoning');
+});
+test('every line has a recording or a placeholder voice to speak it',async()=>{
+  const {CUES}=await import('../src/voices.js'),{STAND_INS}=await import('../src/standin.js'),{PEOPLE}=await import('../story/content.js');
+  for(const who of Object.keys(PEOPLE))if(who!=='arthur')assert.ok(STAND_INS[who],who);
+  const keys=new Set();for(const [id,n] of Object.entries(NODES)){keys.add(id);SCRIPT[id].before.forEach((_,i)=>keys.add(`${id}.b${i}`));for(const c of n.choices)for(const b of beatsReply(id,c.id))keys.add(b.key);}
+  for(const k of Object.keys(CUES))assert.ok(keys.has(k),'recording with no line: '+k);
 });

@@ -14,15 +14,17 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Runs the bundled game offline and gives it the microphone. The app has no internet permission. */
-public class MainActivity extends Activity implements Microphone.Out {
+public class MainActivity extends Activity implements Microphone.Out, Reader.Out {
     private static final String HOST = "society.local";
     private WebView web;
     private Microphone microphone;
+    private Reader reader;
     private boolean asking, front;
     private String wanted;
 
@@ -38,6 +40,7 @@ public class MainActivity extends Activity implements Microphone.Out {
         getWindow().setNavigationBarColor(0);
         getWindow().setStatusBarColor(0);
         microphone = new Microphone(getApplicationContext(), this);
+        reader = new Reader(getApplicationContext(), this);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web = new WebView(this);
         web.setBackgroundColor(0xFF0D1512);
@@ -50,6 +53,8 @@ public class MainActivity extends Activity implements Microphone.Out {
                 String path = request.getUrl().getPath();
                 if (HOST.equals(request.getUrl().getHost()) && path != null && !path.contains("..")) {
                     try {
+                        if (path.startsWith("/voice/") && path.endsWith(".wav") && Reader.proper(path.substring(7, path.length() - 4)))
+                            return new WebResourceResponse("audio/wav", null, new FileInputStream(reader.file(path.substring(7, path.length() - 4))));
                         return new WebResourceResponse(type(path), "UTF-8", getAssets().open("game" + path));
                     } catch (IOException missing) {
                         // Falls through to not found.
@@ -110,6 +115,12 @@ public class MainActivity extends Activity implements Microphone.Out {
         }
     }
 
+    @Override public void voiced(final String key, final boolean ok) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() { if (Reader.proper(key)) web.evaluateJavascript("window.societyVoice&&societyVoice('" + key + "'," + ok + ")", null); }
+        });
+    }
+
     private boolean allowed() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
 
     private void begin(String lines) {
@@ -148,6 +159,7 @@ public class MainActivity extends Activity implements Microphone.Out {
 
     @Override
     protected void onDestroy() {
+        reader.close();
         web.destroy();
         super.onDestroy();
     }
@@ -168,6 +180,12 @@ public class MainActivity extends Activity implements Microphone.Out {
         private final boolean supported = Ear.supported();
 
         @JavascriptInterface public boolean supported() { return supported; }
+
+        /** Writes a line in the phone's own voice; societyVoice(key, ok) says when it can be fetched from /voice/key.wav. */
+        @JavascriptInterface public void voice(String key, String text, String lang, String sex, String want, float pitch, float rate) {
+            reader.read(key, text, lang, sex, want, pitch, rate);
+        }
+        @JavascriptInterface public String voices() { return reader.about(); }
 
         /** Asks for the microphone once and loads the model, so the first line is quick. */
         @JavascriptInterface public void prepare() {

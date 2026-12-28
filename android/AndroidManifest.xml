@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.society"
-    android:versionCode="4" android:versionName="0.11.1">
+    android:versionCode="5" android:versionName="0.12.0">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application android:label="Society" android:icon="@drawable/icon" android:largeHeap="true" android:allowBackup="true"
         android:extractNativeLibs="true"

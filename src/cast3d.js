@@ -4,6 +4,7 @@ import {THOMAS} from '../assets/characters/thomas.js';
 import {decodeCharacter} from './character.js';
 import {dressWoman,preparePeople,mountHead,weave,WEAVE_GLSL} from './women3d.js';
 import {figureLight,lightFigure} from './figure-light.js';
+import {armPoses,stanceOf} from './pose3d.js';
 const T=globalThis.THREE;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const bump=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
@@ -42,6 +43,7 @@ const FACE_VERTEX=`#include <begin_vertex>
   float corner=exp(-pow((abs(rest.x)-0.030)/0.010,2.0))*exp(-pow((rest.y-1.5735)/0.011,2.0))*smoothstep(0.04,0.07,rest.z);
   transformed.y+=uSmile*0.0042*corner;`;
 const FACE_FRAGMENT=`#include <map_fragment>
+  if(uSit>0.5&&vRest.y<0.94&&vRest.y>0.56&&vRest.z<-0.045)discard; // seated: the coat-tails are behind him
   vec3 c0=diffuseColor.rgb;float hi=max(c0.r,max(c0.g,c0.b)),lo=min(c0.r,min(c0.g,c0.b)),sat=(hi-lo)/max(hi,0.001),lum=dot(c0,vec3(0.2126,0.7152,0.0722));
 #ifdef WEAVE
   float over=vRest.y-1.497-clamp(0.028-vRest.z,-0.02,0.13)*0.44;
@@ -83,13 +85,13 @@ const FACE_FRAGMENT=`#include <map_fragment>
 function headMaterial(id,src,look,state){
   const m=new T.MeshStandardMaterial({map:src.map,normalMap:src.normal,roughnessMap:src.orm,roughness:1,metalness:0,envMapIntensity:.3,skinning:true});
   m.normalScale.set(.8,.8);
-  const u={uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
+  const u={uSit:state.sit,uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
     uSkin:{value:new T.Vector3(...look.skin)},uHair:{value:rgb(look.hair)},uLips:{value:rgb(look.lips??'#a06058')},uCoat:{value:rgb(look.coat??'#111111')},uTrousers:{value:rgb(look.trousers??'#444444')},uTie:{value:rgb(look.tie??'#111111')}};
   if(look.head){m.defines={...m.defines,WEAVE:1};const w=weave(id);u.uWeave={value:w.map};u.uWeaveScale={value:w.scale};}
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);lightFigure(s,state.light);
     s.vertexShader='attribute vec3 rest;varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n#endif\nuniform float uTalk,uSmile;\n'+s.vertexShader.replace('#include <begin_vertex>',FACE_VERTEX);
-    s.fragmentShader='varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n'+WEAVE_GLSL+'#endif\nuniform float uTalk,uBlink,uAge,uLipMix,uTieMix;uniform vec3 uSkin,uHair,uLips,uCoat,uTrousers,uTie;\n'+s.fragmentShader.replace('#include <map_fragment>',FACE_FRAGMENT);};
-  m.customProgramCacheKey=()=>'ashbourne-face-3';return m;
+    s.fragmentShader='varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n'+WEAVE_GLSL+'#endif\nuniform float uSit,uTalk,uBlink,uAge,uLipMix,uTieMix;uniform vec3 uSkin,uHair,uLips,uCoat,uTrousers,uTie;\n'+s.fragmentShader.replace('#include <map_fragment>',FACE_FRAGMENT);};
+  m.customProgramCacheKey=()=>'ashbourne-face-4';return m;
 }
 function legWeights(p,j,w){ // hand the source root weights below the hip to jointed legs
   const J=new Uint16Array(j),W=new Float32Array(w);
@@ -109,9 +111,9 @@ function subset(d,rest,j,w,keep){ // copy only the chosen triangles
 // Everything of the scan below the collar's edge: the linen and coat stay, his neck and head go.
 function below(d){return t=>{let y=0,z=0;for(const i of t){y+=d.p[i*3+1]/3;z+=d.p[i*3+2]/3;}
   if(y<1.47)return true;const h=y-1.497-clamp(.028-z,-.02,.13)*.44;return h<.030;};}
-let seedCount=0;
+const AX=new T.Vector3(1,0,0);let seedCount=0;
 export function createActor(id){
-  const look=LOOKS[id],f=look.sex==='f',state={talk:{value:0},smile:{value:0},blink:{value:0},brow:{value:0},light:figureLight()},actor=new T.Group();actor.name=id;
+  const look=LOOKS[id],f=look.sex==='f',state={talk:{value:0},smile:{value:0},blink:{value:0},brow:{value:0},sit:{value:0},light:figureLight()},actor=new T.Group();actor.name=id;
   let bones,inner;
   if(f){const w=dressWoman(id,null,state);bones=w.bones;inner=w.group;actor.add(inner);
     if(id==='hale'){const km=new T.MeshStandardMaterial({color:'#8b7a4e',roughness:.35,metalness:.8}),at=w.data.bones[SPINE].at;for(let i=0;i<5;i++){const o=new T.Mesh(new T.BoxGeometry(.0045,.052+.008*(i%2),.003),km),ring=new T.Mesh(new T.TorusGeometry(.0065,.0016,6,14),km);o.position.set(-.095-i*.006-at[0],1.000-at[1],.088-i*.004-at[2]);o.rotation.set(.08,-.5,(i-2)*.13);ring.position.y=.034;o.add(ring);bones[SPINE].add(o);}}
@@ -128,7 +130,9 @@ export function createActor(id){
   inner.scale.setScalar(look.height/1.77);
   const seed=++seedCount*1.7,m={id,actor,bones,look,pose:'stand',lookAt:null,speaking:false,energy:0,path:null,speed:.78,nod:0,away:0,smileTo:0};
   let blinkAt=1+seed%3,stride=0,last=0,talk=0,gesture=0;
-  const target={};const to=(b,ax,v,k)=>{const r=bones[b].rotation;r[ax]+=(v-r[ax])*k;};
+  if(f)for(const i of [LU,RU]){bones[i].position.y-=.020;bones[i].position.x*=.955;} // shoulders down
+  const ARM=armPoses(bones.map((b,i)=>{let y=[0,0,0];for(let o=b;o?.isBone;o=o.parent)y=[y[0]+o.position.x,y[1]+o.position.y,y[2]+o.position.z];return y;}),look.girth??0),mix=new T.Quaternion();
+  const to=(b,ax,v,k)=>{const r=bones[b].rotation;r[ax]+=(v-r[ax])*k;};
   const world=new T.Vector3(),local=new T.Vector3();
   m.place=(x,z,face=0,pose='stand')=>{actor.position.set(x,0,z);actor.rotation.y=face;m.pose=pose;m.path=null;last=0;};
   m.walkTo=(x,z,face)=>{m.path={x,z,face};};
@@ -146,12 +150,15 @@ export function createActor(id){
     to(HEAD,'y',yaw*.70+.03*Math.sin(t*.7+seed)+gesture*.045*Math.sin(t*2.1+seed),snap);to(HEAD,'x',pitch*.8+gesture*.030*Math.sin(t*3.3)+m.nod*.20*Math.sin(t*7),snap);to(HEAD,'z',gesture*.035*Math.sin(t*1.3+seed)+.014*sway,snap);
     to(SPINE,'y',yaw*.24+.016*sway,slow);to(SPINE,'x',(look.stoop??0)+.007*breathe+(m.pose==='sit'?.05:0),slow);to(SPINE,'z',.012*sway,slow);bones[SPINE].scale.z=1+.006*breathe;
     const sw=Math.sin(stride),cw=Math.cos(stride);
-    if(m.pose==='sit'){inner.position.y+=(-.46-inner.position.y)*1;to(LT,'x',-1.45,snap);to(RT,'x',-1.45,snap);to(LS,'x',1.45,snap);to(RS,'x',1.45,snap);}
+    if(m.pose==='sit'){inner.position.y+=(-.43-inner.position.y)*1;to(LT,'x',-1.55,snap);to(RT,'x',-1.55,snap);to(LS,'x',1.50,snap);to(RS,'x',1.50,snap);}
     else{inner.position.y=walking*.012*Math.abs(cw);to(LT,'x',-.42*sw*walking,snap);to(RT,'x',.42*sw*walking,snap);to(LS,'x',walking*.55*Math.max(0,-cw),snap);to(RS,'x',walking*.55*Math.max(0,cw),snap);}
-    const relaxed=[-.31,-.10,-.07],clasp=f?[-.26,-1.02,-.90]:relaxed;const arms=m.pose==='sit'?[-.20,-1.15,-.42]:m.pose==='carry'?[-.26,-1.38,-.22]:m.pose==='relaxed'?relaxed:clasp;
-    for(const [s,U,F] of [[-1,LU,LF],[1,RU,RF]]){const g=gesture*(s>0?1:.35),wave=.5+.5*Math.sin(t*1.9+seed+s);
-      to(U,'z',s*arms[0]*-1*-1,snap*.6);to(U,'x',(m.pose==='sit'?-.38:arms===clasp&&f?(s>0?-.13:.03):0)+walking*(f?0:.32)*sw*s*-1-g*.10*wave,snap*.6);
-      to(F,'x',arms[1]-walking*(f?0:.12)-g*.16*wave,snap*.6);to(F,'z',s*arms[2]*(1-g*.22*wave),snap*.6);}
+    state.sit.value=m.pose==='sit'?1:0;const stance=walking>.2&&m.pose!=='sit'?(f?'clasp':'easy'):stanceOf(id,m.pose);
+    for(const [sd,U,F,H] of [[-1,LU,LF,LH],[1,RU,RF,RH]]){
+      const rest=ARM[stance][sd],say=ARM.tell[sd],lift=stance==='hold'?.12*gesture*(.5+.5*Math.sin(t*1.7+seed)):gesture*(sd>0?smooth(.15,.8,.5+.5*Math.sin(t*.83+seed)):smooth(.72,1,.5+.5*Math.sin(t*.61+seed*2)))*(m.pose==='sit'?.55:.85),beat=lift*.5*Math.sin(t*3.1+seed);
+      [U,F,H].forEach((b,k)=>{mix.copy(rest[k]).slerp(say[k],clamp(lift+(k===1?beat*.12:0)));bones[b].quaternion.slerp(mix,snap*.55);});
+      if(!f&&walking>.05&&stance==='easy'){mix.setFromAxisAngle(AX,.30*sw*sd*-1*walking);bones[U].quaternion.premultiply(mix);}
+      if(stance==='easy')bones[F].rotateX(-.05-.03*Math.sin(t*.7+sd+seed));}
   };
+  m.hold=o=>{if(m.held3d){m.held3d.parent?.remove(m.held3d);m.held3d=null;}if(o){m.held3d=o;bones[RH].add(o);}};
   m.height=look.height;m.light=state.light;return m;
 }

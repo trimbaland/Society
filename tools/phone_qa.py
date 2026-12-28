@@ -47,6 +47,7 @@ try:
         while js("ashbourne.get().phase")=='choose':
             assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)
         got=js("lines.at(-1)");assert got and got.strip()==want.strip(),(want,got);said.append((node,want,round(time.time()-s,1)))
+    print('PLACEHOLDER VOICE ENGINE',js('SocietyMic.voices()'));print('PLACEHOLDER LINES',js("(async()=>{const o=[];for(const [w,l,x] of [['margaret','en-GB','f'],['lord','en-GB','m'],['vivienne','en-US','f']]){const k='test-'+w;const ok=await new Promise(r=>{const was=globalThis.societyVoice;globalThis.societyVoice=(a,b)=>{was?.(a,b);if(a===k)r(b);};SocietyMic.voice(k,'There is a dead man in clause nine.',l,x,'none',1,1);setTimeout(r,30000,'late');});let n=0;if(ok===true)n=(await (await fetch('/voice/'+k+'.wav')).arrayBuffer()).byteLength;o.push([w,ok,n]);}return JSON.stringify(o)})()"))
     shot('phone-reply.png');print('SPOKEN, NOT TAPPED',said)
     crash=adb('logcat','-d','-b','crash');assert 'app.society' not in crash,crash[-3000:];print('PHONE TEST PASSED')
 except BaseException:

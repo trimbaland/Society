@@ -2,6 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.12.0 — five new scenes, placeholder voices, and hands
+- The mystery now turns on Arthur himself. New scenes: clause nine, ten past two, a Tuesday, what was put in front of him, and two suitcases. The final choices follow from them; four endings as before, each with new lines.
+- Every line without a cast recording is spoken by the phone's own voice (`src/standin.js`, `Reader.java`). It is free and works offline. A recording replaces it as soon as its cue is added to `CUES` in `src/voices.js`.
+- Arms are solved to real hand positions (`src/pose3d.js`): clasped, behind the back, on the knees, holding a paper. New props: hat box, suitcases, held papers (`src/props3d.js`).
+- Saves from earlier versions start again, because the story has changed.
+
 ## v0.11.1 — Thomas joins the portraits
 - Thomas has the face of his own commissioned portrait. All six people are now made the same way. The men's collars fit their necks.
 

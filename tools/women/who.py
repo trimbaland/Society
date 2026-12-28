@@ -42,3 +42,4 @@ WHO['margaret']['iris']=(112,126,136);WHO['hale']['iris']=(88,58,38);WHO['vivien
 
 MEN['lord']['silver']=1.22;WHO['margaret']['silver']=1.06
 MEN['thomas']=dict(sex='male',age=.05,weight=-.08,ideal=.6,heel=.02,d=both({'neck/neck-scale-horiz-decr':.2}),file='thomas-head',face='thomas',seed=23,skin=(215,180,160),rouge=.2,lid=(.9,.85,.83),liner=.2,lips=(180,120,112),lipmix=.3,iris=(92,62,40),brow=dict(n=200,y=.019,arch=.003,fall=.02,w=.003,c=(70,52,40)),tuck=.3)
+WHO['vivienne']['shoe']='#8f7a4c'

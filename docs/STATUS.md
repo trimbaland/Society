@@ -1,3 +1,5 @@
+# Development checkpoint 0.12.0 — story twists (content 0.3.0), placeholder voices, arm poses and scene props. Room geometry and light unchanged. Lines still to record: everything performed around chapters 2–5 and the central lines of closed_account, night_fire, night_ashes, hale_design and dawn. Phone voice quality depends on the voices installed on the phone.
+
 # Development checkpoint 0.11.1 — Thomas's portrait added; whole cast now shares one method. Thomas's original scan remains as the men's body.
 
 # Development checkpoint 0.11.0 — commissioned faces and fabrics

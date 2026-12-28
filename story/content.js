@@ -1,5 +1,5 @@
 // Original authored narrative prototype. All transitions are declarative.
-export const CONTENT_VERSION = '0.2.0';
+export const CONTENT_VERSION = '0.3.0';
 export const LETTER_QUOTE = 'I cannot reconcile the figures in the relief account with the statement submitted in my name.';
 export const PEOPLE = {
   arthur: {name:'Arthur Vale', role:'The invited guest'},
@@ -19,7 +19,11 @@ export const FACTS = {
   E05_AMENDMENT:{title:'The proposed testament',body:'Lord Ashbourne intended to revise the disposition of his estate and nominate independent oversight.',kind:'Record'},
   E06_CUSTODY:{title:'The papers were moved',body:'The household inventory records that Lady Margaret relocated the papers.',kind:'Record'},
   E07_TERMS:{title:'The engagement',body:'The engagement is entangled with the estate’s financial future.',kind:'Confidence'},
-  E08_REQUEST:{title:'Thomas’s wishes',body:'Thomas wants his father’s name cleared without sacrificing the livelihood of his family.',kind:'Confidence'}
+  E08_REQUEST:{title:'Thomas’s wishes',body:'Thomas wants his father’s name cleared without sacrificing the livelihood of his family.',kind:'Confidence'},
+  E09_CLAUSE:{title:'Clause nine',body:'The marriage settlement pays three thousand pounds into the account of Samuel Marsh, who is dead. Found there, it would make him the thief for good.',kind:'Record'},
+  E10_WITNESS:{title:'The other name on the receipt',body:'Two initials beneath James’s signature: A.V. Arthur held the lamp, and never asked what was being signed.',kind:'Record / your own memory'},
+  E11_FORTUNE:{title:'The Lang fortune',body:'There is no sixty thousand pounds. The company went to the receivers in March.',kind:'Confidence'},
+  E12_DESIGN:{title:'Who arranged the weekend',body:'Mrs Hale kept the book, found Thomas his place, and put Arthur’s name in front of Lord Ashbourne.',kind:'Testimony'}
 };
 export const PROMISES = {
   discretion:{title:'Thomas’s confidence',body:'Speak privately and respect Thomas’s wishes.'},
@@ -39,7 +43,8 @@ const promiseIs=(id,status)=>({op:'promiseIs',id,status});
 const not=x=>({op:'not',condition:x});
 const all=(...conditions)=>({op:'all',conditions});
 const any=(...conditions)=>({op:'any',conditions});
-const war=all(has('E02_LETTER'),has('E03_LEDGER'),has('E04_SIGNATURE'));
+const burned=hasFlag('witness_burned');
+const war=all(has('E02_LETTER'),has('E03_LEDGER'),has('E04_SIGNATURE'),not(burned));
 const testament=all(has('E05_AMENDMENT'),any(has('E06_CUSTODY'),hasFlag('lord_confirmation')));
 const bargain=all(has('E07_TERMS'),trust('vivienne',1),promiseIs('vivienne','kept'));
 export const ENDINGS={
@@ -131,9 +136,9 @@ export const NODES={
     c('leave','I have no further questions.','thomas_father',[])
   ]},
   sunday:{chapter:5,room:'Drawing room',speaker:'lord',title:'Sunday',description:'The papers lie on the table. The motor is due. There is very little time for comfortable ambiguities, though no one is rushing you.',line:'You have seen a great deal of my house, Mr Vale. What, if anything, do you propose to do with it?',choices:[
-    c('disclose','Preserve the evidence for independent review, in confidence.','end_guest',[flag('disclosed')],[all(war,testament)]),
-    c('ally','Honour Vivienne’s bargain and accept her support.','end_villain',[flag('selective_disclosure')],[bargain]),
-    c('mixed','Disclose the part I can corroborate, while limiting confidences.','end_hybrid',[flag('partial_disclosure')],[all(has('E02_LETTER'),has('E03_LEDGER'))]),
+    c('disclose','All of it goes to an independent review, with my own name included.','end_guest',[flag('disclosed')],[all(war,testament)]),
+    c('ally','Say nothing of what I know, and let the wedding go ahead.','end_villain',[flag('selective_disclosure')],[bargain]),
+    c('mixed','Hand over what I can prove, and leave my own name out of it.','end_hybrid',[flag('partial_disclosure')],[all(has('E02_LETTER'),has('E03_LEDGER'))]),
     c('leave','I have no judgment to offer. I shall take my leave.','end_unresolved',[])
   ]},
   margaret_terms:{chapter:1,room:'Great hall',speaker:'margaret',title:'Two rules',description:'Lady Margaret has the gift of making a tour sound like a warning.',line:'You were in France yourself, I think. Not fighting. Something to do with hospitals, and a report that nobody enjoyed. Do tell me I have been misinformed.',choices:[
@@ -172,9 +177,9 @@ export const NODES={
     c('cost','What would it cost you, if it were known?','vivienne_terrace',[])
   ]},
   vivienne_offer:{chapter:3,room:'Terrace',speaker:'vivienne',title:'A closed account',description:'She has the letter of agreement folded in her glove, and does not trouble to hide it.',line:'So here is my question. If the truth comes out, I lose a wedding, and they lose a roof. If it does not, I marry into a secret. Which would you rather your sister did?',choices:[
-    c('truth','I would rather she knew exactly what she was signing.','night_entry',[t('vivienne',1)]),
-    c('love','That depends on whether she cares for him.','night_entry',[]),
-    c('dodge','I have no sister, Miss Lang.','night_entry',[s('vivienne',1)])
+    c('truth','I would rather she knew exactly what she was signing.','closed_account',[t('vivienne',1)]),
+    c('love','That depends on whether she cares for him.','closed_account',[]),
+    c('dodge','I have no sister, Miss Lang.','closed_account',[s('vivienne',1)])
   ]},
   margaret_price:{chapter:4,room:'Drawing room',speaker:'margaret',title:'Until Easter',description:'The fire has been allowed to burn low. She does not ring for anybody to see to it.',line:'I borrowed from the dead to feed the living. I meant to pay it back by Easter. Then Easter came, and nobody asked. Tell me honestly, Mr Vale. What would you have done?',choices:[
     c('marsh','I hope I should not have let Samuel Marsh answer for it.','james_night',[s('margaret',1)],[has('E02_LETTER')]),
@@ -187,14 +192,40 @@ export const NODES={
     c('tired','I am going to bed, Captain. So should you.','night_private',[])
   ]},
   thomas_father:{chapter:4,room:'Library',speaker:'thomas',title:'It does not come out',description:'He ought to have gone ten minutes ago. Neither of you mentions it.',line:'He used to add up everything. Stairs, sheep, the buttons on a stranger. When he was dying, he was still adding. He said, “It doesn’t come out, Tom. I have done it every way, and it doesn’t come out.” I should like it to come out, sir. That is all I want.',choices:[
-    c('name','Then we shall start with his name, and work downwards.','sunday_gather',[t('thomas',1)]),
-    c('careful','It may come out, and still not come right.','sunday_gather',[]),
-    c('hand','Say nothing, and put out your hand.','sunday_gather',[t('thomas',1)])
+    c('name','Then we shall start with his name, and work downwards.','night_fire',[t('thomas',1)]),
+    c('careful','It may come out, and still not come right.','night_fire',[]),
+    c('hand','Say nothing, and put out your hand.','night_fire',[t('thomas',1)])
   ]},
   sunday_gather:{chapter:5,room:'Drawing room',speaker:'margaret',title:'After church',description:'Everyone has arrived early, and nobody has admitted it.',line:'Very well. The papers are on the table, since everyone has been so clever. I have kept this family in its house for thirty years. I ask only that somebody should say so, before the rest of it is said.',choices:[
     c('say','You kept them in it, Lady Margaret. That is true, and so is the rest.','sunday',[t('margaret',1)]),
     c('marsh','Samuel Marsh kept the books. I should like somebody to say that, too.','sunday',[t('thomas',1)],[has('E02_LETTER')]),
     c('quiet','I think it is for your family to say it.','sunday',[])
+  ]},
+  closed_account:{chapter:3,room:'Terrace',speaker:'vivienne',title:'Clause nine',description:'She unfolds the agreement on the balustrade, and puts one gloved finger on the page.',line:'Three thousand pounds, to be paid on the wedding day to a Mr S. Marsh. I asked about him. He has been dead for five years. Now, why would anybody want a dead man to be rich?',choices:[
+    c('frame','Because a dead man cannot explain how the money came to be there.','night_entry',[f('E09_CLAUSE','The marriage settlement'),t('vivienne',1)],[has('E02_LETTER')]),
+    c('who','Who wrote that clause?','night_entry',[f('E09_CLAUSE','The marriage settlement'),s('margaret',1)]),
+    c('debt','Perhaps it is an old debt, being paid at last.','night_entry',[])
+  ]},
+  night_fire:{chapter:4,room:'Drawing room',speaker:'margaret',title:'Ten past two',description:'She is standing at the hearth in her pearls, with a hat box open beside her. She does not put down the paper.',line:'This one is the receipt. My son’s name, and beneath it, the witness. You held the lamp, Mr Vale. You put your initials where I pointed, and you never asked me what it was. I knew you the moment that you came through my door.',choices:[
+    c('burn','Take the receipt from her, and put it in the fire.','night_ashes',[f('E10_WITNESS','The receipt, before it burned'),flag('witness_burned'),t('margaret',1)]),
+    c('keep','Take the receipt from her, and put it in your pocket.','night_ashes',[f('E10_WITNESS','The receipt'),f('E04_SIGNATURE','The receipt'),flag('witness_kept'),s('margaret',1)]),
+    c('why','If you knew me, why did you let me in?','night_ashes',[f('E10_WITNESS','Lady Margaret'),t('margaret',1)]),
+    c('clause','And the money for Samuel Marsh? Is clause nine for the fire as well?','night_ashes',[f('E10_WITNESS','Lady Margaret'),flag('clause_named'),s('margaret',1)],[has('E09_CLAUSE')])
+  ]},
+  night_ashes:{chapter:4,room:'Great hall',speaker:'hale',title:'A Tuesday',description:'Mrs Hale is sitting on the stairs. You have never seen her sit.',line:'Samuel Marsh asked me to marry him. It was a Tuesday. I said that I should like to think about it. They sent him away on the Friday, and I have been thinking about it ever since.',choices:[
+    c('thomas','Does Thomas know?','hale_design',[t('hale',1)]),
+    c('book','That is why you kept the book.','hale_design',[t('hale',1)]),
+    c('initials','My initials are on that receipt, Mrs Hale.','hale_design',[t('hale',1),flag('told_hale')])
+  ]},
+  hale_design:{chapter:4,room:'Great hall',speaker:'hale',title:'What was put in front of him',description:'She stands, and is the housekeeper again. It is like watching a door close, and finding that you are on the inside of it.',line:'His lordship signs whatever is put in front of him. In March, I put your report beside his egg. By the Friday, inviting you was his own idea. I am a very good housekeeper, Mr Vale. Things are found where I leave them.',choices:[
+    c('arranged','You arranged all of it. Thomas, the letter, and me.','dawn',[f('E12_DESIGN','Mrs Hale')]),
+    c('asked','You might simply have asked me.','dawn',[f('E12_DESIGN','Mrs Hale'),t('hale',1)]),
+    c('want','What is it that you want me to do?','dawn',[f('E12_DESIGN','Mrs Hale'),t('hale',1)])
+  ]},
+  dawn:{chapter:5,room:'Terrace',speaker:'vivienne',title:'Two suitcases',description:'It is not yet seven. There are two suitcases on the terrace, and Miss Lang is standing between them in last night’s dress.',line:'There is no sixty thousand pounds, Arthur. My father’s company went to the receivers in March. I came here to marry a roof, and they were hoping to marry a cheque. It is the only thing that James and I have in common.',choices:[
+    c('james','Does James know?','sunday_gather',[f('E11_FORTUNE','Vivienne'),t('vivienne',1)]),
+    c('go','Then why have you not simply gone?','sunday_gather',[f('E11_FORTUNE','Vivienne'),t('vivienne',1)]),
+    c('safe','Your secret is safe with me.','sunday_gather',[f('E11_FORTUNE','Vivienne'),f('E07_TERMS','Vivienne’s confidence'),t('vivienne',1),promise('vivienne','kept')])
   ]},
   end_guest:{chapter:5,room:'Vestibule',speaker:'narrator',ending:'guest',title:ENDINGS.guest.title,description:'The departure',line:ENDINGS.guest.text,choices:[]},
   end_villain:{chapter:5,room:'Vestibule',speaker:'narrator',ending:'villain',title:ENDINGS.villain.title,description:'The departure',line:ENDINGS.villain.text,choices:[]},
@@ -303,7 +334,7 @@ export const SCRIPT={
     l('hale','You have been an hour with him, sir. He has not talked for an hour since the spring.'),
     l('hale','Some papers went out of that room on Thursday, in a hat box. I write down everything that leaves a room. It is a habit, like prayer, and about as often answered.')],replies:{
     inventory:[l('hale','Thursday, a quarter past four. One packet, with the solicitor’s seal. Removed by her ladyship. And this is the draft she left behind, because it had slipped beneath the blotter.')],
-    ask_ledger:[l('hale','The annex is pinned at the back. One receipt, signed for the whole sum. You will know the name. He was twenty years old, and he was in a hospital bed when he wrote it.')],
+    ask_ledger:[l('hale','The annex is pinned at the back. One receipt, signed for the whole sum. You will know the name. He was twenty years old, and he was in a hospital bed when he wrote it.'),l('narrator','There was a second line beneath it, for a witness. Two initials, in blue pencil. I shut the book rather quickly, and said that the light was poor.')],
     continue:[l('hale','I am not concerned, sir. I am only accurate.')]}},
   james_private:{before:[
     l('james','Hale has been talking. Do not look startled. She polishes a silence differently when she has broken it.')],replies:{
@@ -311,14 +342,16 @@ export const SCRIPT={
     accuse:[l('james','I ought to have thought of a great many things. I had a hole in my side, and my mother was holding the pen.')],
     silence:[l('james','No. You will simply stand there, being decent at me. I assure you that it is worse.')]}},
   james_war:{before:[
-    l('james','I shall tell you what I remember. The ceiling had a stain in the shape of Ireland. Somebody said, “Sign here, darling, it is only to help Papa.” So I helped Papa.')],replies:{
+    l('james','I shall tell you what I remember. The ceiling had a stain in the shape of Ireland. Somebody said, “Sign here, darling, it is only to help Papa.” So I helped Papa.'),
+    l('james','There was an orderly holding the lamp. He put his initials to it as well, and he never said a word. I have often wondered whether he slept.'),
+    l('narrator','I told him that it was a long time ago. It was the first thing I had said to him that was not quite honest.')],replies:{
     thomas:[l('james','Thomas. Thomas Marsh. Good God. He has been standing behind my chair for two years.')],
     now:[l('james','Would it? You are an optimist, Vale. I had you down as an accountant.')],
     cost:[l('james','The house, the marriage, and my mother. In that order, if you ask the bank. In the other, if you ask me.')]}},
   vivienne_terrace:{before:[
     l('vivienne','Come and look at this view, Mr Vale. I am told it comes with the husband.'),
     l('vivienne','My father makes plumbing. Half of Chicago washes its hands because of him. He wanted a title in the family, and I wanted to see whether I could stand one.')],replies:{
-    listen:[l('vivienne','Sixty thousand pounds, on the wedding day. And then I read the agreement, which nobody expected. Three thousand of it goes into an account that was closed in 1917. Now, why would you pay money into a closed account?')],
+    listen:[l('vivienne','Sixty thousand pounds, on the wedding day. And then I read the agreement, which nobody expected of me. All forty pages. Wait until you get to clause nine.')],
     ally:[l('vivienne','Now that is the first honest proposal I have had in this garden. You keep my confidence, and I will see that you never need to worry about your position again.')],
     no:[l('vivienne','You are the third man this week to tell me that something is not my business. I am paying for most of the business, Mr Vale.')]}},
   vivienne_offer:{before:[
@@ -355,7 +388,9 @@ export const SCRIPT={
     hand:[l('narrator','He looked at it for a moment, as though it were something he would have to account for. Then he shook it.')]}},
   sunday_gather:{before:[
     l('margaret','Nobody was meant to be in here until after church.'),
-    l('vivienne','I skipped church. I thought that the interesting sermon was going to be in here.'),
+    l('vivienne','I skipped church. I thought that the interesting sermon was going to be in here. Somebody ought to read clause nine aloud. It puts three thousand pounds in the name of Samuel Marsh, so that he can be caught with it.'),
+    l('thomas','My father, miss?'),
+    l('narrator','Nobody answered him. Lady Margaret looked at the footman as if a chair had spoken, and then, very slowly, as if it had not.'),
     l('james','Mother. He knows. We all know. I should think that the horse knows.'),
     l('lord','Sit down, James.'),
     l('james','I would rather stand, sir. I was lying down the last time.')],replies:{
@@ -363,22 +398,58 @@ export const SCRIPT={
     marsh:[l('lord','He did. He kept them better than we deserved. Thomas, come in from the door. You have stood there long enough.')],
     quiet:[l('james','Then I will. You did, Mother. God forgive us, we let you.')]}},
   sunday:{before:[
-    l('lord','The motor is ordered for eleven. It is always eleven. Nothing in this house has ever been settled after eleven.')],replies:{
-    disclose:[l('lord','Independent. Yes. I believe that is the word I was too much of a coward to use.'),l('thomas','Thank you, sir.')],
-    ally:[l('vivienne','A bargain is a bargain. James, close your mouth, darling. Mr Vale is joining the firm.')],
-    mixed:[l('margaret','Some of it. How very English. We shall all be a little ruined, and nobody quite enough.')],
-    leave:[l('lord','No judgment. No. I had hoped. Well. It is a long drive, Vale. I expect that you will think of one on the way.')]}},
+    l('lord','The motor is ordered for eleven. It is always eleven. Nothing in this house has ever been settled after eleven.'),
+    l('lord','There are two names on that receipt. My son was twenty, and in a fever. The other man was holding the lamp. I have been waiting since Friday for him to mention it.',not(burned)),
+    l('lord','There was a receipt. I am told that it has been burned. I had rather hoped to see whose initials were on it. Never mind. I expect that he knows.',burned)],replies:{
+    disclose:[l('lord','Independent. Yes. I believe that is the word I was too much of a coward to use.'),l('thomas','You held the lamp, sir. Mrs Hale told me in the spring. I wanted to see whether you would say so.'),l('narrator','I had come to that house to be believed. It had not occurred to me that I was the one being asked to confess.')],
+    ally:[l('vivienne','A bargain is a bargain. James, close your mouth, darling. Mr Vale is joining the firm.'),l('margaret','How sensible. Thomas, you may take the letter away. It seems that nobody is going to need it.'),l('narrator','He took it. He did not look at me. He was, after all, very well trained.')],
+    mixed:[l('margaret','Some of it. How very English. We shall all be a little ruined, and nobody quite enough.'),l('james','There were two names on it, Vale. I notice that you have only brought us one.')],
+    leave:[l('lord','No judgment. No. I had hoped. Well. It is a long drive, Vale. I expect that you will think of one on the way.'),l('thomas','Shall I bring your cases down, sir?')]}},
+  closed_account:{before:[
+    l('vivienne','Now I shall show you something. Page thirty-one. They put it there because they thought that no bride would ever get so far.')],replies:{
+    frame:[l('vivienne','So on Monday, somebody opens his account, and there it is. The thief was the clerk, all along. And everybody in that house can cry about it, and keep the silver.'),l('narrator','It was so neat that I admired it before I was ashamed of doing so.')],
+    who:[l('vivienne','Her ladyship’s man, in London. He blotted it twice. I like a lawyer who is nervous. It means that he has read what he wrote.')],
+    debt:[l('vivienne','You are sweet. Nobody pays an old debt with a new wife, Arthur. Not unless they are buying something.')]}},
+  night_fire:{before:[
+    l('narrator','I woke at ten past two, to a smell that I remembered from France. Somebody was burning paper.'),
+    l('margaret','Do come in, Mr Vale. You are letting the smoke out.'),
+    l('margaret','That was the testament. Henry will write it again, of course. And then he will forget that he has, and I shall burn it again. We have been at it since the spring. It is almost a pastime.')],replies:{
+    burn:[l('narrator','It went up very quickly. Seven years, and it did not last as long as a match.'),l('margaret','There. Now you know precisely how it feels. It feels like nothing at all. That is the difficulty with it.')],
+    keep:[l('margaret','You do understand that it is your own name you are carrying? How brave. Or perhaps you have not quite woken up.')],
+    why:[l('margaret','Because a man with his name on the paper is the safest guest in the world. At least, so I believed, until you opened your mouth at dinner.'),l('narrator','She folded the receipt very small, and put it in her sleeve. I did not ask for it. I have often thought about that.')],
+    clause:[l('margaret','No. That is for Monday. A dead man is found to have had the money all along, and everybody who is living is forgiven. I thought that it was rather merciful.'),l('narrator','I believe that she did think so. It was the most frightening thing that I heard in that house.')]}},
+  night_ashes:{before:[
+    l('hale','You have soot on your cuff, sir.'),
+    l('narrator','It was then that I saw she had been crying, some time ago, and very tidily.')],replies:{
+    thomas:[l('hale','He knows that I found him a situation. He believes that it was kindness. He wrote to me twice, Samuel did, from the road. I still had a place, and he had not, and I did not answer.')],
+    book:[l('hale','It has his figures in it, sir. He made a very good seven. I was the only person in this house who was allowed to dust them.')],
+    initials:[l('hale','A. V. In blue pencil. I know, sir. I have dusted those as well. Why do you suppose that I put the book into your hands?')]}},
+  hale_design:{before:[
+    l('hale','You have been wondering who sent for you. Everybody does tell you that it was his lordship. He believes it himself.')],replies:{
+    arranged:[l('hale','I arrange everything in this house, sir. The flowers, the fires, and who sits beside whom. It is remarkable what people will not notice, if it is brought in on a tray.')],
+    asked:[l('hale','I did ask you, sir. I asked you whether you would be in the library.')],
+    want:[l('hale','What you did in France the second time, sir. Not what you did the first.')]}},
+  dawn:{before:[
+    l('vivienne','Do not look at the suitcases. They are only for courage.'),
+    l('vivienne','I had better tell my partner exactly what he has gone into partnership with.',promiseIs('vivienne','kept')),
+    l('vivienne','You are the only person here who has not tried to sell me anything. So I am going to tell you something for nothing.',not(promiseIs('vivienne','kept')))],replies:{
+    james:[l('vivienne','James knows that I am unhappy. He thinks that it is his fault, and he has been so kind about it that I could scream.')],
+    go:[l('vivienne','Because I got to page thirty-one, and I wanted to know how it ended. And because of you, a little. Do not look so alarmed. I said, a little.')],
+    safe:[l('vivienne','Then nobody need find out until after the wedding. Listen to us. A week ago, I would have been ashamed. It must be something in the water. My father always said that it was the pipes.')]}},
   end_guest:{before:[
-    l('thomas','Mr Vale. They have said that his name will be on the paper. His own name, at the top.'),
+    l('thomas','Mr Vale. They have said that his name will be on the paper. His own name, at the top. And yours at the bottom, sir. I saw you write it.'),
+    l('hale','I have given Thomas his Monday, sir. We are going to see about a headstone. It wants a line adding.'),
     l('hale','Mind the step, sir. It is older than it looks.')],replies:{}},
   end_villain:{before:[
     l('vivienne','You will come at Christmas, of course. Bring something black. Somebody in this house is always in mourning, or ought to be.'),
+    l('vivienne','And smile, Arthur. By the time that anybody counts the money, we shall all be family.'),
     l('james','Goodbye, Vale. I had rather hoped that you would say something.')],replies:{}},
   end_hybrid:{before:[
     l('margaret','You have been discreet, Mr Vale. I do not say kind. But discretion is what one remembers at Christmas.'),
     l('vivienne','She means thank you. It takes a translator.')],replies:{}},
   end_unresolved:{before:[
     l('lord','Another Sunday, then. I am told that there are always others. At my age, one counts them.'),
-    l('hale','Your coat, sir. I have brushed it. There was nothing on it.')],replies:{}}
+    l('hale','Your coat, sir. I have brushed it. There was nothing on it.',not(burned)),
+    l('hale','Your coat, sir. I went through the grate this morning. One does sometimes find a corner. It had an A on it.',burned)],replies:{}}
 };
 export const SLICE_STOP='library_payoff';

@@ -9,6 +9,7 @@ import {assembleSet,captureSet} from './rooms3d.js';
 import {textures} from './kit3d.js';
 import {prepareCast,createActor} from './cast3d.js';
 import {SHOTS,TITLE,chapterCards} from './staging3d.js';
+import {prop,lightProp} from './props3d.js';
 import {createAmbience} from './ambience.js';
 import {createListener,matchLine} from './speech.js';
 import {letterMap} from './decor.js';
@@ -16,7 +17,7 @@ import {createVoices} from './voices.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
-const FACES={dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
+let brought=[];const FACES={hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
 let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
@@ -45,6 +46,8 @@ function stage(s){
     else if(c.turn!==undefined&&!reduced){a.place(c.x,c.z,c.turn,c.pose);a.turnTo=c.face;}
     else if(stay){a.pose=c.pose??'stand';a.walkTo(c.x,c.z,c.face);}else a.place(c.x,c.z,c.face,c.pose);
     return a;});
+  for(const o of brought)o.parent?.remove(o);brought=(s.props??[]).map(n=>{const o=prop(n);current.scene.add(o);lightProp(o,current.probe,FACES[s.set]??current.set.lift??1);return o;});
+  for(const a of present)a.hold(null);for(const c of s.cast)if(c.holds){const o=prop(c.holds);o.position.set(.055,-.085,.075);o.rotation.set(-.55,.35,-.25);present.find(a=>a.id===c.id).hold(o);lightProp({userData:o.userData,getWorldPosition:v=>v.set(c.x,0,c.z)},current.probe,FACES[s.set]??current.set.lift??1);}
   if(current.room?.envelope)current.room.envelope.visible=Boolean(s.envelope);
   sheet.visible=Boolean(s.letter);if(s.letter){ambience.paper();sheet.userData.t=performance.now();}
   aim(s,cut);shot=s;focusState=state;facing=nodeOf(state).speaker;return cut;
@@ -65,13 +68,17 @@ function focus(id){
   const [ex,,ez]=shot.eye,d=Math.hypot(c.x-ex,c.z-ez);aim({eye:shot.eye,look:[c.x,(c.pose==='sit'?1.10:1.46)-.03*Math.min(4,d),c.z]},false,1300);return Math.max(walked,reduced?0:380);
 }
 let focusState=state;
-function speak(n){
+async function speak(n){
+  const mine=token,clip=await voices.sound(n);if(mine!==token)return;
   const thought=n.who==='narrator',box=el('div',thought?'said thought':'said');
   if(!thought)box.append(el('p','who',PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
   const who=present.find(a=>a.id===n.who);for(const a of present)a.speaking=a===who;
   const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=.13+.045*x.length+(/[.!?]”?$/.test(x)?.55:/[,;:]$/.test(x)?.24:0);}
   return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();}};
-    const len=voices.play(n.key);if(len){const k=(len-.35)/t;line.times=times.map(v=>v*k);line.end=len;line.voiced=true;}});
+    const len=voices.play(clip);if(len){const k=(len-.35)/t;line.times=times.map(v=>v*k);line.end=len;line.voiced=true;return;}
+    // A browser's own speech: follow the words it reports, and finish when it does.
+    const own=line,at=[];{let c=0;for(const x of tokens){if(!/\s/.test(x)&&x)at.push(c);c+=x.length;}}
+    if(voices.aloud(n,{onWord(c){if(line!==own)return;let i=at.length-1;while(i>0&&at[i]>c)i--;const now=(performance.now()-own.start)/1000,by=now-own.times[i];own.times=own.times.map((v,j)=>j<i?Math.min(v,now):v+by);own.end=Math.max(own.end,own.times.at(-1)+6);},onEnd(){if(line===own)own.done();}}))own.end=t*1.5+4;});
 }
 function talkLevel(now){ // syllable-like opening driven by the word being revealed
   if(!line?.who)return 0;if(line.voiced){const v=voices.level();if(v!==null)return v;return 0;}const t=(now-line.start)/1000;let i=-1;while(i+1<line.times.length&&line.times[i+1]<=t)i++;if(i<0||t>line.end-.1)return 0;
@@ -79,7 +86,7 @@ function talkLevel(now){ // syllable-like opening driven by the word being revea
 }
 function offer(){
   phase='choose';options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
-  const list=choicesFor(state);for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
+  const list=choicesFor(state);voices.prefetch(list.flatMap(c=>beatsReply(state.node,c.id)));for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
   if(listener.handsFree&&micReady){handsFree();return;}
   const m=el('button','mic',listener.active?'Listening…':'Say your line');m.type='button';m.id='mic';m.onclick=()=>{if(micReady){if(listener.active)listener.stop();else{heardOnce=false;listener.start();}}else openPrompt();};options.append(m);
 }
@@ -113,6 +120,7 @@ let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classLi
 async function pick(id){
   if(phase!=='choose')return;phase='reply';const my=++token;const c=choicesFor(state).find(x=>x.id===id);if(!c)return;if(listener.active)listener.stop();
   const before=state;state=choose(state,id);if(!saveState(state))note('Progress could not be saved on this device.');
+  voices.prefetch([...beatsReply(before.node,id),...beatsBefore(state),mainLine()]);
   const mine=el('div','said mine');mine.append(el('p','who','You'),el('p','words',c.text));for(const w of mine.querySelectorAll('.words'))w.classList.add('all');caption.replaceChildren(mine);options.hidden=true;hud.classList.remove('choosing');
   // The other person reacts to what was actually said.
   const speaker=present.find(a=>a.id===nodeOf(before).speaker);if(speaker){const d=(state.trust[speaker.id]??0)-(before.trust[speaker.id]??0)-((state.suspicion[speaker.id]??0)-(before.suspicion[speaker.id]??0));if(d>0){speaker.nod=1;speaker.smileTo=1;}else if(d<0){speaker.away=speaker.id.length%2?1:-1;}else speaker.nod=.45;}
@@ -123,7 +131,7 @@ async function pick(id){
 }
 const mainLine=()=>({who:nodeOf(state).speaker,text:nodeOf(state).line,key:state.node});
 async function enter(before){
-  const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';
+  const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';voices.prefetch([...beatsBefore(state),mainLine()]);
   if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const [when,title]=chapterCards[n.chapter];card.append(el('p',null,when),el('h2',null,title));card.classList.add('on');}
     await ensure(s.set);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
   else{clearHud();stage(s);}

@@ -1,0 +1,53 @@
+"""Drives the real app on an Android emulator: a spoken line goes through Whisper and moves the story on, with nothing tapped."""
+import json,pathlib,subprocess,sys,time,urllib.request
+import websocket
+OUT=pathlib.Path('evidence');OUT.mkdir(exist_ok=True)
+def adb(*a,check=True):return subprocess.run(['adb',*a],check=check,capture_output=True,text=True).stdout
+def shot(n):(OUT/n).write_bytes(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
+def say(text):
+    subprocess.run(f"espeak-ng -v en-gb -s 150 -w /tmp/l.wav '{text.replace(chr(39),chr(8217))}' && ffmpeg -v error -y -i /tmp/l.wav -af 'volume=0.5,aresample=16000,adelay=1000,apad=pad_dur=3' -ac 1 -ar 16000 -f s16le /tmp/say.pcm",shell=True,check=True)
+    adb('push','/tmp/say.pcm','/data/local/tmp/say.pcm');adb('shell','chmod 644 /data/local/tmp/say.pcm; run-as app.society sh -c "mkdir -p files; cat /data/local/tmp/say.pcm > files/say.pcm"')
+adb('install','-r','-g',sys.argv[1]);adb('logcat','-c');adb('shell','am','start','-n','app.society/.MainActivity')
+sock=None
+for _ in range(60):
+    pid=adb('shell','pidof','app.society',check=False).strip()
+    if pid:
+        adb('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
+        try:
+            page=[t for t in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=5)) if 'society.local' in t['url']][0]
+            sock=websocket.create_connection(page['webSocketDebuggerUrl'],timeout=120,suppress_origin=True);break
+        except Exception as e:last=e
+    time.sleep(2)
+assert sock,last
+n=0
+def js(code):
+    global n;n+=1;sock.send(json.dumps({'id':n,'method':'Runtime.evaluate','params':{'expression':code,'awaitPromise':True,'returnByValue':True}}))
+    while True:
+        r=json.loads(sock.recv())
+        if r.get('id')==n:
+            assert 'exceptionDetails' not in r['result'],r;return r['result']['result'].get('value')
+try:
+    t=time.time()
+    while js("document.documentElement.dataset.ready")!='1':
+        assert time.time()-t<420,js("document.getElementById('load-text')?.textContent");time.sleep(2)
+    print('ready after',round(time.time()-t),'s; Whisper supported:',js('SocietyMic.supported()'),'; WebView',js('navigator.userAgent')[-60:]);shot('phone-title.png')
+    assert js('SocietyMic.supported()')
+    said=[]
+    js("document.getElementById('begin').click()")
+    for turn in range(2):
+        first=js("Object.keys(1)&&1")
+        while js("ashbourne.get().phase")!='choose':
+            # Put the next line in place while the characters are still talking.
+            if js("ashbourne.get().phase")=='speak':js("ashbourne.skip()")
+            time.sleep(.3)
+            assert time.time()-t<900,js("JSON.stringify(ashbourne.get())")
+        js("document.getElementById('mic').click()") # microphone off while the test recording is placed
+        lines=json.loads(js("JSON.stringify([...document.querySelectorAll('.opt')].map(b=>b.textContent))"));want=lines[turn%len(lines)];node=js("ashbourne.get().node")
+        say(want);js("document.getElementById('mic').click()");s=time.time();shot(f'phone-listening-{turn}.png')
+        while js("ashbourne.get().phase")=='choose':
+            assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)
+        got=js("document.querySelector('.said.mine .words')?.textContent");assert got and got.strip()==want.strip(),(want,got);said.append((node,want,round(time.time()-s,1)))
+    shot('phone-reply.png');print('SPOKEN, NOT TAPPED',said)
+    crash=adb('logcat','-d','-b','crash');assert 'app.society' not in crash,crash[-3000:];print('PHONE TEST PASSED')
+except BaseException:
+    shot('phone-failed.png');print(adb('logcat','-d')[-6000:]);raise

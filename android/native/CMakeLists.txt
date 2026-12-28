@@ -12,8 +12,14 @@ set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
 if(ANDROID)
   set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
-  # Ear.java checks the processor for these before loading the library.
-  set(GGML_CPU_ARM_ARCH "armv8.2-a+fp16+dotprod" CACHE STRING "" FORCE)
+  if(ANDROID_ABI STREQUAL "arm64-v8a")
+    # Ear.java checks the processor for these before loading the library.
+    set(GGML_CPU_ARM_ARCH "armv8.2-a+fp16+dotprod" CACHE STRING "" FORCE)
+  else()  # The test emulator only.
+    foreach(f AVX AVX2 BMI2 FMA F16C)
+      set(GGML_${f} OFF CACHE BOOL "" FORCE)
+    endforeach()
+  endif()
 endif()
 if(WHISPER_SOURCE)
   add_subdirectory(${WHISPER_SOURCE} whisper EXCLUDE_FROM_ALL)

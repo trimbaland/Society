@@ -79,8 +79,19 @@ function talkLevel(now){ // syllable-like opening driven by the word being revea
 function offer(){
   phase='choose';options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
   const list=choicesFor(state);for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
+  if(listener.handsFree&&micReady){handsFree();return;}
   const m=el('button','mic',listener.active?'Listening…':'Say your line');m.type='button';m.id='mic';m.onclick=()=>{if(micReady){if(listener.active)listener.stop();else{heardOnce=false;listener.start();}}else openPrompt();};options.append(m);
 }
+// In the phone app the microphone opens whenever it is the player's turn. Nothing to tap: just say the line.
+const EAR={off:'Microphone off. Tap to speak your lines',listening:'Listening. Say your line',hearing:'I can hear you…',thinking:'One moment…'};
+let earOn=(()=>{try{return localStorage.getItem('society-ear')!=='off';}catch{return true;}})();
+function showEar(s){const m=$('mic');if(!m)return;m.textContent=EAR[s]??EAR.listening;m.classList.toggle('live',s==='hearing'||s==='thinking');m.classList.toggle('open',s!=='off');m.setAttribute('aria-pressed',String(s!=='off'));}
+function handsFree(){
+  const m=el('button','mic');m.type='button';m.id='mic';options.append(m);
+  m.onclick=()=>{earOn=!earOn;try{localStorage.setItem('society-ear',earOn?'on':'off');}catch{}earOn?listen():(listener.stop(),showEar('off'));};
+  showEar(earOn?'listening':'off');if(earOn)listen();
+}
+function listen(){heardOnce=false;showEar('listening');listener.start(choicesFor(state).map(c=>c.text));}
 function heard(text,final){
   if(phase!=='choose'||heardOnce)return true;const m=matchLine(text,choicesFor(state));
   if(m.id&&(final||m.complete)){heardOnce=true;listener.stop();pick(m.id,true);return true;}
@@ -94,7 +105,8 @@ function openPrompt(){
 }
 let micReady=false,heardOnce=false;
 const listener=createListener({onText(text,final){heard(text,final);},
-  onState(on,reason){const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')openPrompt();}}});
+  onState(on,reason){if(listener.handsFree){if(on)showEar(reason);else if(reason==='denied'||reason==='failed'){micReady=false;listener.stop();note(reason==='denied'?'The microphone is not allowed. You can switch it on in your phone’s settings for Society, or tap your lines.':'The microphone could not start. Tap your lines instead.');if(phase==='choose')offer();}return;}
+    const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')openPrompt();}}});
 listener.ready.then(ok=>{micReady=ok;if(phase==='choose')offer();});
 let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classList.add('on');clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.classList.remove('on'),4200);}
 async function pick(id){
@@ -127,7 +139,7 @@ function place(t){const p=$('place');p.textContent=t;p.classList.add('on');setTi
 function warm(){ // build the likely next room while the player is reading
   const ids=[...new Set(nodeOf(state).choices.map(c=>SHOTS[c.next]?.set).filter(Boolean))].filter(i=>!sets.has(i));setTimeout(async()=>{for(const i of ids.slice(0,1)){await ensure(i);if(phase==='move')return;const s=getSet(i);renderer.compile(s.scene,camera);const k=sets.get(currentId);if(k){sets.delete(currentId);sets.set(currentId,k);}}},1600);
 }
-function openBook(){const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));$('book').showModal();}
+function openBook(){if(listener.handsFree&&listener.active)listener.stop();const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));$('book').showModal();}
 // ---- Frame ---------------------------------------------------------------------------------
 const tmp=new T.Vector3(),dir=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
 function frame(now){
@@ -154,16 +166,16 @@ async function boot(){
   await ensure(TITLE.set);stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);tick(100,'');$('loader').classList.add('gone');
   const saved=loadState('story').state;$('begin').textContent=saved.revision&&!complete(saved)?'Continue the weekend':'Begin';$('fresh').hidden=!(saved.revision&&!complete(saved));phase='title';$('title').classList.add('on');
   let starting=false,voicesFound=false;const finding=voices.find().then(()=>{voicesFound=true;},()=>{voicesFound=true;});
-  const go=async s=>{if(starting)return;starting=true;ambience.start();if(!voicesFound)$('begin').textContent='Calling the cast…';await finding;if(voices.ready&&!await voices.prepare())note('The voices could not be played on this device. Captions will carry the story.');ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
+  const go=async s=>{if(starting)return;starting=true;ambience.start();listener.prepare?.();if(!voicesFound)$('begin').textContent='Calling the cast…';await finding;if(voices.ready&&!await voices.prepare())note('The voices could not be played on this device. Captions will carry the story.');ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
   $('begin').onclick=()=>go(complete(saved)?createState():saved);$('fresh').onclick=()=>{clearState('story');go(createState());};
-  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;$('no-voices').hidden=voices.ready;};
+  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;$('no-voices').hidden=voices.ready;};
   $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
   finding.then(voiceUi);
   $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
   document.documentElement.dataset.ready='1';
 }
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&!globalThis.SocietyMic&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
   // Review view: one person, seen from an angle around them.
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},

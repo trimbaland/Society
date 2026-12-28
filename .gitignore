@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 *.local
 evidence/
+dist/
+build/
+*.apk
+*.p12

@@ -29,8 +29,30 @@ export function matchLine(heardText,choices,{accept=.5,margin=.12}={}){
   if(next&&best.score-next.score<margin)return {id:null,score:best.score,reason:'ambiguous'};
   return {id:best.id,score:best.score,complete:best.recall>=.85};
 }
-// Uses the preview host's dictation when there is one, otherwise the browser's own recogniser.
+// Whisper sometimes says the same sentence over and over. Keep the first time.
+export function once(text){
+  const w=text.split(/\s+/),k=w.map(x=>words(x).join(''));
+  for(let i=6;i+3<k.length;i++)if(k[i]===k[0]&&k[i+1]===k[1]&&k[i+2]===k[2]&&k[i+3]===k[3])return w.slice(0,i).join(' ');
+  return text;
+}
+// The Android app: Whisper on the phone, told which lines are on screen. The microphone opens by itself.
+function phoneListener(mic,{onText,onState}){
+  let active=false;
+  globalThis.societyEar=m=>{
+    if(m.text!==undefined){if(active)onText(once(m.text),Boolean(m.last));return;}
+    if(m.state==='permission')return;
+    active=['listening','hearing','thinking'].includes(m.state);onState(active,m.state);
+  };
+  return {
+    handsFree:true,ready:Promise.resolve(mic.supported()),get active(){return active;},
+    prepare(){mic.prepare();},
+    start(lines=[]){active=true;mic.start(lines.join(' '));},
+    stop(){active=false;mic.stop();}
+  };
+}
+// Uses the phone app's own listening, then the preview host's dictation, then the browser's recogniser.
 export function createListener({onText,onState}){
+  if(globalThis.SocietyMic?.supported())return phoneListener(globalThis.SocietyMic,{onText,onState});
   let host=null,browser=null,heard='',active=false;
   const set=(on,reason)=>{active=on;onState(on,reason);};
   const Recogniser=globalThis.SpeechRecognition??globalThis.webkitSpeechRecognition;

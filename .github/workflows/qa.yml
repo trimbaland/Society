@@ -29,6 +29,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tools/browser_qa.py
       - run: python tools/play_qa.py
+      - run: python tools/voice_qa.py
       - run: python tools/act_qa.py
       - run: python tools/xr_qa.py
       - name: Write measured QA summary

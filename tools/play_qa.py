@@ -3,7 +3,7 @@ import json,os,pathlib,subprocess,sys,time,urllib.request
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'evidence';OUT.mkdir(exist_ok=True);PORT=8768
 server=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-ROUTE=['ask_invite','honest','vivienne','small','wait','accept','plain','inspect','read','promise','return','ledger','next','why','ask_will','mercy','inventory','private','now','listen','truth','independent','unsure','fair','protect','name','say','disclose']
+from play_qa_route import ROUTE
 try:
     for _ in range(50):
         try:urllib.request.urlopen(f'http://127.0.0.1:{PORT}/',timeout=1);break
@@ -12,7 +12,7 @@ try:
         b=p.chromium.launch(executable_path=os.environ.get('SOCIETY_CHROMIUM') or None,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         c=b.new_context(viewport={'width':390,'height':760},has_touch=True,is_mobile=True,service_workers='block',reduced_motion='reduce');g=c.new_page();errs=[];warn=[]
         g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:warn.append(m.text) if 'light bake missing' in m.text else errs.append(m.text) if m.type=='error' else None)
-        g.goto(f'http://127.0.0.1:{PORT}/',wait_until='load');g.wait_for_function("document.documentElement.dataset.ready==='1'",timeout=90000);g.screenshot(path=str(OUT/'play-title.png'));import wave,tempfile,math,struct;w=tempfile.NamedTemporaryFile(suffix='.wav');q=wave.open(w.name,'wb');q.setparams((1,2,8000,0,'NONE',''));q.writeframes(b''.join(struct.pack('<h',int(9000*math.sin(i*.2))) for i in range(int(474.07*8000))));q.close();g.set_input_files('#voice-file',w.name);g.wait_for_function("document.querySelector('#add-voices').hidden",timeout=20000);g.click('#begin')
+        g.add_init_script('delete window.webkitSpeechRecognition;delete window.SpeechRecognition');g.goto(f'http://127.0.0.1:{PORT}/',wait_until='load');g.wait_for_function("document.documentElement.dataset.ready==='1'",timeout=90000);g.screenshot(path=str(OUT/'play-title.png'));import wave,tempfile,math,struct;w=tempfile.NamedTemporaryFile(suffix='.wav');q=wave.open(w.name,'wb');q.setparams((1,2,8000,0,'NONE',''));q.writeframes(b''.join(struct.pack('<h',int(9000*math.sin(i*.2))) for i in range(int(474.07*8000))));q.close();g.set_input_files('#voice-file',w.name);g.wait_for_function("document.querySelector('#add-voices').hidden",timeout=20000);g.click('#begin')
         seen=[];peak=0;spoke=0
         for i,choice in enumerate(ROUTE):
             for _ in range(1200):

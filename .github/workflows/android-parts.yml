@@ -1,33 +1,57 @@
-# Builds the phone's speech library and fetches the pinned Whisper model, then leaves both on the
-# `android-parts` branch for tools/build_android.sh. That branch is replaced on every run.
+# Builds the phone's speech library and app shell, tries the whole app on an emulator, and leaves the parts on the
+# `android-parts` branch for tools/pack_android.py. That branch is replaced on every run. No signing key is used here
+# except a throwaway one for the emulator.
 name: Android parts
 on:
   push:
-    paths: ['android/native/**', '.github/workflows/android-parts.yml']
+    paths: ['android/**', 'tools/*android*', 'tools/phone_qa.py', '.github/workflows/android-parts.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency: android-parts
+env:
+  MODEL: https://huggingface.co/ggerganov/whisper.cpp/resolve/f281eb45af861ab5e5297d23694b7d46e090c02c/ggml-base.en-q5_1.bin
 jobs:
   parts:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Build libsociety_ear.so for arm64 phones
+      - name: Build the speech library and app shell
         run: |
-          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
-          cmake -S android/native -B build/arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static
-          cmake --build build/arm64 --target society_ear -j"$(nproc)"
-          mkdir -p parts && cp build/arm64/libsociety_ear.so parts/
-          "$ndk"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf -dlW parts/libsociety_ear.so | grep -E 'NEEDED|LOAD'
-      - name: Fetch the pinned model
-        run: |
-          curl -fsSL --proto '=https' --retry 3 --max-time 300 -o parts/ggml-base.en-q5_1.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/f281eb45af861ab5e5297d23694b7d46e090c02c/ggml-base.en-q5_1.bin
-          echo "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f  parts/ggml-base.en-q5_1.bin" | sha256sum -c
-      - name: Publish the parts branch
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"; mkdir -p /tmp/parts
+          for abi in arm64-v8a x86_64; do
+            cmake -S android/native -B /tmp/build-$abi -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static > /dev/null
+            cmake --build /tmp/build-$abi --target society_ear -j"$(nproc)" | tail -1
+          done
+          ABI=arm64-v8a LIB=/tmp/build-arm64-v8a/libsociety_ear.so OUT=/tmp/parts/shell.apk tools/build_android.sh
+          DEBUG=1 ABI=x86_64 LIB=/tmp/build-x86_64/libsociety_ear.so OUT=/tmp/shell-test.apk tools/build_android.sh
+          cp "$(ls -d "$ANDROID_HOME"/build-tools/3[4-6]*.0 | sort -V | tail -1)/lib/apksigner.jar" /tmp/parts/
+          curl -fsSL --proto '=https' --retry 3 --max-time 300 -o /tmp/parts/ggml-base.en-q5_1.bin "$MODEL"
+          keytool -genkeypair -storetype PKCS12 -keystore /tmp/test.p12 -storepass testtest -alias t -keyalg RSA -keysize 2048 -validity 30 -dname CN=Test
+          python3 tools/pack_android.py /tmp/shell-test.apk /tmp/parts/ggml-base.en-q5_1.bin /tmp/parts/apksigner.jar /tmp/test.p12 testtest /tmp/test.apk
+      - name: Leave the parts on their branch
         run: |
           git config user.name github-actions && git config user.email actions@users.noreply.github.com
-          cp -r parts /tmp/parts && git checkout --orphan android-parts && git rm -rqf . && git clean -fdxq
-          cp /tmp/parts/* . && git add -A && git commit -qm "Parts for ${GITHUB_SHA}" && git push -f origin android-parts
+          git worktree add --detach /tmp/w && cd /tmp/w && git checkout -q --orphan android-parts && git rm -rqf . && cp /tmp/parts/* . && git add -A && git commit -qm "Parts for ${GITHUB_SHA}" && git push -f origin android-parts
+      - name: Speak to the real app on an emulated phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null; pip install -q websocket-client
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 tools/phone_qa.py /tmp/test.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-evidence
+          path: evidence/

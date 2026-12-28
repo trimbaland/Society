@@ -29,7 +29,8 @@ try:
             if i==0:
                 g.wait_for_timeout(300);assert 'Say your line' in g.locator('#mic').inner_text();g.screenshot(path=str(OUT/'voice-listening.png'))
                 say('what time is the train tomorrow');g.wait_for_timeout(100);assert g.evaluate('ashbourne.get()')['phase']=='choose' and g.evaluate('fake.lines'),'kept listening after a miss'
-                g.click('#mic');assert g.evaluate('fake.lines')is None;g.click('#mic');g.wait_for_function('fake.lines')
+                g.click('#ear');assert g.evaluate('fake.lines')is None;g.click('#ear');g.wait_for_function('fake.lines')
+                g.click('#mic');assert 'Speak now' in g.locator('#mic').inner_text() and g.evaluate('fake.lines')
                 g.click('#open-book');assert g.evaluate('fake.lines')is None;g.click('#close-book');g.wait_for_function('fake.lines')
             say(line,last=bool(i%2))
             g.wait_for_function("ashbourne.get().phase!=='choose'",timeout=3000)

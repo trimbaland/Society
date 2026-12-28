@@ -29,6 +29,8 @@ export function matchLine(heardText,choices,{accept=.5,margin=.12}={}){
   if(next&&best.score-next.score<margin)return {id:null,score:best.score,reason:'ambiguous'};
   return {id:best.id,score:best.score,complete:best.recall>=.85};
 }
+// The player pressed the microphone and spoke: they mean one of these lines, so take the nearest.
+export const closestLine=(text,choices)=>matchLine(text,choices,{accept:.16,margin:.02});
 // Whisper sometimes says the same sentence over and over. Keep the first time.
 export function once(text){
   const w=text.split(/\s+/),k=w.map(x=>words(x).join(''));

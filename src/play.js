@@ -11,7 +11,7 @@ import {prepareCast,createActor} from './cast3d.js';
 import {SHOTS,TITLE,chapterCards} from './staging3d.js';
 import {prop,lightProp} from './props3d.js';
 import {createAmbience} from './ambience.js';
-import {createListener,matchLine} from './speech.js';
+import {createListener,matchLine,closestLine} from './speech.js';
 import {letterMap} from './decor.js';
 import {createVoices} from './voices.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,40 +85,38 @@ function talkLevel(now){ // syllable-like opening driven by the word being revea
   const word=line.spans[i].textContent,local=t-line.times[i],len=.10+.045*word.length;if(local>len)return 0;const syl=Math.max(1,(word.match(/[aeiouy]+/gi)??[]).length),wide=/[ao]/i.test(word)?1:.62;return Math.abs(Math.sin(local/len*Math.PI*syl))*(.45+.55*wide)*.9;
 }
 function offer(){
-  phase='choose';options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
+  phase='choose';pressed=false;options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
   const list=choicesFor(state);voices.prefetch(list.flatMap(c=>beatsReply(state.node,c.id)));for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
   if(listener.handsFree&&micReady){handsFree();return;}
-  const m=el('button','mic',listener.active?'Listening…':'Say your line');m.type='button';m.id='mic';m.onclick=()=>{if(micReady){if(listener.active)listener.stop();else{heardOnce=false;listener.start();}}else openPrompt();};options.append(m);
+  if(!micReady){if(saidWhy||!micKnown)return;options.append(el('p','why','To speak your lines aloud, play in the Society app. Here, tap one.'));return;}
+  const m=el('button','mic');m.type='button';m.id='mic';m.onclick=()=>{if(listener.active){listener.stop();return;}heardOnce=false;pressed=true;listener.start();};options.append(m);showEar('idle');
 }
-// In the phone app the microphone opens whenever it is the player's turn. Nothing to tap: just say the line.
-const EAR={off:'Microphone off. Tap to speak your lines',listening:'Listening. Say your line',hearing:'I can hear you…',thinking:'One moment…'};
-let earOn=(()=>{try{return localStorage.getItem('society-ear')!=='off';}catch{return true;}})();
-function showEar(s){const m=$('mic');if(!m)return;m.textContent=EAR[s]??EAR.listening;m.classList.toggle('live',s==='hearing'||s==='thinking');m.classList.toggle('open',s!=='off');m.setAttribute('aria-pressed',String(s!=='off'));}
+// In the phone app the microphone opens whenever it is the player's turn: just say the line. Pressing the
+// button as well means "I am speaking now", and the closest line on screen is taken.
+const EAR={idle:'Speak your line',off:'Speak your line',listening:'Listening. Say your line',ready:'Speak now',hearing:'I can hear you…',thinking:'One moment…'};
+let pressed=false,saidWhy=false,earOn=(()=>{try{return localStorage.getItem('society-ear')!=='off';}catch{return true;}})();
+function showEar(s){if(s==='listening'&&pressed)s='ready';const m=$('mic');if(!m)return;m.textContent=EAR[s]??EAR.listening;m.classList.toggle('live',s==='ready'||s==='hearing'||s==='thinking');m.classList.toggle('open',s!=='off'&&s!=='idle');m.setAttribute('aria-pressed',String(s!=='off'&&s!=='idle'));}
+function showEarTool(){const b=$('ear');b.hidden=!(listener.handsFree&&micReady);b.textContent=earOn?'Mic on':'Mic off';b.setAttribute('aria-pressed',String(earOn));}
+$('ear').onclick=()=>{earOn=!earOn;try{localStorage.setItem('society-ear',earOn?'on':'off');}catch{}showEarTool();pressed=false;if(phase==='choose'&&!complete(state)){if(earOn)listen();else{listener.stop();showEar('off');}}};
 function handsFree(){
-  const m=el('button','mic');m.type='button';m.id='mic';options.append(m);
-  m.onclick=()=>{earOn=!earOn;try{localStorage.setItem('society-ear',earOn?'on':'off');}catch{}earOn?listen():(listener.stop(),showEar('off'));};
+  const m=el('button','mic');m.type='button';m.id='mic';options.append(m);showEarTool();
+  m.onclick=()=>{pressed=true;listen();};
   showEar(earOn?'listening':'off');if(earOn)listen();
 }
 function listen(){heardOnce=false;showEar('listening');listener.start(choicesFor(state).map(c=>c.text));}
 function heard(text,final){
-  if(phase!=='choose'||heardOnce)return true;const m=matchLine(text,choicesFor(state));
-  if(m.id&&(final||m.complete)){heardOnce=true;listener.stop();pick(m.id,true);return true;}
-  if(final)note(m.reason==='ambiguous'?'That could be more than one line. Say the whole of it.':'I heard “'+text+'”. Try again, or tap a line.');return false;
-}
-// A page inside the Claude phone app is given no microphone, but the keyboard has its own.
-function openPrompt(){
-  heardOnce=false;$('mic')?.remove();const f=el('form','prompter'),i=el('input'),x=el('button',null,'Cancel');i.type='text';i.id='spoken';i.autocomplete='off';i.enterKeyHint='go';i.setAttribute('aria-label','Speak your line with the keyboard microphone');i.placeholder='Tap the keyboard’s microphone, then speak';x.type='button';x.onclick=()=>offer();f.append(i,x);
-  let timer;i.oninput=()=>{clearTimeout(timer);if(!heard(i.value,false))timer=setTimeout(()=>{if(i.value.trim().split(/\s+/).length>=2&&matchLine(i.value,choicesFor(state)).id)heard(i.value,true);},1100);};
-  f.onsubmit=e=>{e.preventDefault();clearTimeout(timer);if(heard(i.value,true))i.blur();else i.value='';};options.append(f);i.focus();
+  if(phase!=='choose'||heardOnce)return true;const list=choicesFor(state),m=(pressed&&final?closestLine:matchLine)(text,list);
+  if(m.id&&(final||m.complete)){heardOnce=true;pressed=false;listener.stop();pick(m.id,true);return true;}
+  if(final)note(m.reason==='ambiguous'?'That could be more than one line. Say a little more of it.':'I heard “'+text+'”. Try again, or tap a line.');return false;
 }
 let micReady=false,heardOnce=false;
 const listener=createListener({onText(text,final){heard(text,final);},
   onState(on,reason){if(listener.handsFree){if(on)showEar(reason);else if(reason==='denied'||reason==='failed'){micReady=false;listener.stop();note(reason==='denied'?'The microphone is not allowed. You can switch it on in your phone’s settings for Society, or tap your lines.':'The microphone could not start. Tap your lines instead.');if(phase==='choose')offer();}return;}
-    const m=$('mic');if(m){m.textContent=on?'Listening…':'Say your line';m.classList.toggle('live',on);}if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')openPrompt();}}});
-listener.ready.then(ok=>{micReady=ok;if(phase==='choose')offer();});
+    showEar(on?'listening':'idle');if(!on)pressed=false;if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')offer();}}});
+let micKnown=false;listener.ready.then(ok=>{micReady=ok;micKnown=true;showEarTool();if(phase==='choose')offer();});
 let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classList.add('on');clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.classList.remove('on'),4200);}
 async function pick(id){
-  if(phase!=='choose')return;phase='reply';const my=++token;const c=choicesFor(state).find(x=>x.id===id);if(!c)return;if(listener.active)listener.stop();
+  if(phase!=='choose')return;if(!micReady&&micKnown&&state.trace.length>1)saidWhy=true;phase='reply';const my=++token;const c=choicesFor(state).find(x=>x.id===id);if(!c)return;if(listener.active)listener.stop();
   const before=state;state=choose(state,id);if(!saveState(state))note('Progress could not be saved on this device.');
   voices.prefetch([...beatsReply(before.node,id),...beatsBefore(state),mainLine()]);
   const mine=el('div','said mine');mine.append(el('p','who','You'),el('p','words',c.text));for(const w of mine.querySelectorAll('.words'))w.classList.add('all');caption.replaceChildren(mine);options.hidden=true;hud.classList.remove('choosing');
@@ -191,6 +189,7 @@ globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
   // Review view: hold an expression, e.g. {talk:1}.
   hold(id,face){const q=present.find(a=>a.id===id);if(q)q.held=face;},
+  near(n){camera.near=n;camera.updateProjectionMatrix();},
   // Review view: any room from any point.
   async view(set,eye,at){hud.style.display='none';$('title').classList.remove('on');fade.classList.remove('on');await ensure(set);stage({set,eye,look:at,cast:[]});aim({eye,look:at},true);},look:()=>picture.look,
   voice:()=>line?.voiced?voices.level():0,setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};

@@ -12,10 +12,10 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-vi
 #hud{position:fixed;inset:auto 0 0;padding:90px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(8,12,10,.62) 40%,rgba(8,12,10,.88));display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
 #hud>*{width:min(720px,100%);pointer-events:auto}#caption{pointer-events:none!important;text-shadow:0 1px 6px #000}
 .who{margin:0 0 2px;color:#f0cf86;font-weight:600;font-size:15px}.words{margin:0;font-size:clamp(19px,2.5vw,25px);line-height:1.38}.w{opacity:0;transition:opacity .22s}.w.on{opacity:1}.thought .words{font-style:italic}.mine .who{color:#a9d3c2}
-.ending h2{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:0 0 10px}#options{display:grid;gap:8px}
+.ending h2{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:0 0 10px}#options{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .opt{text-align:left;min-height:48px;padding:11px 16px;border:1px solid rgba(240,207,134,.42);background:rgba(20,38,32,.90);border-radius:4px;line-height:1.35}.opt:hover{background:#28483c;border-color:#f0cf86}
 .mic{min-height:44px;border:1px solid #a9d3c2;background:transparent;border-radius:22px;padding:8px 18px;justify-self:center}.mic.open{border-style:solid;background:rgba(169,211,194,.16)}.mic.live{background:#a9d3c2;color:#0d1512}
-.prompter{display:flex;gap:8px}.prompter input{flex:1;min-width:0;font:16px system-ui,sans-serif;min-height:48px;padding:8px 14px;border:1px solid #a9d3c2;border-radius:4px;background:#f7f0e0;color:#1b2a24}.prompter button{min-height:48px;padding:8px 14px;border:1px solid rgba(240,207,134,.42);background:transparent;border-radius:4px}
+.why{margin:2px 0 0;font-size:15px;color:#d9ceb4;text-align:center}
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:8px}#tools button{min-height:44px;padding:6px 14px;border:0;border-radius:4px;background:rgba(8,12,10,.62);font-size:15px}
 #place{position:fixed;top:calc(20px + env(safe-area-inset-top));left:18px;margin:0;font:italic 18px Baskerville,Georgia,serif;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .9s;max-width:45vw}#place.on{opacity:1}
 #note{position:fixed;top:calc(68px + env(safe-area-inset-top));right:12px;margin:0;max-width:min(330px,80vw);padding:9px 14px;background:#f1e6cd;color:#2a2115;border-radius:3px;font-size:15px;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}#note.on{opacity:1;transform:none}
@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-vi
 #title h1{font-size:clamp(46px,11vw,104px);line-height:.98;margin:0}#title p{margin:0 0 10px;font-size:19px;max-width:30em}#title .row{display:flex;gap:10px;flex-wrap:wrap}#title button{min-height:52px;padding:12px 30px;border-radius:4px;border:1px solid #f0cf86;background:#f0cf86;color:#1b150a;font-weight:600}#title #fresh,#title #add-voices{background:transparent;color:#f7f0e0}#title a{color:#e6dcc4;font-size:15px}
 #loader{display:grid;place-content:center;gap:14px;background:#0d1512;text-align:center;transition:opacity .8s;padding:24px}#loader.gone{opacity:0;pointer-events:none}#loader .track{width:min(260px,60vw);height:3px;background:#2b3a33;margin:auto}#bar{height:3px;width:3%;background:#f0cf86;transition:width .5s}#loader a{color:#f0cf86}
 dialog{border:0;border-radius:4px;padding:22px;width:min(560px,92vw);max-height:80vh;background:#f1e6cd;color:#2a2115}dialog::backdrop{background:rgba(5,8,6,.66)}dialog h2{margin:0 0 6px;font-size:30px}dialog h3{margin:16px 0 0;font-size:18px}dialog p{margin:2px 0}.src{font-size:14px;color:#6c5a3c}.lead{font-style:italic}#close-book{margin-top:18px;min-height:44px;padding:8px 20px;border:1px solid #6c5a3c;background:transparent;border-radius:4px}
-.app #hud{padding-bottom:calc(40px + env(safe-area-inset-bottom))}@media(max-height:480px){#hud{padding-top:40px;gap:8px}#options{grid-template-columns:1fr 1fr}.opt{padding:8px 12px;min-height:44px;font-size:15px}.words{font-size:18px}}
+.app #hud{padding-bottom:calc(40px + env(safe-area-inset-bottom))}@media(max-height:480px){#hud{padding-top:40px;gap:8px}#options{grid-template-columns:repeat(2,minmax(0,1fr))}.opt{padding:8px 12px;min-height:44px;font-size:15px}.words{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -33,7 +33,7 @@ dialog{border:0;border-radius:4px;padding:22px;width:min(560px,92vw);max-height:
 <div id="stage"></div>
 <div id="hud"><div id="caption" aria-live="polite"></div><div id="options" hidden></div></div>
 <p id="place"></p><p id="note" role="status"></p>
-<div id="tools" hidden><button type="button" id="open-book">Notebook</button><button type="button" id="sound">Sound on</button></div>
+<div id="tools" hidden><button type="button" id="open-book">Notebook</button><button type="button" id="ear" hidden>Mic on</button><button type="button" id="sound">Sound on</button></div>
 <div id="fade"></div><div id="card"></div>
 <section id="title"><h1>Ashbourne Manor</h1><p>Summer, 1924. An invitation is rarely a kindness.</p><div class="row"><button type="button" id="begin">Begin</button><button type="button" id="fresh" hidden>Start again</button><button type="button" id="add-voices" hidden>Add the voices</button><input type="file" id="voice-file" accept="audio/*,.mp3" hidden></div><p id="no-voices" hidden>This copy has no voice recording yet, so the characters are silent. Tap <b>Add the voices</b> and choose Society-Voices-2.mp3.</p><a href="./text.html">Text version</a></section>
 <div id="loader"><div class="track"><div id="bar"></div></div><div id="load-text">Opening the house</div></div>

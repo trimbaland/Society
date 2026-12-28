@@ -1,14 +1,14 @@
 // Placeholder voices: the phone's own speech, standing in until a line has a cast recording. A recording
 // always wins, so adding one needs no change here. In the app the phone writes each line to a sound file,
 // which then plays exactly like a recording (same lip movement, same timing). In a browser it speaks aloud.
-export const STAND_INS={ // want: preferred phone voices, best first. sex and accent guide the fallback.
-  margaret:{sex:'f',lang:'en-GB',pitch:.86,rate:.90,want:['en-gb-x-gbc','en-gb-x-gba','en-gb-x-gbg']},
-  hale:{sex:'f',lang:'en-GB',pitch:.94,rate:.93,want:['en-gb-x-fis','en-gb-x-gbg','en-gb-x-gba']},
-  vivienne:{sex:'f',lang:'en-US',pitch:1.04,rate:1.02,want:['en-us-x-tpf','en-us-x-sfg','en-us-x-iob','en-us-x-tpc']},
-  lord:{sex:'m',lang:'en-GB',pitch:.78,rate:.84,want:['en-gb-x-gbd','en-gb-x-rjs']},
-  james:{sex:'m',lang:'en-GB',pitch:.98,rate:.98,want:['en-gb-x-rjs','en-gb-x-gbb']},
-  thomas:{sex:'m',lang:'en-GB',pitch:1.10,rate:.97,want:['en-gb-x-gbb','en-gb-x-gbd']},
-  narrator:{sex:'m',lang:'en-GB',pitch:.90,rate:.92,want:['en-gb-x-gbd','en-gb-x-gbb']}
+export const STAND_INS={ // want: preferred phone voices, best first: British, then American ones that are still the right sex and unlike each other.
+  margaret:{sex:'f',lang:'en-GB',pitch:.86,rate:.90,want:['en-gb-x-gbc','en-gb-x-gba','en-gb-x-gbg','en-us-x-tpc','en-us-x-iog']},
+  hale:{sex:'f',lang:'en-GB',pitch:.94,rate:.93,want:['en-gb-x-fis','en-gb-x-gbg','en-gb-x-gba','en-us-x-iog','en-us-x-iob']},
+  vivienne:{sex:'f',lang:'en-US',pitch:1.04,rate:1.02,want:['en-us-x-sfg','en-us-x-tpf','en-us-x-iob']},
+  lord:{sex:'m',lang:'en-GB',pitch:.78,rate:.84,want:['en-gb-x-gbd','en-gb-x-rjs','en-us-x-iom','en-us-x-tpd']},
+  james:{sex:'m',lang:'en-GB',pitch:.98,rate:.98,want:['en-gb-x-rjs','en-gb-x-gbb','en-us-x-tpd','en-us-x-iom']},
+  thomas:{sex:'m',lang:'en-GB',pitch:1.10,rate:.97,want:['en-gb-x-gbb','en-gb-x-gbd','en-us-x-iol','en-us-x-tpd']},
+  narrator:{sex:'m',lang:'en-GB',pitch:.90,rate:.92,want:['en-gb-x-gbd','en-gb-x-gbb','en-us-x-iom','en-us-x-iol']}
 };
 const id=(who,text)=>{let h=5381;for(const c of who+'|'+text)h=(h*33^c.codePointAt(0))>>>0;return who+'-'+h.toString(36);};
 // The app: ask for a line early, collect it when it is needed.

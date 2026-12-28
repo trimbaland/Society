@@ -40,10 +40,10 @@ try:
             if js("ashbourne.get().phase")=='speak':js("ashbourne.skip()")
             time.sleep(.3)
             assert time.time()-t<900,js("JSON.stringify(ashbourne.get())")
-        js("document.getElementById('mic').click()") # microphone off while the test recording is placed
+        js("document.getElementById('ear').click()") # microphone off while the test recording is placed
         lines=json.loads(js("JSON.stringify([...document.querySelectorAll('.opt')].map(b=>b.textContent))"));want=lines[turn%len(lines)];node=js("ashbourne.get().node")
         fit=js("(()=>{const r=document.getElementById('mic').getBoundingClientRect();return [Math.round(r.bottom),innerHeight,innerWidth,screen.height]})()");print('microphone bottom, page height, width, screen',fit);assert fit[0]<=fit[1]-30,fit
-        say(want);js("document.getElementById('mic').click()");s=time.time();shot(f'phone-listening-{turn}.png')
+        say(want);js("document.getElementById('ear').click()");s=time.time();shot(f'phone-listening-{turn}.png')
         while js("ashbourne.get().phase")=='choose':
             assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)
         got=js("lines.at(-1)");assert got and got.strip()==want.strip(),(want,got);said.append((node,want,round(time.time()-s,1)))

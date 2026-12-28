@@ -35,7 +35,7 @@ L gather(V p,V n,uint32_t seed,int N){p=p+n*.008f;L o;int M=max(3,N/10);for(int 
  float k=ao/N;o.add(bo,.95f/N);o.c=o.c+V{.205f,.180f,.150f}*(ambient*fillK*(.10f+.90f*k*k));return o;}
 const float RANGE=8;unsigned char enc(float v){return(unsigned char)roundf(sqrtf(clamp(v/RANGE,0.f,1.f))*255);}
 int main(int argc,char**argv){if(argc!=5)return 2;if(getenv("RAYS"))RAYS=atoi(getenv("RAYS"));ifstream cf(argv[3]);int n;cf>>sunDir.x>>sunDir.y>>sunDir.z>>sunPower>>winPower>>sky.x>>sky.y>>sky.z>>ambient>>fillK>>n;sunDir=norm(sunDir);open=sky.x>0;while(n--){Win w;for(V*v:{&w.p,&w.u,&w.v,&w.n})cf>>v->x>>v->y>>v->z;wins.push_back(w);}cf>>n;while(n--){Fixture f;cf>>f.p.x>>f.p.y>>f.p.z>>f.col.x>>f.col.y>>f.col.z>>f.power>>f.softening>>f.minDistance;fixtures.push_back(f);}
- float x0,z0,x1,z1;int fw,fh,px,pz;cf>>x0>>z0>>x1>>z1>>fw>>fh>>px>>pz;
+ float x0,z0,x1,z1,top;int fw,fh,px,pz;cf>>top>>x0>>z0>>x1>>z1>>fw>>fh>>px>>pz;
  ifstream in(argv[1],ios::binary);Tri t;while(in.read((char*)&t,sizeof t))if(len(cross(t.b-t.a,t.c-t.a))>1e-9)ts.push_back(t);ids.resize(ts.size());iota(ids.begin(),ids.end(),0);build(0,ids.size());
  struct S{V p,n;};vector<S> sm;S x;ifstream si(argv[2],ios::binary);while(si.read((char*)&x,sizeof x))sm.push_back(x);size_t nv=sm.size();
  for(int j=0;j<fh;j++)for(int i=0;i<fw;i++)sm.push_back({{x0+(x1-x0)*(i+.5f)/fw,.030f,z0+(z1-z0)*(j+.5f)/fh},{0,1,0}});size_t nf=sm.size();
@@ -43,5 +43,7 @@ int main(int argc,char**argv){if(argc!=5)return 2;if(getenv("RAYS"))RAYS=atoi(ge
  vector<unsigned char> out(sm.size()*6);
  #pragma omp parallel for schedule(dynamic,512)
  for(size_t i=0;i<sm.size();i++){uint32_t seed=1254;for(int j=0;j<3;j++){seed=mix(seed^uint32_t(int32_t(roundf(sm[i].p[j]*5000))));seed=mix(seed^uint32_t(int32_t(roundf(sm[i].n[j]*5000))));}
-  L c=gather(sm[i].p,norm(sm[i].n),seed,i<nv?RAYS:i<nf?RAYS*2/3:RAYS*4);float lum=max(1e-5f,c.c.x*.3f+c.c.y*.59f+c.c.z*.11f);for(int j=0;j<3;j++){out[i*6+j]=enc(c.c[j]);out[i*6+3+j]=(unsigned char)roundf((clamp(c.d[j]/lum,-1.f,1.f)*.5f+.5f)*255);}}
+  V at=sm[i].p;if(top>0&&i<nv){ // A corner that lies in the plane of a wall or ceiling would see round its edge, straight outdoors: solve it from just inside.
+   const float w=.05f;if(fabs(at.x-x0)<w)at.x=x0+w;if(fabs(at.x-x1)<w)at.x=x1-w;if(fabs(at.z-z0)<w)at.z=z0+w;if(fabs(at.z-z1)<w)at.z=z1-w;if(fabs(at.y-top)<w)at.y=top-w;}
+  L c=gather(at,norm(sm[i].n),seed,i<nv?RAYS:i<nf?RAYS*2/3:RAYS*4);float lum=max(1e-5f,c.c.x*.3f+c.c.y*.59f+c.c.z*.11f);for(int j=0;j<3;j++){out[i*6+j]=enc(c.c[j]);out[i*6+3+j]=(unsigned char)roundf((clamp(c.d[j]/lum,-1.f,1.f)*.5f+.5f)*255);}}
  ofstream(argv[4],ios::binary).write((char*)out.data(),out.size());cerr<<nv<<" vertices, "<<nf-nv<<" floor, "<<sm.size()-nf<<" probe\n";}

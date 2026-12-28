@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchLine,once} from '../src/speech.js';
+import {matchLine,closestLine,once} from '../src/speech.js';
 import {NODES,PEOPLE,SCRIPT} from '../story/content.js';
 import {CAST} from '../src/cast.js';
 test('every authored line is recognised from its own words, never as a different choice',()=>{
@@ -50,4 +50,10 @@ test('in the phone app the microphone opens with the lines on offer and reports 
 test('a repeating transcript is cut to what was said',()=>{
   assert.equal(once('Reputations do travel, Mr Vale. It is slow. Reputations do travel, Mr Vale. It is slow.'),'Reputations do travel, Mr Vale. It is slow.');
   for(const n of Object.values(NODES))for(const c of n.choices)assert.equal(once(c.text),c.text);
+});
+test('after pressing the microphone, half a line is enough and the nearest one is taken',()=>{
+  let right=0,wrong=0,total=0;
+  for(const n of Object.values(NODES))for(const c of n.choices){const w=c.text.split(' ');if(w.length<5)continue;for(const part of [w.slice(0,Math.ceil(w.length/2)),w.slice(Math.floor(w.length/2))]){total++;const m=closestLine(part.join(' '),n.choices);if(m.id===c.id)right++;else if(m.id)wrong++;}}
+  assert.ok(right/total>=.95&&wrong/total<=.03,`${right} right, ${wrong} wrong of ${total}`);
+  for(const n of Object.values(NODES))if(n.choices.length)assert.equal(closestLine('',n.choices).id,null);
 });

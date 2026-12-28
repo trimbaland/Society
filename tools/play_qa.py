@@ -12,7 +12,7 @@ try:
         b=p.chromium.launch(executable_path=os.environ.get('SOCIETY_CHROMIUM') or None,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         c=b.new_context(viewport={'width':390,'height':760},has_touch=True,is_mobile=True,service_workers='block',reduced_motion='reduce');g=c.new_page();errs=[];warn=[]
         g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:warn.append(m.text) if 'light bake missing' in m.text else errs.append(m.text) if m.type=='error' else None)
-        g.add_init_script('delete window.webkitSpeechRecognition;delete window.SpeechRecognition');g.goto(f'http://127.0.0.1:{PORT}/',wait_until='load');g.wait_for_function("document.documentElement.dataset.ready==='1'",timeout=90000);g.screenshot(path=str(OUT/'play-title.png'));import wave,tempfile,math,struct;w=tempfile.NamedTemporaryFile(suffix='.wav');q=wave.open(w.name,'wb');q.setparams((1,2,8000,0,'NONE',''));q.writeframes(b''.join(struct.pack('<h',int(9000*math.sin(i*.2))) for i in range(int(474.07*8000))));q.close();g.set_input_files('#voice-file',w.name);g.wait_for_function("document.querySelector('#add-voices').hidden",timeout=20000);g.click('#begin')
+        g.add_init_script('delete window.SpeechRecognition;window.webkitSpeechRecognition=class{start(){window.hearing=this}stop(){this.onend?.()}};window.sayAloud=t=>hearing.onresult({results:[Object.assign([{transcript:t}],{isFinal:true})]})');g.goto(f'http://127.0.0.1:{PORT}/',wait_until='load');g.wait_for_function("document.documentElement.dataset.ready==='1'",timeout=90000);g.screenshot(path=str(OUT/'play-title.png'));import wave,tempfile,math,struct;w=tempfile.NamedTemporaryFile(suffix='.wav');q=wave.open(w.name,'wb');q.setparams((1,2,8000,0,'NONE',''));q.writeframes(b''.join(struct.pack('<h',int(9000*math.sin(i*.2))) for i in range(int(474.07*8000))));q.close();g.set_input_files('#voice-file',w.name);g.wait_for_function("document.querySelector('#add-voices').hidden",timeout=20000);g.click('#begin')
         seen=[];peak=0;spoke=0
         for i,choice in enumerate(ROUTE):
             for _ in range(1200):
@@ -24,8 +24,8 @@ try:
             assert q['phase']=='choose',q;seen.append((q['node'],q['set'],q['present']));peak=max(peak,q['triangles']);assert g.evaluate('document.documentElement.scrollWidth<=innerWidth')
             box=g.locator('#options').bounding_box();assert box['y']+box['height']<=760,(q['node'],box);assert box['y']>210,('choices cover the scene',q['node'],box)
             if i in(0,2,7,19):g.screenshot(path=str(OUT/f'play-{q["node"]}.png'))
-            if i in (0,2): # speak through the phone keyboard's microphone
-                g.click('#mic');line=g.evaluate(f"document.querySelector('[data-choice={choice}]').textContent");g.locator('#spoken').fill(line.lower().replace(',','').replace('.','').replace('?','')) # dictation arrives as whole phrases
+            if i in (0,2): # press the microphone and speak, not quite word for word
+                g.click('#mic');line=g.evaluate(f"document.querySelector('[data-choice={choice}]').textContent");assert 'Speak now' in g.locator('#mic').inner_text();g.evaluate('t=>sayAloud(t)',' '.join(w for j,w in enumerate(line.lower().split()) if j%3!=1))
             else:g.click(f'[data-choice={choice}]')
         for _ in range(1200):
             q=g.evaluate('ashbourne.get()')

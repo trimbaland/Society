@@ -2,6 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.12.1 — steady picture, closed roof, one microphone button
+- The picture no longer flickers: the scene is drawn with 24-bit depth instead of 16, and surfaces that shared a plane (house front, chimneypieces, terrace step, hedges) are separated.
+- The hall's upper walls reach the roof, so no sky shows above the gallery. Every room was relit; light no longer leaks round wall and ceiling edges.
+- Pressing the microphone takes the closest line on screen, even from half a line. In the app it still also opens by itself. The keyboard-dictation box is gone.
+- Pages inside the Claude phone app are given no microphone by that app, so there the game says so and lines are tapped.
+
 ## v0.12.0 — five new scenes, placeholder voices, and hands
 - The mystery now turns on Arthur himself. New scenes: clause nine, ten past two, a Tuesday, what was put in front of him, and two suitcases. The final choices follow from them; four endings as before, each with new lines.
 - Every line without a cast recording is spoken by the phone's own voice (`src/standin.js`, `Reader.java`). It is free and works offline. A recording replaces it as soon as its cue is added to `CUES` in `src/voices.js`.

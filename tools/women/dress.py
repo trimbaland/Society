@@ -58,7 +58,7 @@ def sample(ang,y,R,A,Yv):
     u=(A/(2*np.pi)*len(ang)-.5)%len(ang);v=np.clip((Yv-y[0])/(y[1]-y[0]),0,len(y)-1.001);i=u.astype(int)%len(ang);j=v.astype(int);f=u-np.floor(u);g=v-j;i2=(i+1)%len(ang)
     return (R[j,i]*(1-f)+R[j,i2]*f)*(1-g)+(R[j+1,i]*(1-f)+R[j+1,i2]*f)*g
 def dress(q,b):
-    S=q['dress'];p=b['p'];w=b['w'];arm=w[:,3:9].sum(1);rng=np.random.default_rng(q['seed'])
+    S=q['dress'];p=b['p'];w=b['w'];arm=arms(w);rng=np.random.default_rng(q['seed'])
     ang,y,R,cz=drape(q,b,arm);C=R.copy();hip=p[np.unique(T['helper-tights'])];
     top=np.searchsorted(y,1.30);seam=S['seam'];hem=S['hem']
     # Cloth falls from the bust and hips; how closely depends on the cut.
@@ -72,8 +72,8 @@ def dress(q,b):
     C+=S['wr']*smooth(seam-.02,seam+.05,y)[:,None]*smooth(1.27,1.18,y)[:,None]*(np.sin(y[:,None]*95+3*np.sin(th*2+1)+1.5*np.sin(th*5))*.6+np.sin(y[:,None]*61+4*np.cos(th*3)))
     if S.get('blouse'):C+=S['blouse']*np.exp(-((y[:,None]-seam-.035)/.030)**2) # fullness gathered over the belt
     # Bodice and sleeves from the figure's own surface.
-    t0=T['helper-tights'];t,par=weld_sub(t0);A=(p[par[:,0]]+p[par[:,1]])/2;ww=(w[par[:,0]]+w[par[:,1]])/2;am=ww[:,3:9].sum(1);A=relax(A,t,2,.5);n=normals(A,t)
-    lower=ww[:,[4,5,7,8]].sum(1);upper=ww[:,[3,6]].sum(1)
+    t0=T['helper-tights'];t,par=weld_sub(t0);A=(p[par[:,0]]+p[par[:,1]])/2;ww=(w[par[:,0]]+w[par[:,1]])/2;am=arms(ww);A=relax(A,t,2,.5);n=normals(A,t)
+    lower=arms(ww)-ww[:,[3,6]].sum(1);upper=ww[:,[3,6]].sum(1)
     sl=S['sleeve'];along=np.where(am>.0,np.clip((1.42-A[:,1])/(1.42-.95),0,1),0)
     off=np.interp(along,[0,.15,.45,.75,.93,1],sl)*smooth(.25,.75,am)+S['ease'][-1]*(1-smooth(.25,.75,am))
     off=off+smooth(.4,.9,am)*S['wr']*1.6*(np.sin(A[:,1]*130+A[:,2]*60)+.7*np.sin(A[:,1]*83-A[:,2]*110+1))*np.interp(along,[0,.3,.5,.7,1],[.2,.6,1.2,.7,.2])
@@ -88,7 +88,7 @@ def dress(q,b):
     for r in rows:
         Hm=S.get('dip',0)*smooth(seam,hem,r)*np.cos(aa*S.get('dipn',4));rad=sample(ang,y,C,aa%(2*np.pi-1e-9),np.full(na+1,r))-.0015;P.append(np.c_[np.cos(aa)*rad,np.full(na+1,r)+Hm,np.sin(aa)*rad+cz])
     P=np.concatenate(P);m=len(rows);I=np.array([(i*(na+1)+j,(i+1)*(na+1)+j,i*(na+1)+j+1,i*(na+1)+j+1,(i+1)*(na+1)+j,(i+1)*(na+1)+j+1) for i in range(m-1) for j in range(na)]).reshape(-1,3)[:,::-1]
-    sw=np.zeros((len(P),13));g=smooth(seam-.02,.45,P[:,1])*S.get('leg',.18);side=smooth(-.09,.09,P[:,0]);sw[:,9]=g*(1-side);sw[:,11]=g*side;s_=smooth(.86,1.10,P[:,1])*(1-g);sw[:,1]=s_;sw[:,0]=1-g-s_
+    sw=np.zeros((len(P),NB));g=smooth(seam-.02,.45,P[:,1])*S.get('leg',.18);side=smooth(-.09,.09,P[:,0]);sw[:,9]=g*(1-side);sw[:,11]=g*side;s_=smooth(.86,1.10,P[:,1])*(1-g);sw[:,1]=s_;sw[:,0]=1-g-s_
     def tubes(level,h,out,m=4,wf=None): # a belt, sash or band lying on the cloth
         aa=np.arange(73)/72*2*np.pi;Q=[]
         for k in range(m+1):

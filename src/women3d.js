@@ -64,14 +64,17 @@ export const STYLE={
   margaret:{trim:'#b79b67'},vivienne:{trim:'#d7bf84'},hale:{trim:'#ece7dc',hair:'#33271f',tip:'#6e5d50',sheen:.58}
 };
 const putter=(id,data,skeleton,group)=>(name,make)=>{const g=unpack(data.parts[name]),m=new T.SkinnedMesh(g,make(g));m.name=id+'-'+name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;group.add(m);return m;};
+const skin=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight',SKIN+'gl_FragColor = vec4( outgoingLight');};skin.key='skin';
 function headParts(id,put,state,maps){
-  const skin=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight',SKIN+'gl_FragColor = vec4( outgoingLight');};skin.key='skin';
   put('face',g=>express(new T.MeshStandardMaterial({map:maps.face,bumpMap:maps.relief,bumpScale:.0011,roughnessMap:maps.relief,roughness:1.0,metalness:0,envMapIntensity:.45,skinning:true}),g,state,skin));
   put('skin',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.56,envMapIntensity:.40,skinning:true}),g,state,skin));
+  put('hands',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.40,skinning:true}),g,state,skin));
   put('eyes',g=>express(new T.MeshStandardMaterial({map:maps.eye,roughness:.06,envMapIntensity:1.0,skinning:true}),g,state));
   put('lashes',g=>express(new T.MeshStandardMaterial({color:id==='vivienne'?'#0c0806':'#241c18',roughness:.8,side:T.DoubleSide,envMapIntensity:.1,skinning:true}),g,state));
 }
-export function mountHead(id,skeleton,group,state){const {data,maps}=cache.get(id);headParts(id,putter(id,data,skeleton,group),state,maps);}
+export const skeletonOf=id=>cache.get(id).data.bones;
+export function mountHead(id,skeleton,group,state){const {data,maps}=cache.get(id),put=putter(id,data,skeleton,group);headParts(id,put,state,maps);
+  put('cuffs',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.82,envMapIntensity:.30,skinning:true}),g,state));}
 const pearl=state=>{const m=new T.MeshStandardMaterial({color:'#efe7da',roughness:.24,envMapIntensity:.55});m.onBeforeCompile=s=>lightFigure(s,state.light);m.customProgramCacheKey=()=>'pearl';return m;};
 export function dressWoman(id,_,state){
   const {data,maps}=cache.get(id),st=STYLE[id],group=new T.Group(),bones=data.bones.map(b=>{const o=new T.Bone();o.name=b.name;o.position.fromArray(b.at);if(b.parent>=0)o.position.sub(new T.Vector3().fromArray(data.bones[b.parent].at));return o;});

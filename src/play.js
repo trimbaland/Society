@@ -47,7 +47,7 @@ function stage(s){
     else if(stay){a.pose=c.pose??'stand';a.walkTo(c.x,c.z,c.face);}else a.place(c.x,c.z,c.face,c.pose);
     return a;});
   for(const o of brought)o.parent?.remove(o);brought=(s.props??[]).map(n=>{const o=prop(n);current.scene.add(o);lightProp(o,current.probe,FACES[s.set]??current.set.lift??1);return o;});
-  for(const a of present)a.hold(null);for(const c of s.cast)if(c.holds){const o=prop(c.holds);o.position.set(.055,-.085,.075);o.rotation.set(-.55,.35,-.25);present.find(a=>a.id===c.id).hold(o);lightProp({userData:o.userData,getWorldPosition:v=>v.set(c.x,0,c.z)},current.probe,FACES[s.set]??current.set.lift??1);}
+  for(const a of present)a.hold(null);for(const c of s.cast)if(c.holds){const o=prop(c.holds);present.find(a=>a.id===c.id).hold(o);lightProp({userData:o.userData,getWorldPosition:v=>v.set(c.x,0,c.z)},current.probe,FACES[s.set]??current.set.lift??1);}
   if(current.room?.envelope)current.room.envelope.visible=Boolean(s.envelope);
   sheet.visible=Boolean(s.letter);if(s.letter){ambience.paper();sheet.userData.t=performance.now();}
   aim(s,cut);shot=s;focusState=state;facing=nodeOf(state).speaker;return cut;
@@ -149,15 +149,19 @@ function warm(){ // build the likely next room while the player is reading
 function openBook(){if(listener.handsFree&&listener.active)listener.stop();const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));$('book').showModal();}
 // ---- Frame ---------------------------------------------------------------------------------
 const tmp=new T.Vector3(),dir=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
+const TABLES={dining_night:.753,study_day:.797}; // seated here, hands lie on the table: its height
+let review=null; // stepped time for looking at movement frame by frame
+function people(t,level,speaker){
+  for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
+}
 function frame(now){
-  const t=now/1000;if(!current)return;
+  const t=review?review.t:now/1000;if(!current)return;
   if(line){const q=(now-line.start)/1000;line.spans.forEach((s,i)=>{if(line.times[i]<=q)s.classList.add('on');});if(q>line.end+.25)line.done();}
   const k=Math.min(1,(now-view.t0)/view.dur),e=k*k*k*(k*(6*k-15)+10);view.eye.lerpVectors(view.fromEye,view.toEye,e);view.look.lerpVectors(view.fromLook,view.toLook,e);
   const live=reduced?0:1,drift=shot?.drift?live:0;tmp.copy(view.eye);tmp.x+=live*.010*Math.sin(t*.47)+drift*.30*Math.sin(t*.10);tmp.y+=live*.007*Math.sin(t*.93);tmp.z+=drift*.18*Math.sin(t*.07);camera.position.copy(tmp);camera.lookAt(view.look);
   euler.setFromQuaternion(camera.quaternion,'YXZ');look.yaw+=(look.ty-look.yaw)*.14;look.pitch+=(look.tp-look.pitch)*.14;euler.y+=look.yaw;euler.x+=look.pitch;camera.quaternion.setFromEuler(euler);camera.updateMatrixWorld();
   if(current.fires)for(const c of current.fires)c.value=t;
-  const level=talkLevel(now),speaker=line?.who;
-  for(const a of present){a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=Math.floor(t*2.1);if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
+  if(!review)people(t,talkLevel(now),line?.who);
   if(sheet.visible){const u=Math.min(1,(now-sheet.userData.t)/900),q=1-(1-u)**3;dir.set(0,-.02-.20*(1-q)+(camera.aspect<.8?.035:.02),-.46).applyMatrix4(camera.matrixWorld);sheet.position.copy(dir);sheet.quaternion.copy(camera.quaternion);sheet.rotateX(-.22-.5*(1-q));sheet.rotateZ(.03+.01*Math.sin(t*.8));if(sheet.parent!==current.scene)current.scene.add(sheet);}
   drawn=picture.ok?picture.render(current.scene,camera,t):(renderer.render(current.scene,camera),{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
 }
@@ -189,6 +193,12 @@ globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
   // Review view: hold an expression, e.g. {talk:1}.
   hold(id,face){const q=present.find(a=>a.id===id);if(q)q.held=face;},
+  // Review view: stop the clock and move it on by hand, with one person speaking or silent.
+  clock({who,say,by=0}){review??={t:performance.now()/1000,who:null};if(who!==undefined){review.who=say?present.find(a=>a.id===who):null;for(const a of present)a.speaking=a===review.who;}
+    for(let left=by/1000;left>1e-6;left-=1/60){const d=Math.min(left,1/60);review.t+=d;const q=review.t,syl=Math.max(0,Math.sin(q*13+1.5*Math.sin(q*2.3)))*(.35+.65*Math.max(0,Math.sin(q*1.9))**.5);people(q,review.who?syl:0,review.who);}
+    renderer.setAnimationLoop(null);frame(performance.now());},
+  put(id,x,z,face=0,pose){const a=present.find(a=>a.id===id);a?.place(x,z,face,pose??a.pose);},
+  walk(id,x,z,face){present.find(a=>a.id===id)?.walkTo(x,z,face);},
   near(n){camera.near=n;camera.updateProjectionMatrix();},
   // Review view: any room from any point.
   async view(set,eye,at){hud.style.display='none';$('title').classList.remove('on');fade.classList.remove('on');await ensure(set);stage({set,eye,look:at,cast:[]});aim({eye,look:at},true);},look:()=>picture.look,

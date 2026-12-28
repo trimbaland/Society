@@ -61,8 +61,14 @@ def shape(q):
     v-=.045*target(UNITS+'mouth-open')
     v+=q.get('lidrest',.13)*(target(UNITS+'eye-left-closure')+target(UNITS+'eye-right-closure'))+q.get('ease',.10)*target(UNITS+'mouth-corner-puller')
     return v
+# The skeleton every figure shares. 0-12 trunk and limbs, 13-42 three joints for each of ten fingers (thumb first), then feet, eyes and the lower half of each forearm, which carries the turn of the wrist.
+ORDER=['root','spine','head','leftUpper','leftLower','leftHand','rightUpper','rightLower','rightHand','leftThigh','leftShin','rightThigh','rightShin']+[f'{s}Finger{i}{k}' for s in ('left','right') for i in range(1,6) for k in (1,2,3)]+['leftFoot','rightFoot','leftEye','rightEye','leftTwist','rightTwist']
+PARENT=[-1,0,1,1,3,4,1,6,7,0,9,0,11]+[h if k==0 else 13+g*15+i*3+k-1 for g,h in ((0,5),(1,8)) for i in range(5) for k in range(3)]+[10,12,2,2,4,7]
+NB=len(ORDER);SHINS=[10,12,43,44];LEGS=[9,10,11,12,43,44]
+arms=lambda w:w[...,3:9].sum(-1)+w[...,13:43].sum(-1)+w[...,47]+w[...,48]
+hands=lambda w:w[...,5]+w[...,8]+w[...,13:43].sum(-1)
 def build(q):
-    """Return posed vertices, morphs, Society bone anchors and 13-bone weights."""
+    """Return posed vertices, morphs, Society bone anchors and skin weights."""
     v=shape(q);J=lambda n:v[RIG['joints'][n]].mean(0);head=lambda b:J(RIG['bones'][b]['head']);tail=lambda b:J(RIG['bones'][b]['tail'])
     talk=.36*target(UNITS+'mouth-open')+.10*target(UNITS+'mouth-depression')
     smile=.42*target(UNITS+'mouth-corner-puller')+.16*(target(UNITS+'eye-left-slit')+target(UNITS+'eye-right-slit'))
@@ -74,17 +80,17 @@ def build(q):
         A=np.eye(4);A[:3,:3]=R;A[:3,3]=at-R@at
         for b in bones:M[b]=A@M[b]
     here=lambda b,p:(M[b]@np.r_[p,1])[:3]
-    bones={}
+    bones={};tips={}
     for s,x in (('.L',1),('.R',-1)):
         fingers=[f'finger{i}-{k}{s}' for i in range(1,6) for k in (1,2,3)]
         for i in (2,4,5): # draw the fingers together
-            a=head(f'finger{i}-1{s}');di=tail(f'finger{i}-3{s}')-a;d3=tail(f'finger3-3{s}')-head(f'finger3-1{s}');R=rot(di,di/np.linalg.norm(di)*.35+d3/np.linalg.norm(d3)*.65);turn([f'finger{i}-{m}{s}' for m in (1,2,3)],a,R)
+            a=head(f'finger{i}-1{s}');di=tail(f'finger{i}-3{s}')-a;d3=tail(f'finger3-3{s}')-head(f'finger3-1{s}');R=rot(di,di/np.linalg.norm(di)*.22+d3/np.linalg.norm(d3)*.78);turn([f'finger{i}-{m}{s}' for m in (1,2,3)],a,R)
         # A relaxed hand: each joint folds towards the palm.
-        kn=[head(f'finger{i}-1{s}') for i in (2,5)];wr=head('wrist'+s);palm=np.cross(kn[0]-wr,kn[1]-wr)*x;palm/=np.linalg.norm(palm)
+        kn=[head(f'finger{i}-1{s}') for i in (2,5)];wr=head('wrist'+s);palm=-np.cross(kn[0]-wr,kn[1]-wr)*x;palm/=np.linalg.norm(palm)
         for i in range(2,6):
             for k in (1,2,3):
                 a=head(f'finger{i}-{k}{s}');d=tail(f'finger{i}-3{s}')-head(f'finger{i}-1{s}');ax=np.cross(d,palm);at=here(f'finger{i}-{k}{s}',a)
-                turn([f'finger{i}-{m}{s}' for m in range(k,4)],at,axis(ax,q.get('curl',.36)*(1+.10*(i-2))*(1.0 if k<3 else .7)))
+                turn([f'finger{i}-{m}{s}' for m in range(k,4)],at,axis(ax,q.get('curl',.10)*(1+.10*(i-2))*(1.0 if k<3 else .7)))
         hand=['wrist'+s]+[b for b in BN if b.startswith('metacarpal') and b.endswith(s)]+fingers;fore=['lowerarm01'+s,'lowerarm02'+s];up=['upperarm01'+s,'upperarm02'+s]
         sh,el,wr=head('upperarm01'+s),head('lowerarm01'+s),head('wrist'+s)
         R=rot(el-sh,np.array([x*.110,-.262,.020]));half=rot(np.eye(3)[1],R@np.eye(3)[1])
@@ -93,24 +99,30 @@ def build(q):
         w=here('wrist'+s,wr);m=here('wrist'+s,tail('finger3-3'+s) if f'finger3-3{s}' in BN else wr);R=rot(m-w,np.array([x*.05,-.15,.045]));turn(hand,w,R)
         hip=head('upperleg01'+s);an=head('foot'+s);R=rot(an-hip,np.array([x*.012-0,-1,(an-hip)[2]/abs((an-hip)[1])]));leg=['upperleg01'+s,'upperleg02'+s,'lowerleg01'+s,'lowerleg02'+s];ft=[b for b in BN if (b.startswith('foot') or b.startswith('toe')) and b.endswith(s)]
         turn(leg+ft,hip,R);turn(ft,here('foot'+s,an),axis(np.array([1.,0,0]),q['heel']/.175)@axis(np.array([0,1.,0]),-x*.12)@R.T);turn([b for b in ft if b.startswith('toe')],here('toe2-1'+s,head('toe2-1'+s)),axis(np.array([1.,0,0]),-q['heel']/.175))
-        k='left' if x<0 else 'right';bones[k+'Upper']=here('upperarm01'+s,sh);bones[k+'Lower']=here('lowerarm01'+s,el);bones[k+'Hand']=here('wrist'+s,wr);bones[k+'Thigh']=here('upperleg01'+s,hip);bones[k+'Shin']=here('lowerleg01'+s,head('lowerleg01'+s))
+        k='left' if x<0 else 'right';bones[k+'Upper']=here('upperarm01'+s,sh);bones[k+'Lower']=here('lowerarm01'+s,el);bones[k+'Hand']=here('wrist'+s,wr);bones[k+'Foot']=here('foot'+s,an);bones[k+'Eye']=head('eye'+s);bones[k+'Twist']=(bones[k+'Lower']+bones[k+'Hand'])/2;
+        for i in range(1,6):
+            for m_ in (1,2,3):b_=f'finger{i}-{m_}{s}';bones[f'{k}Finger{i}{m_}']=here(b_,head(b_));tips[f'{k}{i}{m_}']=here(b_,tail(b_))
+        bones[k+'Thigh']=here('upperleg01'+s,hip);bones[k+'Shin']=here('lowerleg01'+s,head('lowerleg01'+s))
     A=np.stack([M[b] for b in BN]);S=np.einsum('vb,bij->vij',W,A);p=np.einsum('vij,vj->vi',S[:,:3,:3],v)+S[:,:3,3];R3=S[:,:3,:3]
     bones['head']=(head('neck03')+head('head'))/2;bones['spine']=head('spine04')
     org=np.array([0,lo,(bones['head'][2])]);fz=.035
     to=lambda x:(x-org)*scale+np.array([0,q.get('heel',.02),-fz])
     out={k:np.einsum('vij,vj->vi',R3,d)*scale for k,d in dict(talk=talk,smile=smile,blink=blink,brow=brow).items()}
-    order=['root','spine','head','leftUpper','leftLower','leftHand','rightUpper','rightLower','rightHand','leftThigh','leftShin','rightThigh','rightShin'];par=[-1,0,1,1,3,4,1,6,7,0,9,0,11]
+    order=ORDER;par=PARENT
     anchors=[[0,0,0]]+[to(bones[k]).tolist() for k in order[1:]]
-    idx={n:i for i,n in enumerate(order)};w13=np.zeros((len(v),13))
+    idx={n:i for i,n in enumerate(order)};w13=np.zeros((len(v),NB));extra=flexion(bones,tips)
     for j,b in enumerate(BN):
         sd='left' if b.endswith('.R') else 'right';w=W[:,j]
         def put(n,f=1.):w13[:,idx[n]]+=w*f
-        if b.startswith(('finger','metacarpal','wrist')):put(sd+'Hand')
+        if b.startswith('finger'):put(f'{sd}Finger{b[6]}{b[8]}')
+        elif b.startswith(('metacarpal','wrist')):put(sd+'Hand')
+        elif b=='lowerarm02'+b[-2:]:put(sd+'Twist')
         elif b.startswith('lowerarm'):put(sd+'Lower')
         elif b.startswith('upperarm'):put(sd+'Upper')
         elif b.startswith('shoulder01'):put(sd+'Upper',.45);put('spine',.55)
         elif b.startswith('upperleg'):put(sd+'Thigh')
-        elif b.startswith(('lowerleg','foot','toe')):put(sd+'Shin')
+        elif b.startswith('lowerleg'):put(sd+'Shin')
+        elif b.startswith(('foot','toe')):put(sd+'Foot')
         elif b.startswith(('pelvis','root','spine05')):put('root')
         elif b.startswith(('clavicle','breast','spine')):put('spine')
         elif b=='neck01':put('spine',.8);put('head',.2)
@@ -121,7 +133,18 @@ def build(q):
     if q.get('face'): # shape the head to its portrait
         from likeness import Head
         head=Head(q['face'],P);P=P+head.warp(P);lo_=np.unique(np.r_[T['helper-lower-teeth'].ravel(),T['helper-tongue'].ravel()]);up_=np.unique(T['helper-upper-teeth']);P[up_]+=[0,.0005,-.0035];P[lo_]+=[0,-.0055,-.0055];P[np.r_[up_,lo_],0]*=.90;q['skin']=tuple(np.array(head.tone())*q.get('lift',1.06)/np.array([.985,.965,.95]))
-    return dict(p=P,head=head,m=out,bones=[dict(name=n,parent=q_,at=[round(c,5) for c in a]) for n,q_,a in zip(order,par,anchors)],w=w13,scale=scale)
+    return dict(tips={k:to(x) for k,x in tips.items()},p=P,head=head,m=out,bones=[dict(name=n,parent=q_,at=[round(c,5) for c in a],**extra.get(n,{})) for n,q_,a in zip(order,par,anchors)],w=w13,scale=scale)
+
+def flexion(B,tips):
+    """Which way each finger joint folds, and where the open hand points and faces, at rest."""
+    un=lambda a:a/np.linalg.norm(a);o={}
+    for k,x in (('left',-1),('right',1)):
+        P=lambda i,m:B[f'{k}Finger{i}{m}'];wr=B[k+'Hand'];palm=un(-np.cross(P(2,1)-wr,P(5,1)-wr)*x);over=un(P(5,1)-P(2,1));r=lambda a:[round(float(c),4) for c in a]
+        o[k+'Hand']=dict(aim=r(un(tips[f'{k}33']-wr)),palm=r(palm))
+        for i in range(1,6):
+            for m in (1,2,3):
+                d=tips[f'{k}{i}{m}']-P(i,m);to=palm if i>1 else un(palm*.95+over*.45) if m==1 else un(over+palm*.45);o[f'{k}Finger{i}{m}']=dict(flex=r(un(np.cross(d,to))))
+    return o
 
 def cavity(p,ly):
     """Vertices of the inside of the mouth: hidden behind the face, and joined to the lips' inner edge."""

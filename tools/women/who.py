@@ -43,3 +43,8 @@ WHO['margaret']['iris']=(112,126,136);WHO['hale']['iris']=(88,58,38);WHO['vivien
 MEN['lord']['silver']=1.22;WHO['margaret']['silver']=1.06
 MEN['thomas']=dict(sex='male',age=.05,weight=-.08,ideal=.6,heel=.02,d=both({'neck/neck-scale-horiz-decr':.2}),file='thomas-head',face='thomas',seed=23,skin=(215,180,160),rouge=.2,lid=(.9,.85,.83),liner=.2,lips=(180,120,112),lipmix=.3,iris=(92,62,40),brow=dict(n=200,y=.019,arch=.003,fall=.02,w=.003,c=(70,52,40)),tuck=.3)
 WHO['vivienne']['shoe']='#8f7a4c'
+# Hands: slimmer and longer fingers than the base figure's; age in the creases; Vivienne's nails are lacquered, as was the fashion.
+for k_,(long_,thin,small,old) in dict(vivienne=(.55,.75,.25,0),margaret=(.40,.45,.15,.8),hale=(.10,.15,.10,.6),james=(.15,.15,.25,0),lord=(.20,.30,.25,.9),thomas=(.20,.20,.25,.1)).items():
+    q_=WHO.get(k_) or MEN[k_];q_['old']=old
+    for s_ in 'lr':q_['d'].update({f'armslegs/{s_}-hand-fingers-length-incr':long_,f'armslegs/{s_}-hand-fingers-diameter-decr':thin,f'armslegs/{s_}-hand-scale-decr':small})
+WHO['vivienne']['nails']=(150,38,46)

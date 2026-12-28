@@ -1,11 +1,12 @@
-"""Build Lady Margaret, Vivienne Lang and Mrs Hale from the CC0 MakeHuman base mesh.
+"""Build Lady Margaret, Vivienne Lang and Mrs Hale, and the heads of James and Lord Ashbourne, from the CC0
+MakeHuman base mesh and the owner's commissioned portraits (assets/art-source/commission).
 Usage: MAKEHUMAN_DATA=<makehuman/makehuman/data> python3 tools/build_women.py [id ...]
 Writes assets/characters/<id>.js. See docs/CHARACTER_CREDITS.md."""
 import base64,io,json,pathlib,sys
 ROOT=pathlib.Path(__file__).resolve().parents[1];sys.path.insert(0,str(pathlib.Path(__file__).parent/'women'))
 import cv2,numpy as np
 from PIL import Image
-from body import *;from skin import paint,eyes,lashes,shade_,uv as faceuv;from dress import dress,clip,weld_sub,sample,relax;from hair import hair,rope,unit;from who import WHO
+from body import *;from skin import paint,eyes,lashes,shade_,uv as faceuv;from dress import dress,clip,weld_sub,sample,relax;from hair import hair,rope,unit;from who import WHO,MEN;from wrap import finer,seam
 HEAD,SPINE=2,1
 hexc=lambda h:np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
 b64=lambda a:base64.b64encode(a.tobytes()).decode()
@@ -33,24 +34,47 @@ class Ropes:
     def __init__(s):s.p=[];s.uv=[];s.i=[];s.n=0
     def grid(s,P,U,V,E,flip=False):
         r,c=P.shape[:2];s.p.append(P.reshape(-1,3));s.uv.append(np.stack([np.broadcast_to(U,(r,c)),np.broadcast_to(V,(r,c))],2).reshape(-1,2));a=np.arange(r*c).reshape(r,c);q=np.stack([a[:-1,:-1],a[1:,:-1],a[:-1,1:],a[:-1,1:],a[1:,:-1],a[1:,1:]],2).reshape(-1,3);s.i.append((q[:,::-1] if flip else q)+s.n);s.n+=r*c
+def face_part(b,t,yl):
+    """The whole head as one skin: long edges rounded, its map closed at the back."""
+    p=b['p'];n=normals(p,T['body']);A,N,t=finer(dict(p=p,w=b['w'],**{'m_'+k:v for k,v in b['m'].items()}),n,t,lambda E:(np.linalg.norm(p[E[:,0]]-p[E[:,1]],axis=1)>.0052)&(p[E][:,:,1].min(1)>yl))
+    t,i,u=seam(t,faceuv(A['p']));return dict(p=A['p'][i],t=t,uv=u,w=A['w'][i],m={k[2:]:v[i] for k,v in A.items() if k[:2]=='m_'},n0=N[i])
+def eye_parts(q,b,parts):
+    ev,evt,et,eu,etex=eyes(q,b);key=np.unique(np.c_[et.ravel(),eu.ravel()],axis=0,return_inverse=True);ids=key[0];parts['eyes']=dict(p=ev[ids[:,0]],t=key[1].reshape(-1,3),uv=evt[ids[:,1]],w=one(len(ids),HEAD))
+    lp,lm,li=lashes(b);parts['lashes']=dict(p=lp,t=li,w=one(len(lp),HEAD),m=dict(blink=lm));return etex
+def lipline(p):cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);return p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
+def man(k):
+    """A head to stand in Thomas's collar: aligned to his eyes and neck, tapered inside the linen."""
+    q=MEN[k];b=build(q);p=b['p'];w=b['w'];ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;arm=w[:,3:9].sum(1);body=np.arange(len(p))<13380
+    plane=lambda p:1.497+np.clip(.028-p[:,2],-.02,.13)*.44
+    nk=body&(np.abs(p[:,1]-(ey-.115))<.012)&(arm<.02);cz=(p[nk,2].min()+p[nk,2].max())/2;d=np.array([0,1.6465-ey,-.034-cz]);print(k,'shift',d.round(4),'neck half',np.abs(p[nk,0]).max().round(4),((p[nk,2].max()-p[nk,2].min())/2).round(4));p+=d
+    h=p[:,1]-plane(p);k_=1-smooth(-.004,.030,h);r=np.hypot(p[:,0]/.0665,(p[:,2]+.034)/.0600);s=1/np.maximum(r,1);k_*=(p[:,1]<1.575)*body;k_=np.where(p[:,2]>.035,k_*smooth(.022,.0,h),k_) # the jaw stays; the neck slips inside the collar
+    for i in (0,2):c=-.034 if i else 0;p[:,i]=c+(p[:,i]-c)*(1+(s-1)*k_)
+    b['head'].Y+=d[1];b['head'].zr+=d[2];b['w']=w=one(len(p),HEAD);g_=smooth(-.03,.02,h);w[:,HEAD]=g_;w[:,SPINE]=1-g_
+    t=T['body'];t=t[((h[t]>-.085)&(arm[t]<.45)).all(1)];cav=cavity(p,lipline(p));inm=cav[t].sum(1)>1;inner=t[inm];t=t[~inm];parts=dict(face=face_part(b,t,1.50))
+    mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],inner]);vc=np.tile(np.float64([140,131,117]),(len(p),1))*.72;vc[13380:13606]=np.array([150,70,68])*.72;parts['skin']=dict(p=p,t=mouth,w=w,m=b['m'],c=vc)
+    q['hairline']=None;etex=eye_parts(q,b,parts);finish(k,q,b,parts,etex,[],{},collar=lambda P:smooth(-.012,.012,P[:,1]-plane(P))*.6+.4)
 def make(k):
-    q=WHO[k];b=build(q);p=b['p'];w=b['w'];ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;q['hairline']=q['hairline_rows'](ey);cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);ly=p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
+    q=WHO[k];b=build(q);p=b['p'];w=b['w'];ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;q['hairline']=None;hl_=q['hairline_rows'](ey);cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);ly=p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
     d=dress(q,b);S=q['dress'];parts={};arm=w[:,3:9].sum(1);ang,yy,C=d['profile'];cz=d['cz'];on=lambda a,y:sample(ang,yy,C,a%(2*np.pi-1e-9),y)
     # Skin that can be seen.
     t=T['body'];al=np.clip((1.42-p[:,1])/(1.42-.95),0,1)
     if k=='vivienne':vis=(arm>.12)|(p[:,1]>1.27)
     else:vis=((arm>.5)&(al>S['cuff']-.13))|((arm<.5)&(p[:,1]>(1.375 if k=='margaret' else 1.44)))
-    vis&=(w[:,9:].sum(1)<.3);t=t[vis[t].all(1)];mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue']])
-    onface=(faceuv(p)[:,0]>.002)&(p[:,1]>1.395)&(arm<.02);A_=onface[t].all(1);thv=np.abs(np.arctan2(p[:,0],p[:,2]+.005));A_&=(thv[t]<1.84).all(1)|((p[t][:,:,1]>ey+.03).all(1)&(np.ptp(faceuv(p)[t][:,:,0],axis=1)<.4))
+    vis&=(w[:,9:].sum(1)<.3);t=t[vis[t].all(1)];cav=cavity(p,ly);inm=cav[t].sum(1)>1;mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],t[inm]]);t=t[~inm]
+    onface=(p[:,1]>1.395)&(arm<.45);A_=onface[t].all(1)
     face=t[A_];rest=np.vstack([t[~A_],mouth])
-    parts['face']=dict(p=p,t=face,uv=faceuv(p),w=w,m=b['m']);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));hs=smooth(.0,.006,p[:,1]-q['hairline'](np.arctan2(np.abs(p[:,0]),p[:,2]+.02)))*(p[:,1]>1.5);vc=vc*(1-hs[:,None])+np.array(q['scalp'],float)*hs[:,None];vc[14992:15128]=(222,212,194);vc[13380:13606]=(150,70,68)
+    parts['face']=face_part(b,face,1.44);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));vc[14992:15128]=(140,131,117);vc[13380:13606]=(150,70,68)
     hd=w[:,[5,8]].sum(1);rng=np.random.default_rng(q['seed']);tip=np.zeros(len(p))
     for s in ('L','R'):
         for i in range(1,6):tip=np.maximum(tip,W[:,BN.index(f'finger{i}-3.{s}')]*.8);tip=np.maximum(tip,W[:,BN.index(f'finger{i}-2.{s}')]*.30)
     vc*=1-(hd*.10+tip*.12)[:,None]*np.array([.15,.9,.9]);parts['skin']=dict(p=p,t=rest,w=w,m=b['m'],c=vc)
-    ev,evt,et,eu,etex=eyes(q,b);fv=et.ravel();key=np.unique(np.c_[fv,eu.ravel()],axis=0,return_inverse=True);ids=key[0];parts['eyes']=dict(p=ev[ids[:,0]],t=key[1].reshape(-1,3),uv=evt[ids[:,1]],w=one(len(ids),HEAD))
-    lp,lm,li=lashes(b);parts['lashes']=dict(p=lp,t=li,w=one(len(lp),HEAD),m=dict(blink=lm))
-    hp,hu,he,hi=hair(q,b,ey,ly);parts['hair']=dict(p=hp,t=hi,uv=hu,w=one(len(hp),HEAD),e=he)
+    etex=eye_parts(q,b,parts);hp,hi=p,face
+    if k=='hale': # the coil at the nape, where the portrait has it
+        from hair import Out
+        c,R_=b['head'].bun();o=Out()
+        for r,z,rad,ph in ((R_*.60,.010,R_*.44,0),(R_*.36,-.006,R_*.40,2.5),(R_*.06,-.014,R_*.36,4)):
+            a=np.linspace(0,2*np.pi*1.08,60);rope(o,c+np.stack([np.cos(a+ph)*r,np.sin(a+ph)*r,np.linspace(z,z-.004,60)],1),rad*np.sin(np.linspace(.4,np.pi-.4,60))**.3,14,twist=26,u0=ph*.3)
+        P_,U_,E_,I_=o.done();parts['hair']=dict(p=P_,t=I_,uv=U_,w=one(len(P_),HEAD),e=E_)
     # Dress: patterned body, plain sleeves.
     bt,bd=d['bodice']
     if S.get('armhole') is None: # part the sleeves from the body along a clean seam
@@ -67,9 +91,9 @@ def make(k):
     dk=np.array(list(dup),int);V.append(B[dk]);U.append(u[dk]+1);WW.append(bd['w'][dk]);o=n0+len(dk);V.append(P);U.append(np.tile(np.arange(na+1)/na,len(P)//(na+1)));WW.append(sw)
     V=np.vstack(V);U=np.concatenate(U);parts['dress']=dict(p=V,t=np.vstack([tb,I+o]),uv=np.c_[U,(V[:,1]-bot)/(top-bot)],w=np.vstack(WW),weld=True)
     cloth=hexc(q['cloth']);trim=hexc(q['trim']);X=[];
-    def add(P_,t_,col,w_):X.append((P_,t_,np.tile(col,(len(P_),1)) if np.ndim(col)==1 else col,w_))
+    def add(P_,t_,col,w_,e=0.):X.append((P_,t_,np.tile(col,(len(P_),1)) if np.ndim(col)==1 else col,w_,np.full(len(P_),e)))
     if slv.any():
-        cut=S['cuff']-(.085 if k=='margaret' else .062);ta,da=clip(bt[slv],bd,cut-bd['al']);add(da['p'],ta,cloth*.87,da['w'])
+        cut=S['cuff']-(.085 if k=='margaret' else .062);ta,da=clip(bt[slv],bd,cut-bd['al']);add(da['p'],ta,cloth*.87,da['w'],1.)
         tc,dc=clip(bt[slv],bd,bd['al']-cut);nc=normals(dc['p'],tc);add(dc['p']+nc*(.0030 if k=='hale' else .0016),tc,trim*(1 if k=='hale' else .85),dc['w'])
     from scipy.spatial import cKDTree
     kd=cKDTree(B);near=lambda P_:bd['w'][kd.query(P_)[1]]
@@ -97,23 +121,15 @@ def make(k):
             tl,dl=clip(tk,dict(p=Q+n*.0008,w=LW),np.minimum(Q[:,1]-line+.004,S['hem']+.05-Q[:,1]));add(dl['p'],tl,hexc(q['stocking']),dl['w'])
         hx=foot[foot[:,2]<z0+.03][:,0].mean();h=q['heel']+.010;r=Ropes();a=np.arange(13)/12*2*np.pi;lv=np.linspace(0,1,6);rr=np.interp(lv,[0,.2,.75,1],[.0105,.0095,.0165,.021]) if k=='vivienne' else np.interp(lv,[0,1],[.018,.024])
         r.grid(np.stack([np.c_[hx+np.cos(a)*R_,np.full(13,h*v),z0+.028-.004*(1-v)+np.sin(a)*R_] for v,R_ in zip(lv,rr)]),0,0,1,flip=True);w_=np.zeros((78,13));w_[:,10 if s<0 else 12]=1;add(r.p[0],r.i[0],hexc(q['shoe'])*.8,w_)
-    if k=='vivienne': # beaded bandeau over the waves
-        from hair import Out
-        az=np.arctan2(hp[:,0],hp[:,2]+.02)/(2*np.pi)+.5;r_=np.hypot(hp[:,0],hp[:,2]+.02);h2=np.vstack([hi]);h2=h2[np.ptp(az[h2],axis=1)<.5];o_,z_,i_=raster(h2,np.c_[az*180,(hp[:,1]-1.55)/.25*120,r_],np.ones((len(hp),1)),180,120);z_=np.where(z_<0,0,z_)
-        a=np.linspace(-np.pi,np.pi,121);G_=[]
-        for v in np.linspace(-1,1,7):
-            y_=ey+.052-.024*(1-np.cos(a))/2+.0095*v;j=np.clip(((y_-1.55)/.25*120).astype(int),2,117);i=np.clip(((a/(2*np.pi)+.5)*180).astype(int),0,179);R_=np.max([z_[np.clip(j+dj,0,119),(i+di)%180] for dj in (-1,0,1) for di in (-1,0,1)],axis=0);G_.append(np.stack([a,y_,R_],1))
-        G_=np.array(G_);G_[:,:,2]=G_[:,:,2].max(0);from scipy.ndimage import gaussian_filter1d;G_[:,:-1,2]=gaussian_filter1d(G_[:,:-1,2],2.5,axis=1,mode='wrap');G_[:,-1,2]=G_[:,0,2];R_=G_[:,:,2]+.0004+.0016*np.cos(np.linspace(-1,1,7)*1.45)[:,None]
-        r=Ropes();r.grid(np.stack([np.sin(G_[:,:,0])*R_,G_[:,:,1],np.cos(G_[:,:,0])*R_-.02],2),0,0,1);add(r.p[0],r.i[0],np.minimum(trim*1.15,255),one(len(r.p[0]),HEAD));band=np.stack([np.sin(G_[3,:,0])*(R_[3]+.001),G_[3,:,1],np.cos(G_[3,:,0])*(R_[3]+.001)-.02],1)
-    n0=0;Pp=[];Tt=[];Cc=[];Wt=[]
-    for P_,t_,c_,w_ in X:Pp.append(P_);Tt.append(np.asarray(t_)+n0);Cc.append(c_);Wt.append(w_);n0+=len(P_)
-    parts['plain']=dict(p=np.vstack(Pp),t=np.vstack(Tt),c=np.vstack(Cc),w=np.vstack(Wt))
+    n0=0;Pp=[];Tt=[];Cc=[];Wt=[];Ee=[]
+    for P_,t_,c_,w_,e_ in X:Ee.append(e_);Pp.append(P_);Tt.append(np.asarray(t_)+n0);Cc.append(c_);Wt.append(w_);n0+=len(P_)
+    parts['plain']=dict(p=np.vstack(Pp),t=np.vstack(Tt),c=np.vstack(Cc),w=np.vstack(Wt),e=np.concatenate(Ee))
     # Pearls: position, radius, bone.
     pearls=[]
     def string(path,r,bone):
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))];m=int(L[-1]/(2.02*r))
         for s in np.linspace(0,L[-1],m,endpoint=False):pearls.append([*[float(np.interp(s,L,path[:,i])) for i in range(3)],r,bone])
-    nkv=np.where((np.arange(len(p))<13380)&(arm<.05)&(p[:,1]>1.36)&(p[:,1]<1.56))[0];Nd=p[nkv];a=np.linspace(-np.pi,np.pi,241)
+    nkv=np.where((np.arange(len(p))<13380)&(arm<.6)&(p[:,1]>1.36)&(p[:,1]<1.56))[0];Nd=p[nkv];a=np.linspace(-np.pi,np.pi,241)
     def lie(yf,out):
         tr=T['body'];tr=tr[np.isin(tr,nkv).all(1)];uu=np.arctan2(p[:,0],p[:,2]+.035)/(2*np.pi)+.5;tr=tr[np.ptp(uu[tr],axis=1)<.5];_,z_,_=raster(tr,np.c_[uu*240,(p[:,1]-1.36)/.2*200,np.hypot(p[:,0],p[:,2]+.035)],np.ones((len(p),1)),240,200);y_=yf(a);i=np.clip(((a/(2*np.pi)+.5)*240).astype(int),0,239);j=np.clip(((y_-1.36)/.2*200).astype(int),0,199);r_=z_[j,i];ok=r_>0;r_=np.interp(a,a[ok],r_[ok])
         from scipy.ndimage import gaussian_filter1d;r_=gaussian_filter1d(r_,3,mode='wrap')+out;return np.c_[np.sin(a)*r_,y_,np.cos(a)*r_-.035]
@@ -127,14 +143,17 @@ def make(k):
             zs=np.array([zb[int(np.clip((y_-1.0)*1000,0,519)),int((x_+.2)*1000)] for x_,y_ in zip(xs,ys)]);zs=np.maximum.accumulate(zs[::1]) if False else zs
             from scipy.ndimage import gaussian_filter1d
             zs=gaussian_filter1d(zs,2.5)+.0040;half=np.c_[xs,ys,zs]
-        L_=lie(lambda a:1.482-.012*np.cos(a),.0034);side=L_[(a>=.95)];e=side[0];u_=np.linspace(0,1,150)[1:];x_=e[0]*(1-u_**2.6)**.8;y_=e[1]+(1.085-e[1])*u_;z_=np.array([zb[int(np.clip((v-1.0)*1000,0,519)),int((x+.2)*1000)] for x,v in zip(x_,y_)])+.0040;z_=gaussian_filter1d(np.r_[e[2],z_],4)[1:];hang=np.c_[x_,y_,z_];string(gaussian_filter1d(even_(np.vstack([side[::-1],hang,(hang*[-1,1,1])[::-1],side*[-1,1,1]]),700),9,axis=0,mode='nearest')+[0,0,.0015],.0036,SPINE);string(band[8:-8],.0021,HEAD)
+        L_=lie(lambda a:1.482-.012*np.cos(a),.0034);side=L_[(a>=.95)];e=side[0];u_=np.linspace(0,1,150)[1:];x_=e[0]*(1-u_**2.6)**.8;y_=e[1]+(1.085-e[1])*u_;z_=np.array([zb[int(np.clip((v-1.0)*1000,0,519)),int((x+.2)*1000)] for x,v in zip(x_,y_)])+.0040;z_=gaussian_filter1d(np.r_[e[2],z_],4)[1:];hang=np.c_[x_,y_,z_];string(gaussian_filter1d(even_(np.vstack([side[::-1],hang,(hang*[-1,1,1])[::-1],side*[-1,1,1]]),700),9,axis=0,mode='nearest')+[0,0,.0015],.0036,SPINE)
     ear=sum(np.linalg.norm(target(f'ears/{a}-ear-lobe-incr'),axis=1) for a in 'lr')
     if k!='hale':
         for s in (-1,1):
             c=np.where((ear>.3*ear.max())&(p[:,0]*s>0)&(np.arange(len(p))<13380))[0];j=c[np.argmin(p[c,1])];e=p[j]+[s*.0035,-.004,.004]
             pearls.append([*map(float,e),.0048,HEAD])
             if k=='vivienne':pearls+= [[*map(float,e-[0,.011,0]),.0038,HEAD],[*map(float,e-[0,.021,0]),.0056,HEAD]]
+    finish(k,q,b,parts,etex,pearls,dict(dress=dict(top=top,bottom=bot,seam=S['seam'],hem=S['hem'])))
+def finish(k,q,b,parts,etex,pearls,extra,collar=None):
     # Soft shadow from every direction.
+    p=b['p']
     names=list(parts);off=0;AV=[];AT=[];AN=[]
     for n_ in names:
         P_=parts[n_];nn=normals(P_['p'],P_['t'])
@@ -142,18 +161,19 @@ def make(k):
             _,iv=np.unique(np.round(P_['p'],5),axis=0,return_inverse=True);iv=iv.ravel();acc=np.zeros((iv.max()+1,3));np.add.at(acc,iv,nn);nn=unit(acc[iv]+1e-12)
         P_['n']=nn;AV.append(P_['p']);AN.append(nn);AT.append(P_['t']+off);off+=len(P_['p'])
     # seams between the two halves of the skin share normals
-    nb=normals(p,T['body']);parts['face']['n']=nb;ns=parts['skin']['n'];ns[:13380]=nb[:13380];AN=[parts[n_]['n'] for n_ in names]
+    nb=normals(p,T['body']);parts['face']['n']=parts['face']['n0'];ns=parts['skin']['n'];ns[:13380]=nb[:13380];AN=[parts[n_]['n'] for n_ in names]
     AV=np.vstack(AV);AN=np.vstack(AN);keep=[i for i,n_ in enumerate(names) if n_!='lashes'];ATT=np.vstack([AT[i] for i in keep]);acc=np.zeros(len(AV));tot=np.full(len(AV),1e-6);N_=96
     for i in range(N_):
         yv=1-2*(i+.5)/N_*.93;ph=i*2.399963;D_=np.array([np.sqrt(1-yv*yv)*np.cos(ph),yv,np.sqrt(1-yv*yv)*np.sin(ph)]);ux=unit(np.cross(D_,[.01,.02,1.]));uy=np.cross(D_,ux);SV=np.c_[AV@ux*420+512,(AV@uy)*420+512-420*(np.array([0,.9,0])@uy),AV@D_];_,zb,_=raster(ATT,SV,np.zeros((len(AV),1)),1024,1024)
         O=AV+AN*.004;sx=np.clip((O@ux*420+512).astype(int),0,1023);sy=np.clip((O@uy*420+512-420*(np.array([0,.9,0])@uy)).astype(int),0,1023);vis_=(O@D_)+.004>zb[sy,sx];wt=np.clip(AN@D_,0,1)*(1.25 if yv>0 else .55);acc+=vis_*wt;tot+=wt
     ao=np.clip(acc/tot,0,1);off=0
     for n_ in names:parts[n_]['ao']=ao[off:off+len(parts[n_]['p'])];off+=len(parts[n_]['p'])
-    col,orm=paint(q,b,parts['face']['ao'][:len(p)]);parts['skin']['c']=parts['skin']['c']*shade_(parts['skin']['ao'])
-    ins=np.zeros(len(p),bool);ins[13380:]=True;parts['skin']['c'][ins]*=.72
-    parts['plain']['c']=parts['plain']['c']*(.45+.55*parts['plain']['ao'][:,None])
-    for n_ in ('dress','hair'):parts[n_]['c']=np.tile(255*((.62 if n_=='hair' else .52)+(.38 if n_=='hair' else .48)*parts[n_]['ao'][:,None]),(1,3))
-    out=dict(id=k,source='makehuman a8bc2d54 CC0',bones=b['bones'],parts={},pearls=[[round(x,5) for x in e] for e in pearls],dress=dict(top=top,bottom=bot,seam=S['seam'],hem=S['hem']))
+    if collar:parts['face']['ao']=parts['face']['ao']*collar(parts['face']['p'])
+    col,orm=paint(q,b,parts['face']['ao'][:len(p)]);parts['skin']['c']=parts['skin']['c']*shade_(.55+.45*parts['skin']['ao'])
+    ins=np.zeros(len(p),bool);ins[13380:]=True;parts['skin']['c'][ins]*=.72;cav=cavity(p,lipline(p));parts['skin']['c'][cav]=(58,18,18)
+    if 'plain' in parts:P_=parts['plain'];P_['c']=np.where(P_['e'][:,None]>.5,255*(.52+.48*P_['ao'][:,None]),P_['c']*(.45+.55*P_['ao'][:,None]))
+    for n_ in {'dress','hair'}&set(parts):parts[n_]['c']=np.tile(255*((.62 if n_=='hair' else .52)+(.38 if n_=='hair' else .48)*parts[n_]['ao'][:,None]),(1,3))
+    out=dict(id=k,source='makehuman a8bc2d54 CC0',bones=b['bones'],parts={},pearls=[[round(x,5) for x in e] for e in pearls],**extra)
     for n_ in names:
         P_=parts[n_];u_,iv=np.unique(P_['t'],return_inverse=True);iv=iv.reshape(-1,3).astype('<u2');assert len(u_)<65536
         def qz(a):mn=a.min(0);r=np.maximum(a.max(0)-mn,1e-9);return b64(np.round((a-mn)/r*65535).astype('<u2')),np.r_[mn,r].round(7).tolist()
@@ -172,4 +192,4 @@ def make(k):
     out['maps']=dict(face=pic(col,88),relief=pic(orm,84),eye=pic(etex,88))
     txt='export const DATA='+json.dumps(out,separators=(',',':'))+';\n';(ROOT/'assets/characters'/f'{k}.js').write_text(txt);print(k,len(txt)//1024,'KB',{n_:len(P_['t']) for n_,P_ in parts.items()},'pearls',len(pearls))
 if __name__=='__main__':
-    for k in sys.argv[1:] or WHO:make(k)
+    for k in sys.argv[1:] or [*WHO,*MEN]:(man if k in MEN else make)(k)

@@ -11,5 +11,9 @@ Thomas is Society's fictional young adult footman in 1924, not a reconstruction 
 Fictional characters, not likenesses of real people.
 
 - Base: MakeHuman base mesh, shape targets, facial expression units, rig weights and eye model/texture, from https://github.com/makehumancommunity/makehuman at commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`. The project's `LICENSE.ASSETS.md` releases these assets under CC0 1.0 (public domain, commercial use permitted). None of MakeHuman's program code (AGPL) is used or included.
-- Made for Society by `tools/build_women.py`: individual faces and ages, pose, painted skin, brows and lashes, iris colour, hair, dresses, collars, shoes, pearls, ambient shading and the packed files in `assets/characters/`. Deterministic; needs NumPy, SciPy, OpenCV, Pillow and gcc.
+- Made for Society by `tools/build_women.py`: individual faces and ages, pose, skin fallback, lashes, iris colour, hair, dresses, collars, shoes, pearls, ambient shading and the packed files in `assets/characters/`. Deterministic; needs NumPy, SciPy, OpenCV, Pillow and gcc.
 - Rebuild: `MAKEHUMAN_DATA=<clone>/makehuman/data python3 tools/build_women.py`.
+
+# Commissioned portraits and fabrics (v0.11.0)
+- James, Lord Ashbourne, Lady Margaret, Mrs Hale and Vivienne: five AI-generated portrait sheets (front and side view) of invented people, made to our prompts and supplied by the project owner on 28 December 2026, with one sheet of six fabrics. Originals: `assets/art-source/commission/{james,lord,margaret,hale,vivienne,fabrics}.jpg`. No real person is depicted. Check the generating service's terms before commercial release.
+- `tools/women/likeness.py` reshapes the CC0 MakeHuman head to hand-marked points on both views and projects the portrait onto it. James and Lord Ashbourne wear these heads on Thomas's body; their coat colour and weave come from the fabric sheet (`tools/pack_fabrics.py`).

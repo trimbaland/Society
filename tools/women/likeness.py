@@ -1,0 +1,141 @@
+"""Turn a portrait (front and side view in one picture) into a head: first the shape, then the skin.
+Points were marked by hand on each picture; the same points live on the MakeHuman head in landmarks.json."""
+import json,pathlib
+import cv2,numpy as np
+from scipy.interpolate import RBFInterpolator
+from scipy.ndimage import gaussian_filter1d
+from body import T,normals,raster,smooth
+ROOT=pathlib.Path(__file__).resolve().parents[2];ART=ROOT/'assets/art-source/commission'
+LM=json.load(open(pathlib.Path(__file__).with_name('landmarks.json')))
+def pts(eL,eR,bL,bR,mid,al,mo,jL,jR,ear):
+    P=dict(zip(('eyeOutL','eyeInL','eyeTopL','eyeBotL'),eL));P.update(zip(('eyeInR','eyeOutR','eyeTopR','eyeBotR'),eR));P.update(zip(('browInL','browMidL','browOutL'),bL));P.update(zip(('browInR','browMidR','browOutR'),bR))
+    P.update(zip(('nasion','tip','sub','lipTop','lipLine','lipBot','crease','chin'),mid));P['alarL'],P['alarR']=al;P['mouthL'],P['mouthR']=mo
+    P.update(zip(('jawAL','jawBL','jawCL','jawDL'),jL));P.update(zip(('jawAR','jawBR','jawCR','jawDR'),jR));return P,dict(zip(('earTop','earFront','earLobe','earBack'),ear))
+FACE={
+ 'james':pts([(308,417),(399,422),(353,396),(353,427)],[(503,420),(593,417),(548,395),(549,427)],[(418,378),(355,370),(277,393)],[(480,367),(535,366),(627,395)],[(450,405),(453,520),(448,564),(450,623),(452,642),(450,665),(451,692),(450,798)],[(392,543),(507,543)],[(365,645),(535,643)],[(253,643),(265,678),(300,722),(365,775)],[(650,643),(640,678),(610,716),(545,772)],[(1390,395),(1335,490),(1345,580),(1447,450)]),
+ 'lord':pts([(288,397),(375,398),(328,375),(328,403)],[(470,397),(552,393),(513,374),(513,402)],[(380,347),(320,345),(262,367)],[(463,347),(517,342),(583,373)],[(420,373),(422,492),(420,534),(420,603),(421,613),(420,630),(420,665),(417,755)],[(363,513),(477,513)],[(342,618),(500,618)],[(250,618),(257,637),(290,685),(355,728)],[(598,618),(587,637),(553,685),(487,728)],[(1392,375),(1335,470),(1345,565),(1443,430)]),
+ 'margaret':pts([(323,451),(401,457),(357,436),(357,463)],[(486,457),(565,446),(527,434),(527,462)],[(405,407),(353,392),(298,417)],[(477,403),(533,390),(590,415)],[(441,427),(442,535),(442,577),(442,622),(442,637),(442,661),(443,682),(437,753)],[(398,557),(488,557)],[(372,641),(516,639)],[(289,640),(310,682),(337,720),(375,742)],[(600,640),(576,680),(553,718),(515,742)],[(1360,445),(1310,520),(1320,600),(1403,500)]),
+ 'hale':pts([(280,424),(370,427),(323,397),(323,434)],[(471,425),(560,422),(517,396),(517,433)],[(380,370),(320,358),(252,390)],[(462,368),(520,357),(590,382)],[(419,402),(419,515),(420,563),(420,615),(420,634),(420,660),(420,687),(415,773)],[(367,543),(475,543)],[(341,638),(503,637)],[(243,637),(264,678),(300,728),(350,757)],[(603,637),(582,678),(548,722),(490,757)],[(1360,405),(1305,500),(1308,592),(1413,460)]),
+ 'vivienne':pts([(298,437),(382,444),(342,418),(342,450)],[(477,443),(567,436),(519,418),(521,449)],[(387,393),(327,380),(280,393)],[(463,392),(523,377),(590,400)],[(428,422),(430,527),(429,563),(429,607),(429,626),(430,657),(430,677),(428,750)],[(383,547),(477,547)],[(363,630),(500,629)],[(280,630),(302,677),(335,712),(375,738)],[(586,630),(568,680),(533,710),(487,737)],[(1355,422),(1305,505),(1315,575),(1400,490)]),
+}
+# Where hair begins: across the forehead in the front view, and round the ear to the nape in the side view.
+HAIR={
+ 'james':([(243,455),(238,330),(258,250),(288,205),(370,180),(450,175),(540,178),(600,190),(632,230),(648,330),(664,455)],[(1040,225),(1130,195),(1195,190),(1215,215),(1200,310),(1255,375),(1265,470),(1300,478),(1320,430),(1345,400),(1420,392),(1452,450),(1458,580),(1510,660)]),
+ 'lord':([(225,455),(218,330),(240,220),(275,165),(340,145),(420,150),(500,150),(555,175),(590,230),(605,330),(628,455)],[(1080,195),(1150,150),(1240,135),(1285,170),(1215,270),(1225,330),(1260,400),(1280,455),(1310,440),(1345,395),(1380,370),(1445,390),(1448,450),(1425,540),(1470,630),(1500,660)]),
+ 'margaret':([(255,480),(268,380),(290,310),(340,262),(400,245),(450,240),(500,250),(560,275),(590,320),(612,400),(630,480)],[(1045,285),(1100,262),(1150,290),(1190,360),(1220,420),(1250,500),(1290,500),(1325,455),(1360,440),(1406,460),(1408,560),(1415,650),(1435,700)]),
+ 'hale':([(215,455),(225,330),(260,250),(330,205),(420,185),(510,205),(580,245),(615,330),(640,455)],[(1040,205),(1100,235),(1150,290),(1190,360),(1230,420),(1270,470),(1310,435),(1360,402),(1416,425),(1418,480),(1400,560),(1430,660),(1455,710)]),
+ 'vivienne':([(238,470),(262,360),(300,290),(370,240),(440,232),(500,226),(545,262),(590,320),(612,400),(630,470)],[(1012,335),(1060,245),(1100,235),(1140,300),(1200,380),(1240,420),(1270,500),(1300,460),(1320,435),(1360,418),(1402,440),(1412,500),(1395,560),(1335,606),(1318,650),(1360,705),(1450,732)]),
+}
+BUN={'hale':1592}
+# How far back the brow and eye reach in the side view: the front view already supplies them.
+BROW={'james':(1155,342,436),'lord':(1140,328,432),'margaret':(1136,380,476),'hale':(1122,344,450),'vivienne':(1136,368,470)}
+def at(p,n):t,w=LM[n];return np.array(w)@p[t]
+def picture(k):
+    a=cv2.imread(str(ART/(k+'.jpg')))[...,::-1].astype(np.float32);bg=np.median(np.r_[a[:20].reshape(-1,3),a[200:600,840:880].reshape(-1,3)],0)
+    lab=cv2.cvtColor((a/255).astype(np.float32),cv2.COLOR_RGB2LAB);lb=cv2.cvtColor((bg[None,None]/255).astype(np.float32),cv2.COLOR_RGB2LAB)[0,0]
+    m=(np.linalg.norm((lab-lb)*[.8,1.6,1.6],axis=2)>9).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9)));m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5)))
+    n,l,s,_=cv2.connectedComponentsWithStats(m);keep=np.zeros_like(m)
+    for i in range(1,n):
+        if s[i,4]>20000:keep[l==i]=1
+    inv=1-keep;n,l,s,_=cv2.connectedComponentsWithStats(inv)
+    for i in range(1,n):
+        if s[i,4]<30000:keep[l==i]=1
+    return a,keep.astype(bool)
+class Head:
+    def __init__(s,k,p):
+        s.k=k;s.F,s.E=FACE[k];s.im,s.mask=picture(k);F=s.F;im=s.im;y0=int(F['chin'][1])+25
+        s.mask[y0:]&=((im.max(2)-im.min(2))/np.maximum(im.max(2),1))[y0:]>.20 # backdrop and shirt are grey, skin is not
+        s.mask=cv2.morphologyEx(s.mask.astype(np.uint8),cv2.MORPH_OPEN,np.ones((21,21))).astype(bool)|(s.mask&(np.arange(1152)[:,None]<y0))
+        s.cx=np.mean([F[n][0] for n in ('nasion','sub','lipLine','chin')]);s.ey=np.mean([F[n+c][1] for n in ('eyeOut','eyeIn') for c in 'LR'])
+        my=np.mean([at(p,n+c)[1] for n in ('eyeOut','eyeIn') for c in 'LR']);s.Y=my;s.S=(F['chin'][1]-s.ey)/(my-at(p,'chin')[1])
+        # The side view: depth measured from the front edge of the ear, which stays where it is.
+        s.zr=at(p,'earFrontR')[2];s.xr=s.E['earFront'][0]
+        half=s.mask[:,864:];s.edge=np.array([864+np.argmax(r) if r.any() else 1728 for r in half],float);s.edge=gaussian_filter1d(s.edge,1.2)
+        if k in HAIR: # signed distance to the hair's edge, in metres, positive inside the hair
+            f,g=HAIR[k];h=np.zeros(s.im.shape[:2],np.uint8);cv2.fillPoly(h,[np.array([(0,f[0][1])]+f+[(863,f[-1][1]),(863,0),(0,0)],np.int32)],1);h[:,864:]=0;h2=np.zeros_like(h);cv2.fillPoly(h2,[np.array([(864,g[0][1])]+g+[(1727,g[-1][1]),(1727,0),(864,0)],np.int32)],1);h[:,864:]=h2[:,864:]
+            s.sd=(cv2.distanceTransform(h,cv2.DIST_L2,5)-cv2.distanceTransform(1-h,cv2.DIST_L2,5))/s.S
+    zed=lambda s,x:s.zr+(s.xr-x)/s.S
+    def warp(s,p):
+        src=[];dst=[];X=lambda q:((q[0]-s.cx)/s.S,s.Y-(q[1]-s.ey)/s.S);mids=('nasion','tip','sub','lipTop','lipLine','lipBot','crease','chin');my=[];dz=[]
+        front=lambda y:s.zed(s.edge[int(round(s.ey+(s.Y-y)*s.S))])
+        for n in mids:
+            a=at(p,n);x,y=X(s.F[n]);yy=y+(.004 if n=='chin' else 0);z=front(yy)-(.0035 if n=='chin' else 0)
+            if n=='lipLine':z=(front(y+.004)+front(y-.004))/2-.004
+            src.append(a);dst.append([0,y,z]);my.append(y);dz.append((z-s.zr)/(a[2]-s.zr))
+        for h in (.028,.045,.060): # the forehead
+            c=np.where((np.abs(p[:13380,0])<.004)&(p[:13380,2]>.02)&(np.abs(p[:13380,1]-(s.Y+h))<.006))[0];a=p[c[np.argmax(p[c,2])]];z=front(a[1])
+            if s.k=='vivienne' and h>.05:continue
+            src.append(a);dst.append([a[0],a[1],z]);my.append(a[1]);dz.append((z-s.zr)/(a[2]-s.zr))
+        o=np.argsort(my);my=np.array(my)[o];dz=np.array(dz)[o];s.dz=(my,dz)
+        for n,q in s.F.items():
+            if n in mids:continue
+            a=at(p,n);x,y=X(q);k=np.interp(y,my,gaussian_filter1d(dz,1.2));src.append(a);dst.append([x,y,s.zr+(a[2]-s.zr)*k])
+        for n,q in s.E.items():
+            a=at(p,n+'R');y=s.Y-(q[1]-s.ey)/s.S;b=[a[0],y,s.zed(q[0])];src+=[a,a*[-1,1,1]];dst+=[b,[-b[0],b[1],b[2]]]
+        if s.k in HAIR: # the hairline at the temples: its width from the front view, its depth from the side
+            f,g=HAIR[s.k];f=np.array(f,float);top=np.argmin(f[:,1]);gi=np.array(g[:next(i for i in range(1,len(g)) if g[i][1]<g[i-1][1] and g[i][1]>s.ey-60)],float);gi=gi[np.argmin(gi[:,1]):]
+            for h in (.018,.032,.046):
+                v=s.ey-h*s.S;L=f[:top+1][::-1];xh=(np.interp(v,f[top:,1],f[top:,0])-np.interp(v,L[:,1],L[:,0]))/2/s.S;zh=s.zed(np.interp(v,gi[:,1],gi[:,0]));y=s.Y+h
+                i=np.where((np.abs(p[:13380,1]-y)<.007)&(p[:13380,0]>.02)&(p[:13380,2]>s.zr))[0];a=np.arctan2(p[i,0],p[i,2]-s.zr+.01);j=i[np.argmin(np.abs(a-np.arctan2(xh,zh-s.zr+.01))+30*np.abs(p[i,1]-y))];b=np.array([xh,p[j,1],zh])
+                if np.linalg.norm(b-p[j])<.022:
+                    for sg in (1,-1):src.append(p[j]*[sg,1,1]);dst.append(b*[sg,1,1])
+                    print('  temple',s.k,h,np.round(b-p[j],4))
+        src=np.array(src);dst=np.array(dst)
+        c=np.where((p[:13380,1]>1.40)&(p[:13380,1]<1.44)&(np.abs(p[:13380,0])<.10))[0];c=np.r_[c[::6],np.where((p[:13380,1]>s.Y-.02)&(p[:13380,2]<-.05))[0][::14],np.where(p[:13380,1]>s.Y+.09)[0][::9]]
+        S_=np.vstack([src,p[c]]);D_=np.vstack([dst,p[c]])-S_;_,u=np.unique(np.round(S_,5),axis=0,return_index=True)
+        f=RBFInterpolator(S_[u],D_[u],kernel='thin_plate_spline',smoothing=1e-7);w=smooth(1.40,1.47,p[:,1]);j=w>0;d=np.zeros_like(p);d[j]=f(p[j])*w[j,None];P=p+d;return d+s.volume(P) if s.k in HAIR else d
+    def rays(s,cx,cy,x0,x1,n=181):
+        a=np.radians(np.arange(-150,151,2.));r=np.zeros(len(a));t=np.arange(0,620,1.)
+        for i,q in enumerate(a):
+            X=(cx+np.sin(q)*t).astype(int);Y_=(cy-np.cos(q)*t).astype(int);ok=(X>=x0)&(X<x1)&(Y_>=0)&(Y_<1152);m=np.zeros(len(t),bool);m[ok]=s.mask[Y_[ok],X[ok]];r[i]=t[np.where(m)[0].max()] if m.any() else 0
+        return a,gaussian_filter1d(r,1.0)/s.S
+    def volume(s,p):
+        """Raise the scalp to the outline of the hair in both views."""
+        C=np.array([0,s.Y+.030,-.020]);cy=s.ey-.030*s.S;zx=s.xr-(C[2]-s.zr)*s.S
+        a,rf=s.rays(s.cx,cy,0,864);m2=s.mask.copy()
+        if s.k in BUN:s.mask[:,BUN[s.k]:]=False
+        a,rs=s.rays(zx,cy,864,1728);s.mask=m2
+        q=p-C;r=np.linalg.norm(q,axis=1);h=np.hypot(q[:,0],q[:,2])+1e-9;ph=np.arctan2(h,q[:,1]) # from straight up
+        lim=np.radians(132 if s.k=='vivienne' else 78);fx=np.where(q[:,0]>0,1,-1);rx=np.interp(np.minimum(ph,lim)*fx,a,rf);rx=(rx+np.interp(-np.minimum(ph,lim)*fx,a,rf))/2;rz=np.where(q[:,2]>0,np.interp(-ph,a,rs),np.interp(np.minimum(ph,np.radians(118)),a,rs))
+        cx,cz=q[:,0]/h,q[:,2]/h;R=1/np.sqrt((cx/np.maximum(rx,.05))**2+(cz/np.maximum(rz,.05))**2)
+        u=(s.cx+p[:,0]*s.S).astype(np.float32);v=(s.ey-(p[:,1]-s.Y)*s.S).astype(np.float32);w=(s.xr-(p[:,2]-s.zr)*s.S).astype(np.float32);S_=lambda U:cv2.remap(s.sd.astype(np.float32),U[None],v[None],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[0]
+        n=q/np.maximum(r,1e-9)[:,None];t=smooth(.35,.75,np.abs(cz)*(q[:,2]>0));sd=S_(u)*t+S_(w)*(1-t);k=smooth(.000,.022,sd)*smooth(*((s.Y-.088,s.Y-.070) if s.k!='vivienne' else (s.Y-.104,s.Y-.088)),p[:,1]);k[13380:]=0
+        e=np.clip(R-r,-.035,.040);s.hair=k;return n*(e*k)[:,None]
+    def bun(s):
+        """Centre, half height and depth of the coil at the back, from the side view."""
+        m=s.mask[:,BUN[s.k]:];yy,xx=np.where(m);y0,y1=np.percentile(yy,[2,98]);x1=np.percentile(xx,99)+BUN[s.k];r=(y1-y0)/2/s.S
+        return np.array([0,s.Y-((y0+y1)/2-s.ey)/s.S,s.zed(x1)+.6*r]),r
+    def tone(s):
+        """The colour of the neck, for skin the portrait does not reach."""
+        y=int(s.ey+.120*s.S);x=int(s.xr-(-.010-s.zr)*s.S);c=s.im[y-30:y+30,x-70:x+10];m=s.mask[y-30:y+30,x-70:x+10];return np.median(c[m],0)
+    def paint(s,q,b,o):
+        """o: per texel x,y,z,nx,ny,nz,lip,ao. Returns colour (0..255) and relief."""
+        x,y,z=[o[...,i].astype(np.float32) for i in range(3)];n=o[...,3:6];im=s.im.copy();N=x.shape[0]
+        # Close the eyes: what is behind the lids is a separate eyeball.
+        hole=np.zeros(im.shape[:2],np.uint8)
+        for c in 'LR':
+            a,i,t,e=[np.array(s.F['eye'+m+c],float) for m in ('Out','In','Top','Bot')];u=np.linspace(0,1,24);up=np.c_[a[0]+(i[0]-a[0])*u,a[1]+(i[1]-a[1])*u-((a[1]+i[1])/2-t[1])*np.sin(np.pi*u)**.75];dn=np.c_[i[0]+(a[0]-i[0])*u,i[1]+(a[1]-i[1])*u+(e[1]-(a[1]+i[1])/2)*np.sin(np.pi*u)**.75]
+            cv2.fillPoly(hole,[np.vstack([up,dn]).round().astype(np.int32)],1)
+        x0=im[:,:864].clip(0,255).astype(np.uint8);im[:,:864]=cv2.inpaint(x0,cv2.dilate(hole[:,:864],np.ones((3,3))),5,cv2.INPAINT_TELEA)
+        bx,b0,b1=BROW[s.k];h=np.zeros((1152,864),np.uint8);h[b0:b1,60:bx-864]=1;h&=s.mask[:,864:].astype(np.uint8);sm=lambda a:cv2.resize(a,(216,288),interpolation=cv2.INTER_AREA);a_=im[:,864:].copy();g_=a_.clip(0,255).astype(np.uint8);m=cv2.dilate((sm(h.astype(np.float32))>0).astype(np.uint8),np.ones((3,3)))
+        fl=cv2.GaussianBlur(cv2.resize(cv2.inpaint(sm(g_),m,3,cv2.INPAINT_NS),(864,1152),interpolation=cv2.INTER_CUBIC).astype(np.float32),(0,0),5);gr=np.roll(a_-cv2.GaussianBlur(a_,(0,0),4),-(b1-b0)-40,axis=0);w=cv2.GaussianBlur(h.astype(np.float32),(0,0),6)[...,None];w=np.clip(w*1.6,0,1);im[:,864:]=a_*(1-w)+(fl+gr)*w
+        # Beyond the outline, carry on with the nearest hair or skin instead of the grey backdrop.
+        for a0,a1 in ((0,864),(864,1728)):
+            m=cv2.erode(s.mask[:,a0:a1].astype(np.uint8),np.ones((17,17)));_,lab=cv2.distanceTransformWithLabels(1-m,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(m>0);t=np.zeros(lab.max()+1,int);t[lab[yy,xx]]=np.arange(len(yy));k_=t[lab];im[:,a0:a1]=np.where(m[...,None]>0,im[:,a0:a1],cv2.GaussianBlur(im[:,a0:a1][yy[k_],xx[k_]],(0,0),1.5))
+        solid=cv2.erode(s.mask.astype(np.uint8),np.ones((9,9))).astype(np.float32);lum=im@np.float32([.3,.59,.11]);sat=(im.max(2)-im.min(2))/np.maximum(im.max(2),1)
+        fu=(s.cx+x*s.S).astype(np.float32);fv=(s.ey-(y-s.Y)*s.S).astype(np.float32);su=(s.xr-(z-s.zr)*s.S).astype(np.float32)
+        take=lambda a,u:cv2.remap(a,u,fv,cv2.INTER_CUBIC if a.ndim==3 else cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+        cf=take(im,fu);cs=take(im,su);ok=take(solid,fu);oks=take(solid,su)
+        nl=np.hypot(n[...,0],n[...,2])+1e-6;nz=n[...,2]/nl;wf=np.maximum(smooth(.50,.86,nz),smooth(.064,.053,np.abs(x))*(y>s.Y-.012)*(y<s.Y+.034)*(z>.02)*smooth(-.003,-.008,take(s.sd.astype(np.float32),fu)))*smooth(-.02,.03,z);ws=1-wf
+        if s.k=='vivienne': # her hair falls over both cheeks in the front view
+            lf=take(cv2.GaussianBlur(lum,(0,0),2),fu);wf=wf*np.where(y<s.Y+.05,smooth(60,95,lf),1);ws=1-wf
+        wf=wf*(ok>.6);ws=ws*np.maximum(oks,.05)+1e-5
+        band=(wf>.25)&(ws>.25)&(y>s.Y-.10)&(y<s.Y+.03)
+        dm=np.clip(cv2.distanceTransform(s.mask.astype(np.uint8),cv2.DIST_L2,5)/70-.12,0,1).astype(np.float32);s.conf=np.where(y<s.Y-.10,take(dm,fu)*(wf/(wf+ws))+take(dm,su)*(ws/(wf+ws)),1)
+        gain=np.median(cf[band],0)/np.maximum(np.median(cs[band],0),1) if band.sum()>500 else np.ones(3);s.gain=gain;cs=cs*np.clip(gain,.94,1.06)
+        t=wf/(wf+ws);t=cv2.GaussianBlur(t.astype(np.float32),(0,0),6);lo=lambda a:cv2.GaussianBlur(a,(0,0),18);lf,ls=lo(cf),lo(cs);T2=cv2.GaussianBlur(t,(0,0),30)[...,None];t=t[...,None]
+        c=(lf*T2+ls*(1-T2))+((cf-lf)*t+(cs-ls)*(1-t))
+        if s.k in HAIR and q.get('silver'): # white hair is colder and brighter than skin; warm lamps would hide it
+            sd=s.sd.astype(np.float32);t2=t[...,0];w=smooth(-.002,.006,take(sd,fu)*t2+take(sd,su)*(1-t2))[...,None];c=c*(1-w)+(c@np.float32([.3,.59,.11]))[...,None]*np.float32([.99,1.,1.01] if s.k=='lord' else [1.02,1.,.96])*q['silver']*w
+        c=np.clip(c,0,255)*np.float32(q.get('lift',1.06));L=c@np.float32([.3,.59,.11]);d=L-cv2.GaussianBlur(L,(0,0),5);bump=np.clip(d/14,-1.6,1.6)
+        return c,bump

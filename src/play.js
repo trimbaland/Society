@@ -16,6 +16,7 @@ import {createVoices} from './voices.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const FACES={dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
 let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
@@ -150,7 +151,7 @@ function frame(now){
   euler.setFromQuaternion(camera.quaternion,'YXZ');look.yaw+=(look.ty-look.yaw)*.14;look.pitch+=(look.tp-look.pitch)*.14;euler.y+=look.yaw;euler.x+=look.pitch;camera.quaternion.setFromEuler(euler);camera.updateMatrixWorld();
   if(current.fires)for(const c of current.fires)c.value=t;
   const level=talkLevel(now),speaker=line?.who;
-  for(const a of present){a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=Math.floor(t*2.1);if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
+  for(const a of present){a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=Math.floor(t*2.1);if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
   if(sheet.visible){const u=Math.min(1,(now-sheet.userData.t)/900),q=1-(1-u)**3;dir.set(0,-.02-.20*(1-q)+(camera.aspect<.8?.035:.02),-.46).applyMatrix4(camera.matrixWorld);sheet.position.copy(dir);sheet.quaternion.copy(camera.quaternion);sheet.rotateX(-.22-.5*(1-q));sheet.rotateZ(.03+.01*Math.sin(t*.8));if(sheet.parent!==current.scene)current.scene.add(sheet);}
   drawn=picture.ok?picture.render(current.scene,camera,t):(renderer.render(current.scene,camera),{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
 }
@@ -180,6 +181,8 @@ if(globalThis.SocietyMic)document.documentElement.classList.add('app');
 globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
   // Review view: one person, seen from an angle around them.
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
+  // Review view: hold an expression, e.g. {talk:1}.
+  hold(id,face){const q=present.find(a=>a.id===id);if(q)q.held=face;},
   // Review view: any room from any point.
   async view(set,eye,at){hud.style.display='none';$('title').classList.remove('on');fade.classList.remove('on');await ensure(set);stage({set,eye,look:at,cast:[]});aim({eye,look:at},true);},look:()=>picture.look,
   voice:()=>line?.voiced?voices.level():0,setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};

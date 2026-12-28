@@ -54,9 +54,9 @@ def shape(q):
     v=V0.copy();wt=q['weight']
     for a,w in (('young',1-q['age']),('old',q['age'])):
         if w<=0:continue
-        v+=w*target('macrodetails/caucasian-female-'+a)
+        sx=q.get('sex','female');v+=w*target(f'macrodetails/caucasian-{sx}-'+a)
         for k,ww in (('averageweight',1-abs(wt)),('maxweight' if wt>0 else 'minweight',abs(wt))):
-            v+=w*ww*(target(f'macrodetails/universal-female-{a}-averagemuscle-{k}')+q['ideal']*target(f'macrodetails/proportions/female-{a}-averagemuscle-{k}-idealproportions'))
+            v+=w*ww*(target(f'macrodetails/universal-{sx}-{a}-averagemuscle-{k}')+q['ideal']*target(f'macrodetails/proportions/{sx}-{a}-averagemuscle-{k}-idealproportions'))
     for k,x in q['d'].items():v+=x*target(k)
     v-=.045*target(UNITS+'mouth-open')
     v+=q.get('lidrest',.13)*(target(UNITS+'eye-left-closure')+target(UNITS+'eye-right-closure'))+q.get('ease',.10)*target(UNITS+'mouth-corner-puller')
@@ -117,4 +117,19 @@ def build(q):
         elif b=='neck02':put('spine',.4);put('head',.6)
         elif b=='neck03':put('spine',.1);put('head',.9)
         else:put('head')
-    return dict(p=to(p),m=out,bones=[dict(name=n,parent=q_,at=[round(c,5) for c in a]) for n,q_,a in zip(order,par,anchors)],w=w13,scale=scale)
+    P=to(p);head=None
+    if q.get('face'): # shape the head to its portrait
+        from likeness import Head
+        head=Head(q['face'],P);P=P+head.warp(P);lo_=np.unique(np.r_[T['helper-lower-teeth'].ravel(),T['helper-tongue'].ravel()]);up_=np.unique(T['helper-upper-teeth']);P[up_]+=[0,.0005,-.0035];P[lo_]+=[0,-.0055,-.0055];P[np.r_[up_,lo_],0]*=.90;q['skin']=tuple(np.array(head.tone())*q.get('lift',1.06)/np.array([.985,.965,.95]))
+    return dict(p=P,head=head,m=out,bones=[dict(name=n,parent=q_,at=[round(c,5) for c in a]) for n,q_,a in zip(order,par,anchors)],w=w13,scale=scale)
+
+def cavity(p,ly):
+    """Vertices of the inside of the mouth: hidden behind the face, and joined to the lips' inner edge."""
+    t=T['body'];q=(p[:,1]>ly-.06)&(p[:,1]<ly+.06)&(np.abs(p[:,0])<.05);tt=t[q[t].all(1)];_,z,_=raster(tt,np.c_[(p[:,0]+.05)*5000,(p[:,1]-ly+.06)*5000,p[:,2]],np.ones((len(p),1)),500,600)
+    i=np.clip(((p[:,0]+.05)*5000).astype(int),0,499);j=np.clip(((p[:,1]-ly+.06)*5000).astype(int),0,599);hid=q&(p[:,2]<z[j,i]-.0045)&(p[:,2]>-.03);hid[13380:]=False
+    c=hid&(np.abs(p[:,1]-ly)<.007)&(p[:,2]>.02)
+    for _ in range(40):
+        n=c.copy();n[t[c[t].any(1)]]=True;n&=hid
+        if (n==c).all():break
+        c=n
+    return c

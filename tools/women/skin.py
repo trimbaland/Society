@@ -1,9 +1,11 @@
 """Paint a face, in a cylindrical map round the head: 230 degrees by 41 cm."""
 import cv2,numpy as np
-from body import *
-TH=2.0;Y0,Y1=1.36,1.77;Z0=-.005;N=2048
+from body import *;from wrap import seam
+TH=np.pi;Y0,Y1=1.36,1.84;YK=1.64;Z0=-.005;N=2048
+def high(p): # height, then distance over the crown, so the top of the head is not squeezed
+    y=p[:,1];e=np.arctan2(y-YK,np.hypot(p[:,0],p[:,2]+.02));return np.where(y<YK,y,YK+.115*np.maximum(e,0))
 def uv(p):
-    a=np.clip(np.arctan2(p[:,0],p[:,2]-Z0)/(2*TH)+.5,.002,.998);return np.c_[a,np.clip((p[:,1]-Y0)/(Y1-Y0),.002,.998)]
+    a=np.arctan2(p[:,0],p[:,2]-Z0)/(2*TH)+.5;return np.c_[a,np.clip((high(p)-Y0)/(Y1-Y0),.002,.998)]
 g=lambda x,c,w:np.exp(-((x-c)/w)**2)
 def noise(rng,n,s,oct=1):
     o=0
@@ -11,14 +13,18 @@ def noise(rng,n,s,oct=1):
         m=max(2,int(n/(s/2**k)));o=o+cv2.resize(rng.standard_normal((m,m)).astype(np.float32),(n,n),interpolation=cv2.INTER_CUBIC)*.6**k
     return o/np.std(o)
 shade_=lambda a:(.50+.50*a)[...,None]**np.array([.75,1.05,1.12])
+p_arm=lambda b:b['w'][:,3:9].sum(1)
 def paint(q,b,ao):
-    p=b['p'];rng=np.random.default_rng(q['seed']);age=q['age'];body=T['body'];nrm=normals(p,body);U=uv(p);use=np.where((p[body][:,:,1].min(1)>Y0-.02)&(np.ptp(U[body][:,:,0],axis=1)<.4))[0]
+    p=b['p'];rng=np.random.default_rng(q['seed']);age=q['age'];body=T['body'];nrm=normals(p,body);U=uv(p);use=np.where(p[body][:,:,1].min(1)>Y0-.02)[0]
     lipw=np.linalg.norm(target('mouth/mouth-upperlip-volume-incr'),axis=1);lipl=np.linalg.norm(target('mouth/mouth-lowerlip-volume-incr'),axis=1)
     lip=np.maximum(lipw/lipw.max(),lipl/lipl.max())
-    r=np.hypot(p[:,0],p[:,2]-Z0);o,z,i=raster(body[use],np.c_[U[:,0]*N,(1-U[:,1])*N,r],np.c_[p,nrm,lip,ao],N,N)
+    r=np.hypot(p[:,0],p[:,2]-Z0);tt,src,U2=seam(body[use],U);at_=np.c_[p,nrm,lip,ao[:len(p)]][src];o,z,i=raster(tt,np.c_[U2[:,0]*N,(1-U2[:,1])*N,r[src]],at_,N,N)
+    lft=tt[U2[tt][:,:,0].max(1)>1];o2,z2,i2=raster(lft,np.c_[(U2[:,0]-1)*N,(1-U2[:,1])*N,r[src]],at_,N,N);k=(i2>=0)&(z2>z);o[k]=o2[k];i[k]=0
     ok=(i>=0).astype(np.uint8)
     if (ok==0).any(): # fill the unmapped margin from the nearest painted texel
         _,lab=cv2.distanceTransformWithLabels(1-ok,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(ok>0);m=np.zeros(lab.max()+1,int);m[lab[yy,xx]]=np.arange(len(yy));k=m[lab];o=o[yy[k],xx[k]]
+    rim=np.unique(body[((p[body][:,:,1]<1.40)|(p_arm(b)[body]>.45)).any(1)]);from scipy.spatial import cKDTree
+    rd=cKDTree(p[rim]).query(p)[0];o3=raster(tt,np.c_[U2[:,0]*N,(1-U2[:,1])*N,r[src]],rd[src][:,None],N,N)[0][...,0];RIM=smooth(.004,.040,cv2.GaussianBlur(o3,(0,0),6))
     x,y,zz=o[...,0],o[...,1],o[...,2];n=o[...,3:6];lm=o[...,6];A=o[...,7];ax=np.abs(x);front=smooth(.1,.55,n[...,2])*smooth(.02,.045,zz)
     eye=(p[14598:14670].min(0)+p[14598:14670].max(0))/2;ex,ey,ez=np.abs(eye[0]),eye[1],eye[2]
     li=np.where((lip>.35)&(np.arange(len(lip))<13380))[0];ly=(p[li,1].min()+p[li,1].max())/2;lz=p[li,2].max();lx=np.abs(p[li,0]).max()
@@ -72,8 +78,12 @@ def paint(q,b,ao):
     pore=noise(rng,N,5,1);pore=np.minimum(pore,0)+.35*noise(rng,N,11,2);bump+=.16*pore*(1-.6*m)*(front*.7+.3)+.25*cre*m*.6
     c*=(1+.012*pore)[...,None].astype(np.float32)
     base=np.float32(q['skin'])*np.float32([.985,.965,.95]);th_=np.abs((np.arange(N)+.5)/N-.5)[None,:]*2*TH;fade=np.maximum(smooth(1.455,1.410,y),smooth(1.40,1.72,th_)*(y<ey+.02))[...,None].astype(np.float32);c=c*(1-fade)+base*fade;bump*=1-fade[...,0]
+    if b.get('head'): # a real portrait instead of paint
+        c2,b2=b['head'].paint(q,b,o);k=smooth(1.395,1.445,y);edge=(k*RIM*cv2.GaussianBlur(smooth(0,1,b['head'].conf).astype(np.float32),(0,0),14))[...,None].astype(np.float32);base=np.float32(q['skin'])*np.float32([.985,.965,.95]);c=c2*edge+base*(1-edge);bump=b2*edge[...,0]
+        dn=.022 if q['face']=='vivienne' else 0;back=smooth(1.75,2.3,th_)*smooth(-.075-dn,-.095-dn,y-ey);c=c*(1-back[...,None])+base*back[...,None];c=c.astype(np.float32)
+        A=.55+.45*A
     occ=np.clip(A,0,1);c*=shade_(occ).astype(np.float32)
-    col=np.clip(cv2.resize(c.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA),0,255).astype(np.uint8)
+    col=np.clip(cv2.resize(c.astype(np.float32),(2048,1536),interpolation=cv2.INTER_AREA),0,255).astype(np.uint8)
     b_=cv2.resize(bump.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA);rough=cv2.resize((.60-.20*m-.07*g(x,0,.03)*front-.10*rim*near).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
     orm=np.dstack([np.clip(128+b_*52,0,255),np.clip(rough*255,0,255),np.zeros_like(rough)]).astype(np.uint8)
     return col,orm

@@ -29,3 +29,15 @@ WHO['margaret'].update(tuck=.45,hairline_rows=_line([(0,.056),(14,.059),(30,.057
 WHO['hale'].update(tuck=.55,hairline_rows=_line([(0,.056),(20,.055),(38,.047),(52,.031),(64,.010),(76,-.014),(90,-.010),(106,-.016),(125,-.040),(150,-.055),(180,-.060)]),scalp=(62,54,50),style='bun')
 WHO['margaret'].update(ease=.20,lidrest=.17);WHO['hale'].update(ease=.10,lidrest=.18);WHO['vivienne'].update(ease=.22,lidrest=.15)
 WHO['vivienne'].update(cloth='#17605a',trim='#d7bf84',shoe='#c9ab6c',stocking='#b98f78');WHO['margaret'].update(cloth='#3d2447',trim='#b79b67',shoe='#1c1519');WHO['hale'].update(cloth='#17181b',trim='#ece7dc',shoe='#0e0d0e')
+
+# The men's heads. Their bodies are Thomas's scan.
+MEN={
+ 'james':dict(sex='male',age=.12,weight=.05,ideal=.5,heel=.02,d=both({'neck/neck-scale-horiz-decr':.1})),
+ 'lord':dict(sex='male',age=.85,weight=-.15,ideal=.4,heel=.02,d=both({'neck/neck-scale-horiz-decr':.3})),
+}
+MEN['james'].update(face='james',seed=21,skin=(200,160,135),rouge=.2,lid=(.9,.85,.83),liner=.2,lips=(170,110,100),lipmix=.3,iris=(104,116,118),brow=dict(n=200,y=.019,arch=.003,fall=.02,w=.003,c=(120,90,60)),tuck=.3)
+MEN['lord'].update(face='lord',seed=22,skin=(195,160,140),rouge=.2,lid=(.9,.85,.83),liner=.2,lips=(160,110,105),lipmix=.3,iris=(112,128,130),brow=dict(n=200,y=.019,arch=.003,fall=.02,w=.003,c=(150,140,130)),tuck=.3)
+for _k in ('margaret','hale','vivienne'):WHO[_k]['face']=_k
+WHO['margaret']['iris']=(112,126,136);WHO['hale']['iris']=(88,58,38);WHO['vivienne']['iris']=(104,114,84)
+
+MEN['lord']['silver']=1.22;WHO['margaret']['silver']=1.06

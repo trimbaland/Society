@@ -1,3 +1,6 @@
+# Development checkpoint 0.11.0 — commissioned faces and fabrics
+Five heads shaped and painted from the owner's portraits (`tools/women/likeness.py`), male heads fitted to the scanned body's collar (`man()` in `tools/build_women.py`), fabrics cut by `tools/pack_fabrics.py`. Known limits: hair is a sculpted surface, so there are no loose strands at the silhouette; the back of each head is inferred from the side view; Thomas keeps his original scan; full dinner cast is about 390k triangles, over the headset estimate. Next: judge on a phone, then reduce for headset.
+
 # Development checkpoint 0.10.0 — commissioned pictures: house front, park, planting and walls
 
 Seven pictures supplied by the owner (`assets/art-source/commission`) are keyed, cleaned and packed by `tools/import_commission.py`. The house front is cut into layers over real masses (main range, porch, two square towers, great tower); the park is mirrored round the horizon behind the terrace and every window; trees, topiary, urns and flowers are sprites that turn to the viewer; the drawing-room and hall elevations cover their walls with pilasters and rails standing proud; cupboard doors, gilt pilasters and frieze come from the bookcase picture. The books themselves stay as before, because the supplied shelves were half empty.

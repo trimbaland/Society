@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const load=async id=>(await import(`../assets/characters/${id}.js`)).DATA,raw=s=>Buffer.from(s,'base64');
 const ORDER=['root','spine','head','leftUpper','leftLower','leftHand','rightUpper','rightLower','rightHand','leftThigh','leftShin','rightThigh','rightShin'];
-for(const id of ['margaret','vivienne','hale'])test(id+' is complete: skeleton, skin weights, indices and expressions',async()=>{
+const MEN=['james','lord']; // heads only: they wear Thomas's body
+for(const id of ['margaret','vivienne','hale',...MEN])test(id+' is complete: skeleton, skin weights, indices and expressions',async()=>{
   const d=await load(id);assert.deepEqual(d.bones.map(b=>b.name),ORDER);let tris=0;
-  for(const part of ['face','skin','eyes','lashes','hair','dress','plain']){
+  for(const part of [...['face','skin','eyes','lashes'],...(MEN.includes(id)?[]:['dress','plain']),...(id==='hale'?['hair']:[])]){
     const p=d.parts[part];assert.ok(p,part);const ix=raw(p.idx),w=raw(p.jw),j=raw(p.ji);tris+=ix.length/6;assert.equal(raw(p.pos).length,p.n*6);assert.equal(raw(p.nrm).length,p.n*3);
     let top=0;for(let i=0;i<ix.length;i+=2)top=Math.max(top,ix.readUInt16LE(i));assert.ok(top<p.n,part+' index');
     for(let i=0;i<w.length;i+=4)assert.equal(w[i]+w[i+1]+w[i+2]+w[i+3],255,part+' weights');assert.ok(j.every(b=>b<13));

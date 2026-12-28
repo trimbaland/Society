@@ -1,0 +1,33 @@
+# Builds the phone's speech library and fetches the pinned Whisper model, then leaves both on the
+# `android-parts` branch for tools/build_android.sh. That branch is replaced on every run.
+name: Android parts
+on:
+  push:
+    paths: ['android/native/**', '.github/workflows/android-parts.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android-parts
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build libsociety_ear.so for arm64 phones
+        run: |
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          cmake -S android/native -B build/arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static
+          cmake --build build/arm64 --target society_ear -j"$(nproc)"
+          mkdir -p parts && cp build/arm64/libsociety_ear.so parts/
+          "$ndk"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf -dlW parts/libsociety_ear.so | grep -E 'NEEDED|LOAD'
+      - name: Fetch the pinned model
+        run: |
+          curl -fsSL --proto '=https' --retry 3 --max-time 300 -o parts/ggml-base.en-q5_1.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/f281eb45af861ab5e5297d23694b7d46e090c02c/ggml-base.en-q5_1.bin
+          echo "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f  parts/ggml-base.en-q5_1.bin" | sha256sum -c
+      - name: Publish the parts branch
+        run: |
+          git config user.name github-actions && git config user.email actions@users.noreply.github.com
+          cp -r parts /tmp/parts && git checkout --orphan android-parts && git rm -rqf . && git clean -fdxq
+          cp /tmp/parts/* . && git add -A && git commit -qm "Parts for ${GITHUB_SHA}" && git push -f origin android-parts

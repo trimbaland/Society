@@ -1,4 +1,4 @@
-"""Build Lady Margaret, Vivienne Lang and Mrs Hale, and the heads of James and Lord Ashbourne, from the CC0
+"""Build Lady Margaret, Vivienne Lang and Mrs Hale, and the heads of James, Lord Ashbourne and Thomas, from the CC0
 MakeHuman base mesh and the owner's commissioned portraits (assets/art-source/commission).
 Usage: MAKEHUMAN_DATA=<makehuman/makehuman/data> python3 tools/build_women.py [id ...]
 Writes assets/characters/<id>.js. See docs/CHARACTER_CREDITS.md."""
@@ -48,7 +48,8 @@ def man(k):
     plane=lambda p:1.497+np.clip(.028-p[:,2],-.02,.13)*.44
     nk=body&(np.abs(p[:,1]-(ey-.115))<.012)&(arm<.02);cz=(p[nk,2].min()+p[nk,2].max())/2;d=np.array([0,1.6465-ey,-.034-cz]);print(k,'shift',d.round(4),'neck half',np.abs(p[nk,0]).max().round(4),((p[nk,2].max()-p[nk,2].min())/2).round(4));p+=d
     h=p[:,1]-plane(p);k_=1-smooth(-.004,.030,h);r=np.hypot(p[:,0]/.0665,(p[:,2]+.034)/.0600);s=1/np.maximum(r,1);k_*=(p[:,1]<1.575)*body;k_=np.where(p[:,2]>.035,k_*smooth(.022,.0,h),k_) # the jaw stays; the neck slips inside the collar
-    for i in (0,2):c=-.034 if i else 0;p[:,i]=c+(p[:,i]-c)*(1+(s-1)*k_)
+    e_=np.maximum(.97/np.maximum(r,.6),1)-1;k2=(1-smooth(-.014,.020,h))*body*(r<1)*(r>.5) # and fills it
+    for i in (0,2):c=-.034 if i else 0;p[:,i]=c+(p[:,i]-c)*(1+(s-1)*k_+e_*k2)
     b['head'].Y+=d[1];b['head'].zr+=d[2];b['w']=w=one(len(p),HEAD);g_=smooth(-.03,.02,h);w[:,HEAD]=g_;w[:,SPINE]=1-g_
     t=T['body'];t=t[((h[t]>-.085)&(arm[t]<.45)).all(1)];cav=cavity(p,lipline(p));inm=cav[t].sum(1)>1;inner=t[inm];t=t[~inm];parts=dict(face=face_part(b,t,1.50))
     mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],inner]);vc=np.tile(np.float64([140,131,117]),(len(p),1))*.72;vc[13380:13606]=np.array([150,70,68])*.72;parts['skin']=dict(p=p,t=mouth,w=w,m=b['m'],c=vc)
@@ -190,6 +191,6 @@ def finish(k,q,b,parts,etex,pearls,extra,collar=None):
         out['parts'][n_]=o
     def pic(a,qv,mode='RGB'):f=io.BytesIO();Image.fromarray(a,mode).save(f,'JPEG',quality=qv,subsampling=0 if qv>85 else 2);return 'data:image/jpeg;base64,'+base64.b64encode(f.getvalue()).decode()
     out['maps']=dict(face=pic(col,88),relief=pic(orm,84),eye=pic(etex,88))
-    txt='export const DATA='+json.dumps(out,separators=(',',':'))+';\n';(ROOT/'assets/characters'/f'{k}.js').write_text(txt);print(k,len(txt)//1024,'KB',{n_:len(P_['t']) for n_,P_ in parts.items()},'pearls',len(pearls))
+    txt='export const DATA='+json.dumps(out,separators=(',',':'))+';\n';(ROOT/'assets/characters'/f"{q.get('file',k)}.js").write_text(txt);print(k,len(txt)//1024,'KB',{n_:len(P_['t']) for n_,P_ in parts.items()},'pearls',len(pearls))
 if __name__=='__main__':
     for k in sys.argv[1:] or [*WHO,*MEN]:(man if k in MEN else make)(k)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const load=async id=>(await import(`../assets/characters/${id}.js`)).DATA,raw=s=>Buffer.from(s,'base64');
 const ORDER=['root','spine','head','leftUpper','leftLower','leftHand','rightUpper','rightLower','rightHand','leftThigh','leftShin','rightThigh','rightShin'];
-const MEN=['james','lord']; // heads only: they wear Thomas's body
+const MEN=['james','lord','thomas-head']; // heads only: they share one scanned body
 for(const id of ['margaret','vivienne','hale',...MEN])test(id+' is complete: skeleton, skin weights, indices and expressions',async()=>{
   const d=await load(id);assert.deepEqual(d.bones.map(b=>b.name),ORDER);let tris=0;
   for(const part of [...['face','skin','eyes','lashes'],...(MEN.includes(id)?[]:['dress','plain']),...(id==='hale'?['hair']:[])]){

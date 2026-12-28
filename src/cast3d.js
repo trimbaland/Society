@@ -1,5 +1,5 @@
-// The Ashbourne household. The men share Thomas's original scan below the collar; James, Lord
-// Ashbourne and the women have heads (the women, bodies) built by tools/build_women.py and share the same skeleton layout. Speech, blinking, walking and posture are procedural.
+// The Ashbourne household. The men share one original scan below the collar; their heads, and
+// the women entire, are built by tools/build_women.py and share the same skeleton layout. Speech, blinking, walking and posture are procedural.
 import {THOMAS} from '../assets/characters/thomas.js';
 import {decodeCharacter} from './character.js';
 import {dressWoman,preparePeople,mountHead,weave,WEAVE_GLSL} from './women3d.js';
@@ -12,7 +12,7 @@ const rgb=h=>new T.Color(h).convertSRGBToLinear();
 const BONES=[...THOMAS.bones,{name:'leftThigh',parent:0,at:[-.085,.93,-.01]},{name:'leftShin',parent:9,at:[-.085,.50,-.005]},{name:'rightThigh',parent:0,at:[.085,.93,-.01]},{name:'rightShin',parent:11,at:[.085,.50,-.005]}];
 const ROOT=0,SPINE=1,HEAD=2,LU=3,LF=4,LH=5,RU=6,RF=7,RH=8,LT=9,LS=10,RT=11,RS=12;
 export const LOOKS={
-  thomas:{sex:'m',height:1.77,hair:'#5b4029',coat:'#121315',trousers:'#4a4b50',waistcoat:null,skin:[1,1,1]},
+  thomas:{sex:'m',height:1.77,hair:'#5b4029',coat:'#121315',trousers:'#4a4b50',tie:'#0e0e10',skin:[1,1,1],head:true},
   james:{sex:'m',height:1.83,hair:'#a07a45',coat:'#1f2c44',trousers:'#1f2c44',tie:'#6e2430',skin:[1.05,.97,.9],head:true},
   lord:{sex:'m',height:1.75,hair:'#cfccc4',coat:'#4a1f22',trousers:'#2c2a2b',tie:'#2b2b30',skin:[1.02,.93,.88],head:true,stoop:.10},
   margaret:{sex:'f',height:1.68},
@@ -44,7 +44,8 @@ const FACE_VERTEX=`#include <begin_vertex>
 const FACE_FRAGMENT=`#include <map_fragment>
   vec3 c0=diffuseColor.rgb;float hi=max(c0.r,max(c0.g,c0.b)),lo=min(c0.r,min(c0.g,c0.b)),sat=(hi-lo)/max(hi,0.001),lum=dot(c0,vec3(0.2126,0.7152,0.0722));
 #ifdef WEAVE
-  if(vRest.y>1.47&&(vRest.y-1.497-clamp(0.028-vRest.z,-0.02,0.13)*0.44>0.020||(sat>0.20&&hi>0.05&&c0.r>c0.b)))discard; // his own neck, down to the edge of the linen
+  float over=vRest.y-1.497-clamp(0.028-vRest.z,-0.02,0.13)*0.44;
+  if(vRest.y>1.47&&(over>0.020||(over>0.002&&lum<0.22)||(sat>0.20&&hi>0.05&&c0.r>c0.b)))discard; // his own neck, down to the edge of the linen
 #endif
   float head=smoothstep(1.500,1.512,vRest.y);
   float warm=smoothstep(0.22,0.42,sat)*step(c0.b,c0.r);
@@ -76,7 +77,7 @@ const FACE_FRAGMENT=`#include <map_fragment>
   cloth=weave(vRest,normalize(vRestN));
 #endif
   c0=mix(c0,cloth*(0.95+lum*26.0),coat*(1.0-shoe));c0=mix(c0,uTrousers*(0.45+lum*7.5),leg*(1.0-shoe));
-  float tie=coat*smoothstep(1.435,1.440,vRest.y)*(1.0-smoothstep(1.495,1.500,vRest.y))*(1.0-smoothstep(0.056,0.062,abs(vRest.x)))*smoothstep(0.018,0.026,vRest.z);
+  float tie=coat*smoothstep(1.435,1.440,vRest.y)*(1.0-smoothstep(1.495,1.500,vRest.y))*(1.0-smoothstep(0.051,0.056,abs(vRest.x)))*smoothstep(0.018,0.026,vRest.z);
   c0=mix(c0,uTie*(0.7+lum*20.0),tie*uTieMix);
   diffuseColor.rgb=c0;`;
 function headMaterial(id,src,look,state){

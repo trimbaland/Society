@@ -1,3 +1,5 @@
+# Development checkpoint 0.11.1 — Thomas's portrait added; whole cast now shares one method. Thomas's original scan remains as the men's body.
+
 # Development checkpoint 0.11.0 — commissioned faces and fabrics
 Five heads shaped and painted from the owner's portraits (`tools/women/likeness.py`), male heads fitted to the scanned body's collar (`man()` in `tools/build_women.py`), fabrics cut by `tools/pack_fabrics.py`. Known limits: hair is a sculpted surface, so there are no loose strands at the silhouette; the back of each head is inferred from the side view; Thomas keeps his original scan; full dinner cast is about 390k triangles, over the headset estimate. Next: judge on a phone, then reduce for headset.
 

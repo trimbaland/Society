@@ -109,7 +109,7 @@ def lashes(b,length=.0082,n=46,seed=3):
             w=np.where((q[:,0]*s>=min(X[k]*s,X[k+1]*s)-.0012)&(q[:,0]*s<=max(X[k]*s,X[k+1]*s)+.0012))[0];j=w[np.argmin(d[w])];root.append(q[j]);mor.append(mm[j])
         root=np.array(root);mor=np.array(mor);kk=np.linspace(0,13,60);R=np.stack([np.convolve(np.pad(np.interp(kk,range(14),root[:,a]),3,'edge'),np.ones(7)/7,'valid') for a in range(3)],1);Q=np.stack([np.interp(kk,range(14),mor[:,a]) for a in range(3)],1)
         for h in range(n):
-            t=(h+.5+rng.normal(0,.25))/n*57+1;j=int(np.clip(t,0,58));f=t-j;r=R[j]*(1-f)+R[j+1]*f;m=Q[j]*(1-f)+Q[j+1]*f;u=t/59;out=np.array([s*(u-.42)*.95,.10,1.]);out/=np.linalg.norm(out);L=length*(.55+.55*np.sin(np.pi*min(1,.12+u*.80)))*(.85+.3*rng.random());tan=(R[j+1]-R[j]);tan/=np.linalg.norm(tan)
+            t=(h+.5+rng.normal(0,.25))/n*57+1;j=int(np.clip(t,0,58));f=t-j;r=R[j]*(1-f)+R[j+1]*f;m=Q[j]*(1-f)+Q[j+1]*f;u=t/59;out=np.array([s*(u-.42)*.95,.10,1.]);out/=np.linalg.norm(out);L=length*(.55+.55*np.sin(np.pi*min(1,.12+u*.80)))*(.85+.3*rng.random());tan=R[min(j+2,59)]-R[max(j-1,0)];tan/=max(np.linalg.norm(tan),1e-9)
             for a in range(4):
                 g_=a/3;c_=r+out*L*g_*(1-.18*g_)+np.array([0,1,0])*L*.62*g_**1.8;w=.00033*(1-g_)+.00003
                 P+= [c_-tan*w,c_+tan*w];M+=[m+np.array([0,-L*.75*g_,0])]*2

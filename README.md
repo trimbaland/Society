@@ -2,6 +2,9 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.11.1 — Thomas joins the portraits
+- Thomas has the face of his own commissioned portrait. All six people are now made the same way. The men's collars fit their necks.
+
 ## v0.11.0 — the owner's commissioned faces and cloth
 - James, Lord Ashbourne, Lady Margaret, Mrs Hale and Vivienne now have the faces of the commissioned portraits: each 3D head is reshaped to its front and side view, and the portrait's own skin and hair are wrapped round it. They still blink, smile and speak.
 - James and Lord Ashbourne no longer share Thomas's head. Coats, dresses and sleeves use the commissioned fabrics.

@@ -3,9 +3,10 @@
 import {bytesFrom} from './models.js';
 import {lightFigure} from './figure-light.js';
 const T=globalThis.THREE,cache=new Map(),bytes=s=>new Uint8Array(bytesFrom(s));
-const PEOPLE=['margaret','vivienne','hale','james','lord'];let cloths=null;
+const PEOPLE=['margaret','vivienne','hale','james','lord','thomas'],FILE={thomas:'thomas-head'}; // thomas.js is the scan whose body the men share
+let cloths=null;
 async function prepareCloth(){if(cloths)return;const {FABRICS}=await import('../assets/characters/fabrics.js'),o=await textures(FABRICS);for(const t of Object.values(o))t.wrapS=t.wrapT=T.RepeatWrapping;cloths=o;}
-export const preparePeople=()=>Promise.all([prepareCloth(),...PEOPLE.map(async id=>{if(!cache.has(id)){const {DATA}=await import(`../assets/characters/${id}.js`);cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}return cache.get(id);})]);
+export const preparePeople=()=>Promise.all([prepareCloth(),...PEOPLE.map(async id=>{if(!cache.has(id)){const {DATA}=await import(`../assets/characters/${FILE[id]??id}.js`);cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}return cache.get(id);})]);
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
 async function textures(m){const o={};for(const k of Object.keys(m)){const t=new T.Texture(await load(m[k]));t.encoding=k==='relief'?T.LinearEncoding:T.sRGBEncoding;t.anisotropy=8;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;o[k]=t;}return o;}
 const canvas=(w,h,draw,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=srgb?T.sRGBEncoding:T.LinearEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};
@@ -38,7 +39,7 @@ const SKIN=`
   float graze=pow(1.0-saturate(dot(normalize(vViewPosition),normal)),3.0); // light through the soft edge of the skin
   outgoingLight*=mix(vec3(1.0),vec3(1.16,.96,.90),graze*.8);
 `;
-const WEAVE={james:['herringbone',9],lord:['barathea',9],margaret:['velvet',4],vivienne:['fans',5.2],hale:['crepe',7]}; // swatch, repeats per metre
+const WEAVE={thomas:['crepe',7],james:['herringbone',9],lord:['barathea',9],margaret:['velvet',4],vivienne:['fans',5.2],hale:['crepe',7]}; // swatch, repeats per metre
 export const weave=id=>{const [k,n]=WEAVE[id];return {map:cloths[k],scale:n};};
 // Cloth without its own map (sleeves, coats) takes the weave from three sides, in the figure's rest pose.
 export const WEAVE_GLSL=`uniform sampler2D uWeave;uniform float uWeaveScale;

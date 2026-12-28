@@ -1,8 +1,9 @@
 """Plays the real VR code path with a simulated headset and hands. NOT evidence of comfort, tracking or speed."""
 import json,os,pathlib,subprocess,sys,time,urllib.request
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'evidence';OUT.mkdir(exist_ok=True);PORT=8766
-server=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'evidence';OUT.mkdir(exist_ok=True);PORT=int(os.environ.get('SOCIETY_PORT',8766))
+SITE=pathlib.Path(os.environ.get('SOCIETY_SITE') or ROOT).resolve()  # e.g. the output of build_quest_test.py
+server=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=SITE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 url=f'http://127.0.0.1:{PORT}/library.html'
 report={'runtime':'Simulated WebXR session in desktop Chromium','physical_quest':'NOT RUN','checks':[],'measured':{}}
 def check(name,ok,detail=None):

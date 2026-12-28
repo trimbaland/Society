@@ -7,7 +7,7 @@ def shot(n):(OUT/n).write_bytes(subprocess.run(['adb','exec-out','screencap','-p
 def say(text):
     subprocess.run(f"espeak-ng -v en-gb -s 150 -w /tmp/l.wav '{text.replace(chr(39),chr(8217))}' && ffmpeg -v error -y -i /tmp/l.wav -af 'volume=0.5,aresample=16000,adelay=1000,apad=pad_dur=3' -ac 1 -ar 16000 -f s16le /tmp/say.pcm",shell=True,check=True)
     adb('push','/tmp/say.pcm','/data/local/tmp/say.pcm');adb('shell','chmod 644 /data/local/tmp/say.pcm; run-as app.society sh -c "mkdir -p files; cat /data/local/tmp/say.pcm > files/say.pcm"')
-adb('install','-r','-g',sys.argv[1]);adb('logcat','-c');adb('shell','am','start','-n','app.society/.MainActivity')
+adb('install','-r','-g',sys.argv[1]);adb('shell','settings put secure immersive_mode_confirmations confirmed');adb('logcat','-c');adb('shell','am','start','-n','app.society/.MainActivity')
 sock=None
 for _ in range(60):
     pid=adb('shell','pidof','app.society',check=False).strip()
@@ -42,6 +42,7 @@ try:
             assert time.time()-t<900,js("JSON.stringify(ashbourne.get())")
         js("document.getElementById('mic').click()") # microphone off while the test recording is placed
         lines=json.loads(js("JSON.stringify([...document.querySelectorAll('.opt')].map(b=>b.textContent))"));want=lines[turn%len(lines)];node=js("ashbourne.get().node")
+        fit=js("(()=>{const r=document.getElementById('mic').getBoundingClientRect();return [Math.round(r.bottom),innerHeight,innerWidth,screen.height]})()");print('microphone bottom, page height, width, screen',fit);assert fit[0]<=fit[1]-8,fit
         say(want);js("document.getElementById('mic').click()");s=time.time();shot(f'phone-listening-{turn}.png')
         while js("ashbourne.get().phase")=='choose':
             assert time.time()-s<240,('never recognised',want,js("document.getElementById('mic')?.textContent"),js("document.getElementById('note')?.textContent"));time.sleep(.25)

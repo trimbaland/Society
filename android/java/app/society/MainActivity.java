@@ -30,6 +30,10 @@ public class MainActivity extends Activity implements Microphone.Out {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Draw right up to the camera cut-out; the page keeps its own text clear of it.
+        WindowManager.LayoutParams look = getWindow().getAttributes();
+        look.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(look);
         microphone = new Microphone(getApplicationContext(), this);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web = new WebView(this);

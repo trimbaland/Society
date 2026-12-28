@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 const at=p=>new URL('../'+p,import.meta.url),read=p=>fs.readFileSync(at(p),'utf8');
 test('every estate image the game asks for is shipped and cached offline',()=>{
-  const art=read('assets/estate/art.js'),sw=read('sw.js');for(const f of ['art','furniture'])assert.ok(sw.includes(`./assets/estate/${f}.js`),f);
+  const art=read('assets/estate/art.js')+read('assets/estate/commission.js'),sw=read('sw.js');for(const f of ['art','furniture','commission'])assert.ok(sw.includes(`./assets/estate/${f}.js`),f);
   const code=read('src/kit3d.js');for(const [,n] of code.matchAll(/ P\('\w+','(\w+)'/g))assert.ok(art.includes(`"${n}":"data:image/webp`),n);
   for(const [,n] of read('assets/estate/furniture.js').matchAll(/"map":"([^"]+)"/g))assert.ok(art.includes(`"${n}":"data:image/webp`),n);
 });

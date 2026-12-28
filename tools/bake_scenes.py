@@ -1,7 +1,7 @@
 """Solve the light for every new set. Usage: bake_scenes.py [--check] [set ...]"""
 import base64,hashlib,io,json,os,pathlib,subprocess,sys,tempfile
 R=pathlib.Path(__file__).resolve().parents[1];D=R/'assets/materials/bakes'
-I=['src/rooms3d.js','src/kit3d.js','src/estate.js','src/decor.js','src/models.js','assets/estate/furniture.js','assets/estate/art.js','tools/export_scenes.mjs','tools/bake_scenes.cpp']+[p.relative_to(R).as_posix() for p in sorted((R/'assets/cc0').glob('*.js'))]
+I=['src/rooms3d.js','src/kit3d.js','src/estate.js','assets/estate/commission.js','src/decor.js','src/models.js','assets/estate/furniture.js','assets/estate/art.js','tools/export_scenes.mjs','tools/bake_scenes.cpp']+[p.relative_to(R).as_posix() for p in sorted((R/'assets/cc0').glob('*.js'))]
 h=hashlib.sha256()
 for f in I:h.update(f.encode()+b'\0'+(R/f).read_bytes())
 sig=h.hexdigest()
@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as t:
     for k,v in keys.items():
         if only and k not in only and os.environ.get('RAYS'):continue
         # Each set is saved as soon as it is solved, and reused while its own inputs are unchanged.
-        own=hashlib.sha256(solver+b''.join((t/(k+x)).read_bytes() for x in ('.tri','.smp','.cfg'))).hexdigest()
+        own=hashlib.sha256(os.environ.get('RAYS','').encode()+solver+b''.join((t/(k+x)).read_bytes() for x in ('.tri','.smp','.cfg'))).hexdigest()
         if old.get(k,{}).get('input')==own and k not in only:print(k,'unchanged',flush=True);continue
         print(k,flush=True);subprocess.run([str(t/'bake'),*(str(t/(k+x)) for x in ('.tri','.smp','.cfg')),str(t/'o')],check=True)
         raw=np.frombuffer((t/'o').read_bytes(),np.uint8).reshape(-1,6);cfg=(t/(k+'.cfg')).read_text().split();fw,fh,px,pz=map(int,cfg[-4:]);nv=len(raw)-fw*fh-px*pz*6

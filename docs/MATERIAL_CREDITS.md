@@ -10,3 +10,6 @@ The original country material bundle also supplies yew and charlog, used for the
 
 ## v0.8.0 estate materials
 `tools/import_places_art.py` copies the owner's own photographic tiles, paintings and cut-outs from the owner's Places repository (commit 8f59541) and `tools/pack_estate.py` packs those in use into `assets/estate/art.js`. No Places room layout, light or audio is copied. Re-dyed silks, carpets and upholstery are made at run time from those tiles.
+
+## v0.10.0 commissioned pictures
+Seven images made by the owner with an image generator from prompts written for this project, supplied 28 December 2026. Originals: `assets/art-source/commission`. Prepared by `tools/import_commission.py` into `assets/estate/commission.js`.

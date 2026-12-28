@@ -4,6 +4,9 @@ const VERT=`attribute vec3 irr;attribute vec3 dir;varying vec2 vUv;varying vec3 
 void main(){vUv=uv;vP=position;vN=normal;vI=irr*irr*8.0;vD=dir*2.0-1.0;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}`;
 const FRAG=`precision highp float;
 varying vec2 vUv;varying vec3 vP,vN,vI,vD;uniform vec3 uColor,uSheen;uniform vec4 uSurf,uFloorRect;uniform float uRelief,uCut,uGain;uniform vec3 uBox0,uBox1,uFrom;uniform samplerCube uEnv;
+#ifdef GRAIN
+uniform sampler2D uGrain;
+#endif
 #ifdef MAP
 uniform sampler2D map;uniform vec2 uTexel;
 float height(vec2 p){vec3 c=texture2D(map,p).rgb;return dot(c,vec3(.3,.59,.11));}
@@ -22,6 +25,14 @@ void main(){
   if(uRelief>0.0){vec2 e=max(uTexel*1.1,fwidth(vUv)*.75);h=dot(t.rgb,vec3(.3,.59,.11));float hx=height(vUv+vec2(e.x,0.0))-height(vUv-vec2(e.x,0.0)),hy=height(vUv+vec2(0.0,e.y))-height(vUv-vec2(0.0,e.y));
     vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vUv),uy=dFdy(vUv);float det=ux.x*uy.y-ux.y*uy.x;if(abs(det)>1e-14){vec3 tu=normalize((px*uy.y-py*ux.y)*sign(det)),tv=normalize((py*ux.x-px*uy.x)*sign(det));vec2 foot=fwidth(vUv)/uTexel;vec3 s=(tu*hx+tv*hy)*uRelief/(1.0+.42*max(foot.x,foot.y));float l=length(s);s*=min(1.0,1.6/max(l,1e-4));N=normalize(N-s);}}
   #endif
+  vec4 S=uSurf;
+  #ifdef GILDED
+  // Gold leaf in a painted or stone wall: pick it out by colour and let it shine.
+  {float r=max(t.r,.02),leaf=smoothstep(.40,.62,(t.r-t.b)/r)*smoothstep(.56,.70,t.g/r)*smoothstep(.22,.42,t.r);S=mix(S,vec4(.55,.34,.85,0.0),leaf);albedo*=mix(vec3(1.0),vec3(1.18,1.08,.92),leaf);}
+  #endif
+  #ifdef GRAIN
+  {vec2 q=(abs(N.y)>.7?vP.xz:vec2(vP.x+vP.z,vP.y))*.9;float a=dot(texture2D(uGrain,q).rgb,vec3(.333)),b=dot(texture2D(uGrain,q*.23+.37).rgb,vec3(.333));albedo*=clamp(1.0+(a-.70)*1.5+(b-.70)*.6,.55,1.35);}
+  #endif
   vec3 I=vI;
   #ifdef FLOOR
   vec3 f=texture2D(uFloor,(vP.xz-uFloorRect.xy)/(uFloorRect.zw-uFloorRect.xy)).rgb;I=f*f*8.0;
@@ -32,14 +43,14 @@ void main(){
   k=mix(1.0,k,.22);
   #endif
   k*=mix(1.0,.72+.56*h,min(1.0,uRelief*.22)); // hollows of a carving hold shade
-  float nv=clamp(dot(N,V),0.0,1.0),F=uSurf.x+(1.0-uSurf.x)*pow(1.0-nv,5.0)*(1.0-.75*uSurf.y),li=dot(I,vec3(.3,.59,.11));
-  vec3 tint=mix(vec3(1.0),albedo/max(max(albedo.r,max(albedo.g,albedo.b)),.05),uSurf.z);
-  vec3 c=albedo*I*k*(1.0-.62*uSurf.z)+uSheen*I*pow(1.0-nv,3.0)*k;
-  vec3 H=normalize(D+V);float gl=exp2(9.6-8.0*max(uSurf.y,.32)),sp=pow(max(dot(N,H),0.0),gl)*(gl+4.0)*.05;c+=I*tint*F*sp*len*step(0.0,dot(G,D))*(1.0-uSurf.w);
+  float nv=clamp(dot(N,V),0.0,1.0),F=S.x+(1.0-S.x)*pow(1.0-nv,5.0)*(1.0-.75*S.y),li=dot(I,vec3(.3,.59,.11));
+  vec3 tint=mix(vec3(1.0),albedo/max(max(albedo.r,max(albedo.g,albedo.b)),.05),S.z);
+  vec3 c=albedo*I*k*(1.0-.62*S.z)+uSheen*I*pow(1.0-nv,3.0)*k;
+  vec3 H=normalize(D+V);float gl=exp2(9.6-8.0*max(S.y,.32)),sp=pow(max(dot(N,H),0.0),gl)*(gl+4.0)*.05;c+=I*tint*F*sp*len*step(0.0,dot(G,D))*(1.0-S.w);
   vec3 R=reflect(-V,N);
   // Mirrors and glass see the room from where they hang, not from its middle.
-  if(uSurf.w>.5){vec3 q=max((uBox0-vP)/(R+sign(R)*1e-5),(uBox1-vP)/(R+sign(R)*1e-5));float far=max(.05,min(q.x,min(q.y,q.z)));R=vP+R*far-uFrom;}
- vec3 env=textureCube(uEnv,vec3(-R.x,R.yz),9.0*pow(uSurf.y,.62)*(1.0-uSurf.w)).rgb;c+=min(env,vec3(6.0))*tint*F*mix(clamp(li*1.7,.10,1.0),1.0,uSurf.w)*1.05;
+  if(S.w>.5){vec3 q=max((uBox0-vP)/(R+sign(R)*1e-5),(uBox1-vP)/(R+sign(R)*1e-5));float far=max(.05,min(q.x,min(q.y,q.z)));R=vP+R*far-uFrom;}
+ vec3 env=textureCube(uEnv,vec3(-R.x,R.yz),9.0*pow(S.y,.62)*(1.0-S.w)).rgb;c+=min(env,vec3(6.0))*tint*F*mix(clamp(li*1.7,.10,1.0),1.0,S.w)*1.05;
   gl_FragColor=vec4(c*uGain,1.0);
   #ifdef GLASS
   gl_FragColor=vec4((env*F*1.6+I*F*sp*len*.6)*uGain,.05+.35*F);
@@ -47,8 +58,8 @@ void main(){
 }`;
 const BLACK=(()=>{let t=null;return ()=>t??=(()=>{const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,2,2);const q=new T.CubeTexture([c,c,c,c,c,c]);q.needsUpdate=true;return q;})();})();
 export function surface(m,shared){
-  const im=m.map?.image,defines={};if(m.map)defines.MAP=1;if(m.floor)defines.FLOOR=1;if(m.glass)defines.GLASS=1;if(m.cut&&m.double)defines.LEAFY=1;
-  return new T.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,defines,extensions:{derivatives:true},...(m.glass?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{}),side:m.double?T.DoubleSide:T.FrontSide,uniforms:{map:{value:m.map??null},uTexel:{value:new T.Vector2(1/(im?.width||512),1/(im?.height||512))},uColor:{value:new T.Vector3(...m.color)},uSheen:{value:new T.Vector3(...(m.sheen??[0,0,0]))},uSurf:{value:new T.Vector4(m.f0??.04,m.rough??.6,m.metal??0,m.mirror?1:0)},uRelief:{value:m.map?(m.relief??0):0},uCut:{value:m.cut??-1},uGain:shared.gain,uEnv:shared.env,uFloor:shared.floor,uFloorRect:shared.rect,uBox0:shared.box0,uBox1:shared.box1,uFrom:shared.from}});
+  const im=m.map?.image,defines={};if(m.map)defines.MAP=1;if(m.floor)defines.FLOOR=1;if(m.glass)defines.GLASS=1;if(m.cut&&m.double)defines.LEAFY=1;if(m.gild)defines.GILDED=1;if(m.grain)defines.GRAIN=1;
+  return new T.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,defines,extensions:{derivatives:true},...(m.glass?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{}),side:m.double?T.DoubleSide:T.FrontSide,uniforms:{uGrain:{value:m.grain??null},map:{value:m.map??null},uTexel:{value:new T.Vector2(1/(im?.width||512),1/(im?.height||512))},uColor:{value:new T.Vector3(...m.color)},uSheen:{value:new T.Vector3(...(m.sheen??[0,0,0]))},uSurf:{value:new T.Vector4(m.f0??.04,m.rough??.6,m.metal??0,m.mirror?1:0)},uRelief:{value:m.map?(m.relief??0):0},uCut:{value:m.cut??-1},uGain:shared.gain,uEnv:shared.env,uFloor:shared.floor,uFloorRect:shared.rect,uBox0:shared.box0,uBox1:shared.box1,uFrom:shared.from}});
 }
 export const blackCube=BLACK;
 // ---- Picture: linear scene -> glow -> film curve, grade and vignette -----------------------------

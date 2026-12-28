@@ -1,7 +1,9 @@
 // The estate's materials, paintings, cut-outs and furniture, loaded once and shared by every room.
 // Sources: the owner's Places project and Poly Haven (CC0); see docs/MATERIAL_CREDITS.md and MODEL_CREDITS.md.
 import {FURNITURE} from '../assets/estate/furniture.js';
-import {ART} from '../assets/estate/art.js';
+import {ART as BASE} from '../assets/estate/art.js';
+import {COMMISSION} from '../assets/estate/commission.js';
+const ART={...BASE,...COMMISSION};
 import {MODEL_DATA,bytesFrom,unpackSlot} from './models.js';
 const T=globalThis.THREE;
 export const TILES=Object.keys(ART).filter(n=>!n.startsWith('m_'));

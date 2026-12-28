@@ -1,3 +1,9 @@
+# Development checkpoint 0.10.0 — commissioned pictures: house front, park, planting and walls
+
+Seven pictures supplied by the owner (`assets/art-source/commission`) are keyed, cleaned and packed by `tools/import_commission.py`. The house front is cut into layers over real masses (main range, porch, two square towers, great tower); the park is mirrored round the horizon behind the terrace and every window; trees, topiary, urns and flowers are sprites that turn to the viewer; the drawing-room and hall elevations cover their walls with pilasters and rails standing proud; cupboard doors, gilt pilasters and frieze come from the bookcase picture. The books themselves stay as before, because the supplied shelves were half empty.
+
+Reviewed as software renders only. Not measured: phone frame rate, headset. Sprites have no thickness: in a headset, near ones (urns, first topiary) will need real geometry. They add about one draw call each on the terrace (150 in the widest view), to be merged before headset work.
+
 # Development checkpoint 0.9.0 — hands-free lines on Android
 
 The Android app (`android/`) runs the same game offline and opens the microphone whenever it is the player's turn. `Turn.java` decides when they have started and stopped; Whisper base.en (whisper.cpp v1.9.6, the engine and pinned model used by Pocket Voice) turns it into words on the phone, told which lines are on screen; `src/speech.js` matches the words to a choice. Audio is never stored or sent, and the app has no internet permission.

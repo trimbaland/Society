@@ -28,7 +28,7 @@ def js(code):
             assert 'exceptionDetails' not in r['result'],r;return r['result']['result'].get('value')
 try:
     t=time.time()
-    while js("document.documentElement.dataset.ready")!='1':
+    while js("document.documentElement?.dataset.ready")!='1':
         assert time.time()-t<420,js("document.getElementById('load-text')?.textContent");time.sleep(2)
     print('ready after',round(time.time()-t),'s; Whisper supported:',js('SocietyMic.supported()'),'; WebView',js('navigator.userAgent')[-60:]);shot('phone-title.png')
     assert js('SocietyMic.supported()')

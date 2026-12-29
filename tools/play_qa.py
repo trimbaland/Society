@@ -22,7 +22,9 @@ try:
                 if q['phase']=='choose':break
                 g.wait_for_timeout(60)
             assert q['phase']=='choose',q;seen.append((q['node'],q['set'],q['present']));peak=max(peak,q['triangles']);textures=max(textures,q['textures']);
-            if q['node']=='dinner':assert 'margaret' in q['present'] and 'margaret' not in q['drawn'],('someone behind the camera is still drawn',q)
+            if q['node']=='dinner': # the camera has just turned from Margaret to James: let the picture catch up before looking
+                q=g.evaluate("()=>new Promise(r=>{let n=3;const f=()=>--n?requestAnimationFrame(f):r(ashbourne.get());requestAnimationFrame(f)})")
+                assert 'margaret' in q['present'] and 'margaret' not in q['drawn'],('someone behind the camera is still drawn',q)
             assert g.evaluate('document.documentElement.scrollWidth<=innerWidth')
             box=g.locator('#options').bounding_box();assert box['y']+box['height']<=760,(q['node'],box);assert box['y']>210,('choices cover the scene',q['node'],box)
             if i in(0,2,7,19):g.screenshot(path=str(OUT/f'play-{q["node"]}.png'))

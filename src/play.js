@@ -17,7 +17,7 @@ import {createVoices} from './voices.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let brought=[];const FACES={hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
+let brought=[];const FACES={hall_day:1.55,hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
 let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
@@ -25,7 +25,7 @@ const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const m=await impo
 function getSet(id){
   if(sets.has(id)){const s=sets.get(id);sets.delete(id);sets.set(id,s);return s;}
   const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);sets.set(id,s);
-  while(sets.size>2){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);old.target?.dispose();old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat())m?.dispose();});old.scene.environment?.dispose();
+  while(sets.size>2){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);for(const o of old.owned)o.dispose();const shared=new Set(textures.values());old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat()){const x=m?.uniforms?.map?.value??m?.map;if(x&&!shared.has(x))x.dispose();m?.dispose();}});
     const used=new Set();for(const q of sets.values())q.scene.traverse(o=>{const m=o.material;const x=m?.uniforms?.map?.value??m?.map;if(x)used.add(x);});for(const x of textures.values())if(x&&!used.has(x))x.dispose();}
   return s;
 }
@@ -150,6 +150,10 @@ function openBook(){if(listener.handsFree&&listener.active)listener.stop();const
 // ---- Frame ---------------------------------------------------------------------------------
 const tmp=new T.Vector3(),dir=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
 const TABLES={dining_night:.753,study_day:.797}; // seated here, hands lie on the table: its height
+// Each person is a large share of the picture's cost, and dinner has them all: draw only those the camera can see.
+// Everyone is drawn for a moment on entering, so that nothing has to be loaded when the view turns to them.
+const sight=new T.Frustum(),sightM=new T.Matrix4(),around=new T.Sphere(new T.Vector3(),1.25);
+function inView(){sight.setFromProjectionMatrix(sightM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const a of present){around.center.copy(a.actor.position).setY(.95);a.fresh=Math.max(0,(a.fresh??3)-1);a.actor.visible=a.fresh>0||sight.intersectsSphere(around);}}
 let review=null; // stepped time for looking at movement frame by frame
 function people(t,level,speaker){
   for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
@@ -161,7 +165,7 @@ function frame(now){
   const live=reduced?0:1,drift=shot?.drift?live:0;tmp.copy(view.eye);tmp.x+=live*.010*Math.sin(t*.47)+drift*.30*Math.sin(t*.10);tmp.y+=live*.007*Math.sin(t*.93);tmp.z+=drift*.18*Math.sin(t*.07);camera.position.copy(tmp);camera.lookAt(view.look);
   euler.setFromQuaternion(camera.quaternion,'YXZ');look.yaw+=(look.ty-look.yaw)*.14;look.pitch+=(look.tp-look.pitch)*.14;euler.y+=look.yaw;euler.x+=look.pitch;camera.quaternion.setFromEuler(euler);camera.updateMatrixWorld();
   if(current.fires)for(const c of current.fires)c.value=t;
-  if(!review)people(t,talkLevel(now),line?.who);
+  if(!review)people(t,talkLevel(now),line?.who);inView();
   if(sheet.visible){const u=Math.min(1,(now-sheet.userData.t)/900),q=1-(1-u)**3;dir.set(0,-.02-.20*(1-q)+(camera.aspect<.8?.035:.02),-.46).applyMatrix4(camera.matrixWorld);sheet.position.copy(dir);sheet.quaternion.copy(camera.quaternion);sheet.rotateX(-.22-.5*(1-q));sheet.rotateZ(.03+.01*Math.sin(t*.8));if(sheet.parent!==current.scene)current.scene.add(sheet);}
   drawn=picture.ok?picture.render(current.scene,camera,t):(renderer.render(current.scene,camera),{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
 }
@@ -188,7 +192,7 @@ async function boot(){
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
 if('serviceWorker' in navigator&&!globalThis.SocietyMic&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(globalThis.SocietyMic)document.documentElement.classList.add('app');
-globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
+globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),drawn:present.filter(a=>a.actor.visible).map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
   // Review view: one person, seen from an angle around them.
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
   // Review view: hold an expression, e.g. {talk:1}.

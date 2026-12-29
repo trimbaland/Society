@@ -198,7 +198,7 @@ export function assemble(id,built,bake){
     else{geo.setAttribute('normal',new T.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));const I=new Uint8Array(n*3),D=new Uint8Array(n*3);if(ok){for(let i=0;i<n;i++){const o=(at+i)*4,q=o+row*W*4;for(let c=0;c<3;c++){I[i*3+c]=px[o+c];D[i*3+c]=px[q+c];}}at+=n;}else{I.fill(60);D.fill(128);}
       geo.setAttribute('irr',new T.BufferAttribute(I,3,true));geo.setAttribute('dir',new T.BufferAttribute(D,3,true));mat=surface(m,shared);if(m.floor&&!ok)delete mat.defines.FLOOR;shaded.push(mat);}
     const o=new T.Mesh(geo,mat);o.name=name;o.matrixAutoUpdate=false;scene.add(o);}
-  scene.add(kit.live);planting(scene,kit,set);outside(scene,kit.img,set,info);scene.background=new T.Color(...(set.sky?[.42,.55,.72]:set.night?[.002,.004,.009]:[.55,.62,.66]));
+  scene.add(kit.live);planting(scene,kit,set);outside(scene,kit.img,set,info);scene.background=new T.Color(...(set.sky?[.42,.55,.72]:set.night?[.002,.004,.009]:[.030,.026,.022]));
   const fires=[],clock={value:0};
   for(const [x,y,z,w,h,ry] of kit.fires){for(const [o,k] of [[0,1],[.09,.72]]){const m=new T.Mesh(new T.PlaneGeometry(w*k,h*k),new T.ShaderMaterial({uniforms:{t:clock,seed:{value:o*40}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,...FIRE}));m.position.set(x+Math.sin(ry)*o,y+h*k/2,z+Math.cos(ry)*o);m.rotation.y=ry;scene.add(m);}fires.push(clock);}
   if(kit.flames.length){const g=new T.LatheGeometry([[0,0],[.005,.004],[.0068,.012],[.0050,.024],[.0018,.036],[0,.042]].map(q=>new T.Vector2(...q)),8),f=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:new T.Color(9,5.6,2.0)}),kit.flames.length),q=new T.Matrix4();kit.flames.forEach((c,i)=>f.setMatrixAt(i,q.makeTranslation(c[0],c[1]-.02,c[2])));f.frustumCulled=false;scene.add(f);}
@@ -213,10 +213,10 @@ export function assemble(id,built,bake){
   if(kit.fires.length||set.shaft)fires.push(clock);
   // Light reaching a standing figure, from the solved probes.
   let probe=null;if(ok){const [pw,ph]=bake.probe,b=Uint8Array.from(atob(bake.cube),c=>c.charCodeAt(0)),R=info.rect.at;probe=(x,z,out)=>{const u=Math.min(pw-1.001,Math.max(0,(x-R[0])/(R[2]-R[0])*pw-.5)),v=Math.min(ph-1.001,Math.max(0,(z-R[1])/(R[3]-R[1])*ph-.5)),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j;for(let a=0;a<6;a++)for(let c=0;c<3;c++){const s=(q,r)=>{const e=b[((r*pw+q)*6+a)*3+c]/255;return e*e*8;};out[a].setComponent(c,((s(i,j)*(1-f)+s(i+1,j)*f)*(1-g)+(s(i,j+1)*(1-f)+s(i+1,j+1)*f)*g)*(set.gain??1));}return out;};}
-  return {scene,info,set,baked:ok,room:kit.props??null,env:shared.env,shaded,fires,probe};
+  return {scene,info,set,owned:[shared.floor.value,soft].filter(Boolean),baked:ok,room:kit.props??null,env:shared.env,shaded,fires,probe};
 }
 // One reflection capture per room, taken once before it is first shown.
 export function captureSet(set,renderer){
   if(set.captured)return;set.captured=true;const target=new T.WebGLCubeRenderTarget(512,{format:T.RGBAFormat,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),cam=new T.CubeCamera(.1,120,target),at=set.info.eye??(set.info.outdoor?[0,1.7,-1]:[-.1,1.7,.4]);cam.position.set(...at);const blend=[];set.scene.traverse(o=>{if(o.visible&&(o.isSprite||o.material?.blending===T.AdditiveBlending&&o.renderOrder===5)){o.visible=false;blend.push(o);}});cam.update(renderer,set.scene);for(const o of blend)o.visible=true;
-  set.env.value=target.texture;const pm=new T.PMREMGenerator(renderer);set.scene.environment=pm.fromCubemap(target.texture).texture;pm.dispose();set.target=target;
+  set.env.value=target.texture;const pm=new T.PMREMGenerator(renderer),mirror=pm.fromCubemap(target.texture);set.scene.environment=mirror.texture;pm.dispose();set.owned.push(target,mirror); // a render target is freed by its own dispose, not its texture's
 }

@@ -122,7 +122,7 @@ function study(k,night){
 }
 // White and gold rococo panelling hung with pale green silk.
 function drawing(k,night){
-  common(k,night);const W=10.2,D=8.8,H=5.2;k.silk('silkWall','damask','#5f7f5c','#b4c79a',{relief:3.2});k.silk('drape','damask','#6a8a63','#bccd9e');k.silk('silk','brocade','#7d9a7c','#d6dfbb');k.photo('aubusson','aubusson',{tint:[.92,.88,.80],avg:'#b9a68a',rough:.95,relief:1.6,floor:true});
+  common(k,night);const W=10.2,D=8.8,H=5.2;k.silk('silkWall','damask','#5f7f5c','#b4c79a',{relief:3.2});k.silk('drape','damask','#6a8a63','#bccd9e');k.silk('silk','brocade','#7d9a7c','#d6dfbb');k.photo('aubusson','aubusson',{tint:[.92,.88,.80],avg:'#b9a68a',rough:.95,relief:1.6,floor:true,pile:true});
   const win=[-2.75,0,2.75].map(c=>({c,w:1.6,y0:.25,y1:3.85}));k.floor(-W/2,W/2,-D/2,D/2,'parquetV',1.2);k.sheet('ceiling',H,-W/2,W/2,-D/2,D/2,'plaster',2,.35);k.sheet('ceiling',H-.012,-1.45,1.45,-1.45,1.45,'rose',1,.4,true);for(const s of [-1,1]){k.box(0,H-.02,s*3.2,8,.05,.06,'gold');k.box(s*4.0,H-.02,0,.06,.05,6.4,'gold');for(const e of [-1,1]){const a=.9,g=new T.PlaneGeometry(a,a);k.add(g,'corner',s*(4.0-a/2-.04),H-.03,e*(3.2-a/2-.04),1,1,1,PI/2,0,s>0?(e>0?PI:-PI/2):(e>0?PI/2:0));}}
   const TOP=H-.58;for(const [f,at,L,n] of [['north',-D/2,W,5],['south',D/2,W,5],['west',-W/2,D,4]]){const b=L/n,mid=n%2?0:b/2;k.skin(f,at,-L/2,L/2,0,TOP,'drawingWall',b*3,mid);k.sheet(f,at,-L/2,L/2,TOP,H,'ivory',1,.6);
     // Pilasters, rails and skirting stand proud of the silk.
@@ -180,6 +180,6 @@ export const SETS={
   terrace_day:{build:terrace,night:false,sun:[-1.0,.62,-.62],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0}
 };
 export function buildSet(id,art){const s=SETS[id],k=new Kit(art);k.night=s.night;
-  k.dyed('rugGreen','rug','#16261d','#b69c66',{avg:'#4d4a33',rough:.95,relief:1.6,floor:true});k.photo('rugRed','rug',{tint:[.92,.82,.76],avg:'#5b2320',rough:.95,relief:1.8,floor:true});
+  k.dyed('rugGreen','rug','#16261d','#b69c66',{avg:'#4d4a33',rough:.95,relief:1.6,floor:true,pile:true});k.photo('rugRed','rug',{tint:[.92,.82,.76],avg:'#5b2320',rough:.95,relief:1.8,floor:true,pile:true});
   const info=s.build(k,s.night);return {kit:k,info,set:s};}
 export const assembleSet=(id,art,bake)=>assemble(id,buildSet(id,art),bake);

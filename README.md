@@ -2,6 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.14.0 — improvement pass, with the VR library update
+- The library in VR now has drawn hands, steadier pointing, recorded lines and a clearer panel, joined with everything in v0.13.0.
+- Papers on the study desk no longer glare like lamps, faces and clothes in the great hall are brighter by day, and carpets show a firmer pattern and woollen knots close to.
+- Only people the camera can see are drawn, which halves the work in some dinner and Sunday views.
+- Rooms left behind are fully released, so memory no longer grows through a playthrough.
+
 ## v0.13.0 — jointed hands and new movement
 - Everyone has hands with three joints to a finger, nails and knuckles. Before, no hand had finger joints and the fingers were set bending slightly backwards. The men no longer use the scan's hands; new ones are fitted in linen cuffs.
 - All body movement is new (`src/motion3d.js`). Gestures start on stressed syllables and go raise, stroke, hold, return, rest; each person has their own. Hands fold together, lie on the table at dinner, rest on the knees, or hold a paper by both edges.

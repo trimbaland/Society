@@ -12,12 +12,15 @@ import {prepareModels} from './models.js';
 import {prepareSurfaces} from './surfaces.js';
 import {applyStaticBake} from './static-bake.js';
 import {prepareThomas,attachThomas} from './character.js';
+import {createGloves} from './xr-hands.js';
+import {createSceneVoice} from './scene-voice.js';
 
 const T=globalThis.THREE,$=id=>document.getElementById(id);
 let state=loadState('slice').state, renderer,scene,camera,room,rig,session=null,activeSpot='door',panelMode='story',panelNeedsAnchor=false,panelRecenter=false,travel=null, panel, panelCanvas, panelCtx, panelTexture, panelTargets=[], xrFrame=null, fade, notes=[], frameSamples=[], lastFrame=0, renderedFrameCount=0, lastMetrics=0;
 let pointerHover=false,look={yaw:0,pitch:0},drag=null;const viewerWorld=new T.Vector3();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const telemetry=new SessionTelemetry();
+const telemetry=new SessionTelemetry(),voice=createSceneVoice(),headForward=new T.Vector3(),headTurn=new T.Quaternion();
+let gloves=null,handsSeenAt=null,handsMissing=false,spoken=false;
 let xrQuality=null,qualityReadyAt=null;
 const qualitySelect=$('xr-quality');
 function qualityReport(){return xrQuality?.snapshot()??null;}
@@ -60,10 +63,15 @@ function applyStaging(){
 function act(id,revision,node){
   if(revision!==state.revision||node!==state.node)return;
   try{
-    const before=state;state=choose(state,id);const ok=saveState(state);panelMode='story';updateFlat();applyStaging();drawPanel();
+    const before=state;state=choose(state,id);const ok=saveState(state);panelMode='story';updateFlat();applyStaging();drawPanel();if(session)speakLine();
     if(!ok)status.textContent='Progress could not be saved on this device.';
     else if(factList(state).length>factList(before).length)status.textContent='Notebook updated. Progress saved.';
   }catch(e){status.textContent=e.message;}
+}
+// Only lines with a cast recording are heard. Thomas is heard from where he stands, Mrs Hale (off-screen) from her words.
+function speakLine(){
+  const who=nodeOf(state).speaker,a=room.actor.position;
+  voice.say(state.node,who==='thomas'?{x:a.x,y:1.6,z:a.z}:who==='narrator'?null:panel.position.clone());
 }
 function setView(which){
   if(!SPOTS[which])return;
@@ -102,7 +110,7 @@ function setupRenderer(art){
   scene.environment=env.texture;pmrem.dispose();capture.dispose();
   panelCanvas=document.createElement('canvas');panelCanvas.width=1024;panelCanvas.height=1024;
   panelCtx=panelCanvas.getContext('2d');panelTexture=new T.CanvasTexture(panelCanvas);
-  panelTexture.encoding=T.sRGBEncoding;panelTexture.minFilter=T.LinearFilter;panelTexture.magFilter=T.LinearFilter;panelTexture.generateMipmaps=false;
+  panelTexture.encoding=T.sRGBEncoding;panelTexture.minFilter=T.LinearMipmapLinearFilter;panelTexture.magFilter=T.LinearFilter;panelTexture.anisotropy=4; // steady small text as the head moves
   panel=new T.Mesh(new T.PlaneGeometry(1.02,1.02),new T.MeshBasicMaterial({map:panelTexture,side:T.DoubleSide}));
   panel.name='Story panel';panel.scale.setScalar(.88);panel.position.set(0,1.45,.8);scene.add(panel);
   const fadeMat=new T.MeshBasicMaterial({color:'#000000',side:T.BackSide,transparent:true,opacity:0,depthTest:false,depthWrite:false});
@@ -113,12 +121,13 @@ function setupRenderer(art){
     const line=new T.Line(geo,new T.LineBasicMaterial({color:'#efdb9b',transparent:true,opacity:.75,depthTest:false}));group.add(tip,line);scene.add(group);
     hands.set(key,{group,tip,line,points});gates.set(key,new PinchGate());group.visible=false;
   }
+  gloves=createGloves(rig);
   drawPanel();setView('door');stage.prepend(renderer.domElement);
   const resize=()=>{if(session)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   const observer=new ResizeObserver(resize);observer.observe(stage);resize();
   // Compile all known materials before presenting; a physical device test is still required.
-  room.letter.visible=true;room.envelope.visible=true;room.letterHover.visible=true;room.actor.visible=true;for(const h of hands.values())h.group.visible=true;renderer.compile(scene,camera);
-  for(const h of hands.values())h.group.visible=false;panel.visible=false;fade.visible=false;applyStaging();
+  room.letter.visible=true;room.envelope.visible=true;room.letterHover.visible=true;room.actor.visible=true;for(const h of [...hands.values(),...Object.values(gloves.gloves)])h.group.visible=true;renderer.compile(scene,camera);
+  for(const h of [...hands.values(),...Object.values(gloves.gloves)])h.group.visible=false;panel.visible=false;fade.visible=false;applyStaging();
   function pointerHitsLetter(e){
     if(session||state.node!=='letter_entry')return false;
     const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);
@@ -192,19 +201,24 @@ function drawPanel(){
     target('system:recenter','Reposition',496,870,254,70,{sub:true});
     target('system:exit','Exit VR',762,870,220,70,{sub:true});
   }
-  g.fillStyle='#d7c6a5';g.font='24px Arial';g.fillText('Pinch to select  •  Release on the same target',42,989);
+  if(handsMissing){
+    g.fillStyle='#e9c46f';g.fillRect(24,948,976,54);g.fillStyle='#192e29';g.font='600 29px Arial';g.fillText('Put the controllers down and hold up your hands.',42,985);
+  }else{g.fillStyle='#d7c6a5';g.font='24px Arial';g.fillText('Point, pinch finger and thumb, then let go on the same choice',42,989);}
   panelTexture.needsUpdate=true;
 }
-function targetAt(raycaster,tip){
+// `keep` is the target already pointed at: it gets a small margin, so the wobble of a pinch does not lose it.
+function targetAt(raycaster,tip,keep=null,margin=0){
   if(!panel?.visible||travel)return null;
   const inspect=choicesFor(state).some(x=>x.id==='inspect');
   if(inspect&&isNearLetter(tip))return {id:'choice:'+state.revision+':inspect',point:new T.Vector3(LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z)};
+  if(!raycaster)return null;
   const hit=raycaster.intersectObject(panel,false)[0];
   const letterHit=inspect?raycaster.intersectObject(room.letterHit,false)[0]:null;
   if(letterHit&&(!hit||letterHit.distance<hit.distance))return {id:'choice:'+state.revision+':inspect',point:letterHit.point};
   if(hit?.uv){
     const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;
-    const target=panelTargets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);
+    const within=(t,m)=>x>=t.x-m&&x<=t.x+t.w+m&&y>=t.y-m&&y<=t.y+t.h+m;
+    const target=panelTargets.find(t=>t.id===keep&&within(t,margin))??panelTargets.find(t=>within(t,0));
     return {id:target?.id??null,point:hit.point};
   }
   return null;
@@ -240,19 +254,26 @@ function updateHands(frame,ref,now){
     const side=source.handedness,h=hands.get(side),gate=gates.get(side);seen.add(side);
     let a,b,base;
     try{a=frame.getJointPose(source.hand.get('index-finger-tip'),ref);b=frame.getJointPose(source.hand.get('thumb-tip'),ref);base=frame.getJointPose(source.hand.get('index-finger-phalanx-proximal'),ref);}catch{}
+    if(!travel)gloves.update(side,source.hand,frame,ref);
     if(!a||!b||!base||travel){telemetry.hand(side,Boolean(a&&b&&base));if(gate.hover)shouldRedraw=true;gate.update({valid:false});h.group.visible=false;continue;}
     const v=a.transform.position,u=b.transform.position,r=base.transform.position;
     trackerTip.set(v.x,v.y,v.z).add(rig.position);trackerOrigin.set(r.x,r.y,r.z).add(rig.position);
+    // The headset's own pointing ray is steadied and does not swing as the fingers close. It is absent while the
+    // palm faces the player (the system gesture), when only the letter within reach may be touched.
+    const aim=source.targetRaySpace?frame.getPose(source.targetRaySpace,ref):undefined;
     const dir=trackerTip.clone().sub(trackerOrigin).normalize();
+    if(aim){const o=aim.transform.position,q=aim.transform.orientation;trackerOrigin.set(o.x,o.y,o.z).add(rig.position);dir.set(0,0,-1).applyQuaternion(headTurn.set(q.x,q.y,q.z,q.w));}else trackerOrigin.copy(trackerTip);
     if(dir.lengthSq()<.01){telemetry.hand(side,false);gate.update({valid:false});h.group.visible=false;continue;}
-    telemetry.hand(side,true);ray.set(trackerTip,dir);const hit=targetAt(ray,trackerTip);
+    telemetry.hand(side,true);ray.set(trackerOrigin,dir);const hit=targetAt(aim===null?null:ray,trackerTip,gate.pressed?gate.target:gate.hover,gate.pressed?24:8);
     const prev=gate.hover,result=gate.update({valid:true,distance:Math.hypot(v.x-u.x,v.y-u.y,v.z-u.z),target:hit?.id??null,now});
     if(prev!==gate.hover)shouldRedraw=true;
-    h.group.visible=true;h.tip.position.copy(trackerTip);
+    h.group.visible=true;h.line.visible=aim!==null;h.tip.position.copy(hit?.point??trackerTip);
     const end=hit?.point??trackerTip.clone().addScaledVector(dir,.65);h.points.set([trackerTip.x,trackerTip.y,trackerTip.z,end.x,end.y,end.z]);h.line.geometry.attributes.position.needsUpdate=true;h.line.geometry.computeBoundingSphere();
-    if(result){telemetry.release(side,result.endsWith(':inspect'));select(result);shouldRedraw=true;}
+    if(result){telemetry.release(side,result.endsWith(':inspect'));voice.tick();select(result);shouldRedraw=true;}
   }
-  for(const [side,h] of hands)if(!seen.has(side)){telemetry.hand(side,false);const g=gates.get(side);if(g.hover)shouldRedraw=true;g.update({valid:false});h.group.visible=false;}
+  for(const [side,h] of hands)if(!seen.has(side)){telemetry.hand(side,false);const g=gates.get(side);if(g.hover)shouldRedraw=true;g.update({valid:false});h.group.visible=false;gloves.hide(side);}
+  if(handsSeenAt===null||seen.size)handsSeenAt=now;
+  const missing=now-handsSeenAt>2500;if(missing!==handsMissing){handsMissing=missing;shouldRedraw=true;}
   if(shouldRedraw)drawPanel();
 }
 function renderFrame(now,frame){
@@ -265,7 +286,7 @@ function renderFrame(now,frame){
     if(xrQuality){if(qualityReadyAt===null)qualityReadyAt=now+2000;xrQuality.tick(session,now,Boolean(viewer)&&!travel&&!panelNeedsAnchor&&now>=qualityReadyAt&&session.visibilityState==='visible');}
     if(viewer){
       const p=viewer.transform.position;
-      if(panelNeedsAnchor){const offset=spotOffset(p,SPOTS[activeSpot]);rig.position.set(offset.x,0,offset.z);rig.updateMatrixWorld(true);anchorPanel(viewer);}
+      if(panelNeedsAnchor){const offset=spotOffset(p,SPOTS[activeSpot]);rig.position.set(offset.x,0,offset.z);rig.updateMatrixWorld(true);const fresh=!spoken;anchorPanel(viewer);if(fresh){spoken=true;speakLine();}}
       if(panelRecenter)anchorPanel(viewer);
       if(travel){
         const dt=now-travel.start;fade.visible=true;fade.material.opacity=Math.max(0,Math.min(1,dt<180?dt/180:1-(dt-180)/180));
@@ -274,8 +295,9 @@ function renderFrame(now,frame){
         if(dt>=360){travel=null;fade.visible=false;}
       }
       viewerWorld.set(p.x,p.y,p.z).add(rig.position);
+      {const q=viewer.transform.orientation;voice.listen(viewerWorld,headForward.set(0,0,-1).applyQuaternion(headTurn.set(q.x,q.y,q.z,q.w)));}
       if(ref)updateHands(frame,ref,now);
-    }else for(const [side,g] of gates){telemetry.hand(side,false);g.reset();hands.get(side).group.visible=false;}
+    }else for(const [side,g] of gates){telemetry.hand(side,false);g.reset();hands.get(side).group.visible=false;gloves.hide(side);}
   }
   room.letterHover.visible=state.node==='letter_entry'&&!travel&&(session?[...gates.values()].some(g=>g.hover==='choice:'+state.revision+':inspect'||g.target==='choice:'+state.revision+':inspect'):pointerHover);
   if(room?.actor.visible){
@@ -302,25 +324,28 @@ async function configureXR(){
   if(!renderer||!navigator.xr){b.textContent='VR unavailable here';b.disabled=true;return;}
   try{
     if(!await navigator.xr.isSessionSupported('immersive-vr')){b.textContent='VR unavailable here';return;}
-    b.disabled=false;b.textContent='Enter hands-only VR';
+    voice.load();b.disabled=false;b.textContent='Enter hands-only VR';
     b.onclick=async()=>{
       if(session){await session.end();return;}
       b.disabled=true;qualitySelect.disabled=true;
       try{
+        voice.unlock();handsSeenAt=null;handsMissing=false;spoken=false;
         const selectedMode=qualitySelect.value;
         // Only before presenting; Three r128 does not support its setter mid-session.
         renderer.xr.setFramebufferScaleFactor(qualityMode(selectedMode).scale);
         session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor','hand-tracking']});
-        session.addEventListener('end',()=>{telemetry.stop(performance.now());xrQuality?.stop();qualityReadyAt=null;qualitySelect.disabled=false;b.disabled=false;session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
+        session.addEventListener('end',()=>{telemetry.stop(performance.now());voice.stop();xrQuality?.stop();qualityReadyAt=null;qualitySelect.disabled=false;b.disabled=false;session=null;panel.visible=false;fade.visible=false;travel=null;rig.position.set(0,0,0);setView(activeSpot);b.textContent='Enter hands-only VR';for(const [side,g] of gates){g.reset();hands.get(side).group.visible=false;gloves.hide(side);}frameSamples=[];lastFrame=0;status.textContent='VR session ended.';},{once:true});
         const entering=session;
         await renderer.xr.setSession(entering);if(session!==entering)return;
+        // Holding the headset's recentre button moves the origin: bring the player back to their place in the room.
+        renderer.xr.getReferenceSpace()?.addEventListener('reset',()=>{if(session===entering)panelNeedsAnchor=true;});
         telemetry.start(performance.now());
         if(entering.supportedFrameRates?.includes(72)&&entering.updateTargetFrameRate)try{await entering.updateTargetFrameRate(72);}catch{}
         if(session!==entering)return;
         xrQuality=new SessionQuality(selectedMode);xrQuality.begin(entering);qualityReadyAt=null;b.disabled=false;
         panel.visible=true;panelNeedsAnchor=true;frameSamples=[];lastFrame=0;b.textContent='Exit VR';drawPanel();
         status.textContent='In VR: point at a choice or bring one index finger near the envelope. Hover, pinch, then release on the same target. Reposition moves the panel, not you.';
-      }catch(e){if(session)try{await session.end();}catch{}session=null;xrQuality?.stop();qualitySelect.disabled=false;b.disabled=false;status.textContent='Unable to enter hands-only VR: '+e.message;b.textContent='Enter hands-only VR';}
+      }catch(e){if(session)try{await session.end();}catch{}session=null;xrQuality?.stop();qualitySelect.disabled=false;b.disabled=false;status.textContent='Unable to enter hands-only VR: '+e.message+' Check that hand tracking is switched on in the headset’s settings.';b.textContent='Enter hands-only VR';}
     };
   }catch(e){b.textContent='VR availability unknown';status.textContent=e.message;}
 }
@@ -353,7 +378,7 @@ globalThis.societyQA={
       const r=new T.Raycaster(eye,p.clone().sub(eye).normalize(),.05,eye.distanceTo(p)-.01);
       if(r.intersectObjects(scene.children.filter(o=>o.isMesh&&o!==panel&&o!==fade&&o.visible&&o.material.visible!==false),false).length)hidden.push(t.id);
     }
-    return {targets,hidden,letter:[LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z],rig:rig.position.toArray(),head:eye.toArray(),panel:panel.position.toArray(),spot:activeSpot,mode:panelMode,travelling:Boolean(travel),telemetry:telemetry.snapshot(performance.now())};
+    return {targets,hidden,letter:[LETTER_POSITION.x,LETTER_POSITION.y,LETTER_POSITION.z],rig:rig.position.toArray(),head:eye.toArray(),panel:panel.position.toArray(),spot:activeSpot,mode:panelMode,handsMissing,voice:voice.status,gloves:Object.fromEntries(Object.entries(gloves.gloves).map(([k,g])=>[k,g.group.visible])),travelling:Boolean(travel),telemetry:telemetry.snapshot(performance.now())};
   },
   getMetrics:()=>renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length}:null,
   getStaging:()=>room?{envelope:room.envelope.visible,openLetter:room.letter.visible,thomas:room.actor.visible}:null,

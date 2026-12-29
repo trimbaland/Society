@@ -7,6 +7,13 @@
 - Record build/commit, Quest OS and browser versions, refresh rate requested/reported, room light and seated or standing.
 - Use an unobstructed, well-lit space and the headset boundary. Test seated first; do not reach for real furniture. Stop if the experience feels uncomfortable.
 - Open `library.html`; confirm the flat preview and the Enter hands-only VR button. No controllers required.
+- `python3 tools/build_quest_test.py` writes only this scene to `dist/quest-test`, ready for a static HTTPS host. Check that copy with `SOCIETY_SITE=dist/quest-test python3 tools/xr_qa.py`.
+
+## What to notice first
+
+- Your hands appear as pale gloves; a dot marks the choice you are pointing at. With no hands in view for a few seconds, the panel asks for them.
+- Recorded lines play from Thomas's position (Mrs Hale's from the panel, Arthur's thoughts unplaced), with a soft tick on each selection.
+- Holding the headset's recentre button returns you to your place in the room.
 
 ## Session
 

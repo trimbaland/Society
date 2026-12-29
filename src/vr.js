@@ -114,7 +114,8 @@ export function createHeadset({renderer,camera,skip,speaker,onStart,onEnd,tap}){
     if(handsSeen===null||found.size)handsSeen=now;const gone=now-handsSeen>2500;if(gone!==missing){missing=gone;dirty=true;}
   }
   // ---- Session ----------------------------------------------------------------------------
-  async function supported(){try{return Boolean(await navigator.xr?.isSessionSupported('immersive-vr'));}catch{return false;}}
+  // Some phones offer cardboard-viewer VR, which has nothing to point with: the game stays on their screen.
+  async function supported(){const ua=navigator.userAgent;if(/Android|iPhone/.test(ua)&&!/Quest|OculusBrowser|\bVR\b/.test(ua))return false;try{return Boolean(await navigator.xr?.isSessionSupported('immersive-vr'));}catch{return false;}}
   async function start(){
     if(session)return;quality=new SessionQuality('comfort');renderer.xr.setFramebufferScaleFactor(quality.profile.scale);
     const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});session=s;

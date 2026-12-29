@@ -26,6 +26,7 @@ Open the game's address in the Quest browser, choose **Play in VR**, and play fr
 ## What to notice first
 
 - Your hands appear as pale gloves; a dot marks the choice you are pointing at. With no hands in view for a few seconds, the panel asks for them.
+- Thomas's mouth moves with his recorded lines, he turns to face you, and his hands move. Note whether any of it looks wrong close up, and whether the frame rate dips when he is in view.
 - Recorded lines play from Thomas's position (Mrs Hale's from the panel, Arthur's thoughts unplaced), with a soft tick on each selection.
 - Holding the headset's recentre button returns you to your place in the room.
 

@@ -7,7 +7,7 @@ fails the build. The production website remains unmodified.
 import pathlib,re,sys,zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 IMPORT=re.compile(r"^import\s+\{([^}]+)\}\s+from\s+['\"]([^'\"]+)['\"];\s*$",re.M)
-EXPORT=re.compile(r"^export\s+(const|let|var|function|class)\s+([A-Za-z_$][\w$]*)",re.M)
+EXPORT=re.compile(r"^export\s+(const|let|var|(?:async )?function|class)\s+([A-Za-z_$][\w$]*)",re.M)
 def js_bundle(entry):
     modules={}
     def load(rel):

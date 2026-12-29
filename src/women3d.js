@@ -5,8 +5,8 @@ import {lightFigure} from './figure-light.js';
 const T=globalThis.THREE,cache=new Map(),bytes=s=>new Uint8Array(bytesFrom(s));
 const PEOPLE=['margaret','vivienne','hale','james','lord','thomas'],FILE={thomas:'thomas-head'}; // thomas.js is the scan whose body the men share
 let cloths=null;
-async function prepareCloth(){if(cloths)return;const {FABRICS}=await import('../assets/characters/fabrics.js'),o=await textures(FABRICS);for(const t of Object.values(o))t.wrapS=t.wrapT=T.RepeatWrapping;cloths=o;}
-export const preparePeople=()=>Promise.all([prepareCloth(),...PEOPLE.map(async id=>{if(!cache.has(id)){const {DATA}=await import(`../assets/characters/${FILE[id]??id}.js`);cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}return cache.get(id);})]);
+async function prepareCloth(given){if(cloths)return;const FABRICS=given??(await import('../assets/characters/fabrics.js')).FABRICS,o=await textures(FABRICS);for(const t of Object.values(o))t.wrapS=t.wrapT=T.RepeatWrapping;cloths=o;}
+export const preparePeople=({people,cloth}={})=>Promise.all([prepareCloth(cloth),...(people?Object.keys(people):PEOPLE).map(async id=>{if(!cache.has(id)){const DATA=people?.[id]??(await import(`../assets/characters/${FILE[id]??id}.js`)).DATA;cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}return cache.get(id);})]);
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
 async function textures(m){const o={};for(const k of Object.keys(m)){const t=new T.Texture(await load(m[k]));t.encoding=k==='relief'?T.LinearEncoding:T.sRGBEncoding;t.anisotropy=8;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;o[k]=t;}return o;}
 const canvas=(w,h,draw,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=srgb?T.sRGBEncoding:T.LinearEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};

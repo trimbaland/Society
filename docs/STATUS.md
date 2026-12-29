@@ -1,3 +1,6 @@
+# Development checkpoint 0.15.1 — Thomas in the VR library is the Thomas of the story scenes (29 December 2026)
+`src/thomas3d.js` puts the 0.13.0 figure (49 joints, `motion3d.js`) in `library.html`, lit by that room's lamps. His mouth follows the loudness of his recorded line (`createMeter` in `ambience.js`, shared with the story), so it moves in VR, where the recording plays; the flat preview is silent. He turns on his feet past 20 degrees. The scene is 116,874 triangles, with the hands thinned by `lighter.js`, and 67 calls at the doorway (was 92,487 and 61); the QA ceiling went from 95,000 to 120,000. Simulated headset only. Mouth shapes are open and shut, not one for each sound. Next: compare frame rate on a Quest with the earlier test build.
+
 # Development checkpoint 0.15.0 — the whole game in the headset (29 Dec)
 `src/vr.js` mirrors the page: it draws the page's caption, choices and tools on a card and presses the page's own buttons, so there is one story path for every device. `src/vr-layout.js` has the sums (viewpoint, card height, speaker direction, resolution steps). `CustomToneMapping` in `src/shine.js` stands in for `createPicture()`, whose passes are not used in a headset; glow and vignette are therefore missing there. Rooms are built only behind the black fade. `src/lighter.js` thins hands from about 11,000 to 5,000 triangles.
 

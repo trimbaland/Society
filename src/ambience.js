@@ -5,6 +5,11 @@ export function audioContext(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{} // speak even when an iPhone's ring switch is off
   ctx=new C();return ctx;
 }
+// How loud a voice is now, 0 to 1. This opens the speaker's mouth.
+export function createMeter(c){
+  const node=c.createAnalyser(),data=new Float32Array(512);node.fftSize=512;
+  return {node,level(){node.getFloatTimeDomainData(data);let s=0;for(const v of data)s+=v*v;return Math.min(1,Math.max(0,Math.sqrt(s/data.length)*7.5-.06));}};
+}
 export function createAmbience(){
   let out=null,mode='',timer=null,on=true;
   function start(){const c=audioContext();if(!c)return;c.resume?.();if(!out){out=c.createGain();out.gain.value=on?.4:0;out.connect(c.destination);const m=mode;mode='';if(m)set(m);}}

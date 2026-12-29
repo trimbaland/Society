@@ -57,6 +57,18 @@ try:
             check(f'Letter opens by near pinch ({label})',st(pg)['node']=='letter_read');check(f'Letter within a relaxed 0.75 m of the head when seated' if label=='seated' else 'Standing reach recorded',reach<.75 or label=='standing',reach)
             pg.evaluate("xrSim.drop('left')");shot(pg,f'xr-stereo-letter-{label}.jpg');check(f'Evidence choices unobstructed at the desk ({label})',not xr(pg)['hidden'],xr(pg)['hidden'])
             pg.context.close()
+        # 2b. Thomas: his mouth follows his own recorded lines only, he turns to the player, and his hands move.
+        pg=visit();pg.wait_for_function('societyQA.getXR().voice.ready');him=lambda:pg.evaluate('societyQA.getThomas()')
+        # The recording plays in real time, so the simulated headset is stepped beside it.
+        loudest=lambda:pg.evaluate("async()=>{let m=0;for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,25));xrSim.step(2);m=Math.max(m,societyQA.getThomas().mouth);}return m}")
+        m=loudest();check('Mouth opens while his line plays',m>.35,m);door=him()
+        press(pg,'right','system:move');pg.evaluate("xrSim.drop('right');xrSim.step(200)");desk=him()
+        check('He turns to face the player at the desk',abs(door['facing']+.287)<.02 and abs(desk['facing']+.68)<.06,[door['facing'],desk['facing']])
+        press(pg,'right',':ask_first');pg.evaluate("xrSim.drop('right');xrSim.step(200)");after=him()
+        check('His hands move when the scene changes',all(sum((a-b)**2 for a,b in zip(p,q))**.5>.1 for p,q in zip(desk['hands'],after['hands'])),[desk['hands'],after['hands']])
+        pg.evaluate('xrSim.head.yaw=-.6');shot(pg,'xr-thomas-desk.jpg');check('No script errors with Thomas',not pg.errors,pg.errors)
+        pg.context.close();pg=visit();pg.wait_for_function('societyQA.getXR().voice.ready');press(pg,'right',':inspect');pg.evaluate("xrSim.drop('right');xrSim.step(60)")
+        m=loudest();check('Mouth stays shut while Arthur reads',xr(pg)['voice']['playing']=='letter_read' and m<.02,m);pg.context.close()
         # 3. Nothing may advance the story by accident.
         pg=visit();t=xr(pg)['targets'];ins=next(v for k,v in t.items() if k.endswith(':inspect'));dec=next(v for k,v in t.items() if k.endswith(':decline'))
         run=lambda js:pg.evaluate(js,[ins,dec])

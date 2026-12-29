@@ -4,9 +4,10 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 import {THOMAS} from '../assets/characters/thomas.js';
-import {decodeCharacter,buildThomasRig,attachThomas} from '../src/character.js';
+import {decodeCharacter} from '../src/character.js';
 const sandbox={console};runInNewContext(readFileSync(new URL('../vendor/three.min.js',import.meta.url),'utf8'),sandbox);
 const T=sandbox.THREE;globalThis.THREE=T;
+const {attachThomas}=await import('../src/thomas3d.js'),{createMeter}=await import('../src/ambience.js');
 test('original Thomas source matches deterministic packed asset and valid skin',()=>{
   assert.equal(THOMAS.sourceHash,createHash('sha256').update(readFileSync(new URL('../assets/characters/source/Thomas-raw.glb',import.meta.url))).digest('hex'));
   const d=decodeCharacter();assert.equal(d.idx.length,60000);assert.equal(d.p.length,16935*3);
@@ -16,24 +17,11 @@ test('original Thomas source matches deterministic packed asset and valid skin',
   for(let i=0;i<d.w.length;i+=4)assert.ok(Math.abs(d.w[i]+d.w[i+1]+d.w[i+2]+d.w[i+3]-1)<1e-6);
   for(const key of ['map','normal','orm'])assert.ok(THOMAS[key].startsWith('data:image/jpeg;base64,'));
 });
-test('actual Three skin bends only bounded amounts and maintains grounded shoes',()=>{
-  const actor=new T.Group();actor.position.set(.98,0,-.77);
-  const d=decodeCharacter(),rig=buildThomasRig({data:THOMAS,mesh:d,map:null,normalMap:null,orm:null},actor);
-  const metrics=rig.metrics;assert.equal(metrics.bones,9);assert.equal(rig.mesh.material.skinning,true);
-  rig.update({yaw:.42,pitch:.14,t:12,reducedMotion:true});
-  assert.ok(Math.abs(rig.bones[2].rotation.y+rig.bones[1].rotation.y-.42)<1e-6);assert.equal(rig.bones[2].rotation.x,.115);
-  actor.updateMatrixWorld(true);rig.mesh.skeleton.update();
-  let max=0,shoe=0;
-  for(let i=0;i<THOMAS.slot.n;i++){
-    const v=new T.Vector3().fromBufferAttribute(rig.mesh.geometry.attributes.position,i),p=v.clone();
-    rig.mesh.boneTransform(i,v);assert.ok(v.toArray().every(Number.isFinite));max=Math.max(max,v.distanceTo(p));
-    if(p.y<.15)shoe=Math.max(shoe,v.distanceTo(p));
-  }
-  assert.ok(max>.05&&max<.32,`maximum displacement ${max}`);assert.ok(shoe<.001,`shoe displacement ${shoe}`);
+test('the plain figure stays if Thomas could not be loaded',()=>{
+  const scene=new T.Group(),actor=new T.Group();scene.add(actor);const room={actor};
+  assert.equal(attachThomas(room,false,{x:0,z:2.55}),null);assert.equal(room.actor,actor);assert.equal(actor.parent,scene);
 });
-test('replacement retains contact and fallback remains visible on absence',()=>{
-  const actor=new T.Group(),contact=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true})),mannequin=new T.Group();actor.add(contact,mannequin);
-  assert.equal(attachThomas({actor},null),null);assert.ok(mannequin.visible);
-  const rig=attachThomas({actor},{data:THOMAS,mesh:decodeCharacter(),map:null,normalMap:null,orm:null});
-  assert.ok(rig&&contact.visible&&!mannequin.visible&&rig.mesh.visible);
+test('the mouth follows the recording: shut in silence, open on a loud syllable, never past 1',()=>{
+  let wave=0;const meter=createMeter({createAnalyser:()=>({getFloatTimeDomainData(a){a.fill(wave);}})});
+  assert.equal(meter.level(),0);wave=.004;assert.equal(meter.level(),0);wave=.08;assert.ok(meter.level()>.4&&meter.level()<.7);wave=.9;assert.equal(meter.level(),1);
 });

@@ -1,4 +1,18 @@
-# Quest 3S hands-only test — v0.2.5
+# Quest 3S test
+
+## The whole game (v0.15.0)
+
+Open the game's address in the Quest browser, choose **Play in VR**, and play from Begin.
+
+1. Does the title appear in front of you, level, with the house behind it? Is the text comfortable to read?
+2. Choose with each hand alone, then try a controller. Does anything get chosen by accident?
+3. In the hall and at dinner, turn your head quickly. Does the picture judder, smear at the edges or leave black borders?
+4. How long is the black pause when you move to a new room?
+5. Are people the right size and height, both seated and standing? Hold the headset's recentre button and check that you return to your place.
+6. Do voices come from the person speaking? Does the arrow help when they are to one side?
+7. Leave VR from the card, enter again, and check that you are where you left off.
+
+## The library excerpt alone (`library.html`, v0.2.5)
 
 **Status:** physical device not yet tested. No hosting enabled by this checkpoint. Use a trusted HTTPS test origin serving the repository's exact branch build. The localhost exception is local to the computer running the browser, not the headset. A development-only, reachable secure origin must be chosen separately; do not make a public game release merely to run this test.
 

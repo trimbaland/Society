@@ -2,6 +2,13 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.15.0 — the whole game in the headset
+- Every scene, choice, voice and ending now plays in VR as well as on a phone or computer: open the game in the Quest browser and choose **Play in VR**. It is the same story, and you can leave and re-enter VR without losing your place.
+- A card below the speaker's face shows what is said and your choices. Point, pinch and let go to choose; a controller works too but is never needed. The notebook, sound, card position and leaving VR are on the same card.
+- You are placed at each scene's viewpoint, seated or standing, with a short fade between places and a level horizon throughout. Voices come from where people are, and an arrow shows which way to turn.
+- In the headset the film look is applied while surfaces are drawn, hands use fewer triangles, and sharpness steps down by itself if the headset falls behind.
+- **Not yet tried on a real Quest**: comfort, hand tracking and speed are unmeasured.
+
 ## v0.14.0 — improvement pass, with the VR library update
 - The library in VR now has drawn hands, steadier pointing, recorded lines and a clearer panel, joined with everything in v0.13.0.
 - Papers on the study desk no longer glare like lamps, faces and clothes in the great hall are brighter by day, and carpets show a firmer pattern and woollen knots close to.
@@ -76,7 +83,6 @@ An original, single-player social intrigue game prototype set in an English mano
 - `src/cast3d.js` derives six distinct people from the one scanned character: reshaped, recoloured, dressed, with blinking, lip movement, gestures and walking. The three women are stand-ins until real models exist.
 - `src/rooms3d.js` + `tools/bake_scenes.py` build and light the rooms; `src/staging3d.js` holds blocking and camera; `src/play.js` runs the scenes; `tools/play_qa.py` plays it to an ending.
 - Generic preview voices were removed: they did not match the characters. Only cast recordings will be used.
-- Not yet done: the new scenes do not enter VR, and recorded voices are not bundled.
 
 ## v0.3.0 — playable without a headset, simulated VR testing, spoken lines
 
@@ -104,7 +110,7 @@ Requires Python 3 and a modern browser. There are no package dependencies for th
 
     python3 -m http.server 8080
 
-Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The repository does not enable hosting; choose a deployment/test route first. No accounts or external services are required in runtime.
+Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The game is static files, so GitHub Pages serving the branch root is enough. No accounts or external services are required in runtime.
 
 ## Portable review (no hosting needed)
 

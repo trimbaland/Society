@@ -8,8 +8,10 @@
   // Logic runs need no pixels: skip the draw submissions unless a screenshot is being taken.
   sim.draw=false;
   for(const c of [globalThis.WebGLRenderingContext,globalThis.WebGL2RenderingContext])if(c)for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
-    const real=c.prototype[k];if(real)c.prototype[k]=function(...a){if(!sim.session||sim.draw)return real.apply(this,a);};
+    const real=c.prototype[k];if(real)c.prototype[k]=function(...a){if(!sim.session||sim.draw||this.simTarget)return real.apply(this,a);};
   }
+  // A room's one-time reflection capture is drawn to its own target and must really happen.
+  for(const c of [globalThis.WebGLRenderingContext,globalThis.WebGL2RenderingContext])if(c){const real=c.prototype.bindFramebuffer;c.prototype.bindFramebuffer=function(t,f){this.simTarget=Boolean(f);return real.call(this,t,f);};}
   const finger=n=>['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'].map(j=>n+'-finger-'+j);
   const names=['wrist','thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip',...['index','middle','ring','pinky'].flatMap(finger)];
   const quat=(yaw,pitch)=>{const a=Math.sin(yaw/2),b=Math.cos(yaw/2),c=Math.sin(pitch/2),d=Math.cos(pitch/2);return {x:b*c,y:a*d,z:-a*c,w:b*d};};
@@ -40,7 +42,7 @@
   function frame(s){
     const f={session:s,getViewerPose(){
       if(!sim.tracked)return null;const h=sim.head,q=quat(h.yaw,h.pitch),t=1.05,r=[Math.cos(h.yaw),-Math.sin(h.yaw)];
-      const gl=s.renderState.baseLayer.gl,aspect=(gl.drawingBufferWidth/2)/gl.drawingBufferHeight,n=.05,z=30;
+      const gl=s.renderState.baseLayer.gl,aspect=(gl.drawingBufferWidth/2)/gl.drawingBufferHeight,{depthNear:n,depthFar:z}=s.renderState;
       const proj=new Float32Array([1/(t*aspect),0,0,0,0,1/t,0,0,0,0,-(z+n)/(z-n),-1,0,0,-2*z*n/(z-n),0]);
       return {transform:rigid({x:h.x,y:h.y,z:h.z},q),views:[-1,1].map((e,i)=>({eye:i?'right':'left',projectionMatrix:proj,transform:rigid({x:h.x+e*.032*r[0],y:h.y,z:h.z+e*.032*r[1]},q)}))};
     },getPose(j){const h=sim.hands[j.side];if(!h||sim.palmIn)return null;return {transform:{position:h.ray.from,orientation:h.ray.q}};
@@ -50,7 +52,7 @@
   sim.step=(n=1,ms=1000/sim.rate)=>{for(let i=0;i<n&&sim.session;i++){clock+=ms;const s=sim.session,q=[...s.queue.values()];s.queue.clear();for(const f of q)f(clock,frame(s));}};
   // Point a hand from beside the body at a world-space target; gap is thumb-to-index distance.
   sim.aim=(side,target,gap=.06,near=false)=>{
-    const r=societyQA.getXR().rig,p=target.map((v,i)=>v-r[i]),h=sim.head,sx=side==='left'?-.17:.17;
+    const x=(globalThis.societyQA?.getXR()??ashbourne.vr()),r=x.rig,w=x.yaw??0,g=target.map((v,i)=>v-r[i]),p=[Math.cos(w)*g[0]-Math.sin(w)*g[2],g[1],Math.sin(w)*g[0]+Math.cos(w)*g[2]],h=sim.head,sx=side==='left'?-.17:.17;
     const c=Math.cos(h.yaw),s=Math.sin(h.yaw),from=near?[p[0],p[1]+.10,p[2]+.05]:[h.x+sx*c-.36*s,h.y-.32,h.z-sx*s-.36*c];
     const d=p.map((v,i)=>v-from[i]),l=Math.hypot(...d),u=d.map(v=>v/l),tip=near?[p[0],p[1]+.03,p[2]]:from.map((v,i)=>v+u[i]*.09);
     const o=(a)=>({x:a[0],y:a[1],z:a[2]});

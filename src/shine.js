@@ -1,5 +1,8 @@
 // Surfaces lit by the offline solve, and the picture they make: relief, sheen, glow and grade.
 const T=globalThis.THREE;
+// The headset draws straight to the eyes, so the film curve and grade of createPicture() are applied inside each surface there.
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping(vec3 color){vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.05),0.0);return mix(c*vec3(.96,.98,1.06),c*vec3(1.04,1.0,.93),smoothstep(.05,.75,l));}');
 const VERT=`attribute vec3 irr;attribute vec3 dir;varying vec2 vUv;varying vec3 vP,vN,vI,vD;
 void main(){vUv=uv;vP=position;vN=normal;vI=irr*irr*8.0;vD=dir*2.0-1.0;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}`;
 const FRAG=`precision highp float;
@@ -26,7 +29,13 @@ void main(){
   vec3 G=N,albedo=uColor;float h=.5;
   #ifdef MAP
   vec4 t=texture2D(map,vUv);if(t.a<uCut)discard;albedo*=pow(t.rgb,vec3(2.2));
-  if(uRelief>0.0){vec2 e=max(uTexel*1.1,fwidth(vUv)*.75);h=dot(t.rgb,vec3(.3,.59,.11));float hx=height(vUv+vec2(e.x,0.0))-height(vUv-vec2(e.x,0.0)),hy=height(vUv+vec2(0.0,e.y))-height(vUv-vec2(0.0,e.y));
+  if(uRelief>0.0){vec2 e=max(uTexel*1.1,fwidth(vUv)*.75);h=dot(t.rgb,vec3(.3,.59,.11));
+    #ifdef TONE_MAPPING
+    float hx=2.0*(height(vUv+vec2(e.x,0.0))-h),hy=2.0*(height(vUv+vec2(0.0,e.y))-h); // headset: two reads fewer for every pixel of both eyes
+    #else
+    float hx=height(vUv+vec2(e.x,0.0))-height(vUv-vec2(e.x,0.0)),hy=height(vUv+vec2(0.0,e.y))-height(vUv-vec2(0.0,e.y));
+    #endif
+
     vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vUv),uy=dFdy(vUv);float det=ux.x*uy.y-ux.y*uy.x;if(abs(det)>1e-14){vec3 tu=normalize((px*uy.y-py*ux.y)*sign(det)),tv=normalize((py*ux.x-px*uy.x)*sign(det));vec2 foot=fwidth(vUv)/uTexel;vec3 s=(tu*hx+tv*hy)*uRelief/(1.0+.42*max(foot.x,foot.y));float l=length(s);s*=min(1.0,1.6/max(l,1e-4));N=normalize(N-s);}}
   #endif
   vec4 S=uSurf;
@@ -68,6 +77,9 @@ void main(){
   c*=uGain;gl_FragColor=vec4(c.r+c.g+c.b<1e4?clamp(c,0.0,40.0):vec3(0.0),1.0);
   #ifdef GLASS
   gl_FragColor=vec4((env*F*1.6+I*F*sp*len*.6)*uGain,.05+.35*F);
+  #else
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
   #endif
 }`;
 const BLACK=(()=>{let t=null;return ()=>t??=(()=>{const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,2,2);const q=new T.CubeTexture([c,c,c,c,c,c]);q.needsUpdate=true;return q;})();})();

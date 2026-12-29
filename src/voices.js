@@ -13,14 +13,19 @@ const store=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('society',1)
 export function createVoices(){
   let raw=null,buffer=null,cues={},node=null,meter=null,data=null,muted=false;
   const standIn=createStandIn(async b=>audioContext()?.decodeAudioData(b)??null);
+  // In a headset a voice comes from where its speaker stands. `from` is that place, or null for a voice in the player's head.
+  let place=null;const put=(o,name,p)=>{if(o[name+'X']){o[name+'X'].value=p.x;o[name+'Y'].value=p.y;o[name+'Z'].value=p.z;}else o[name==='position'?'setPosition':'setOrientation']?.(p.x,p.y,p.z);};
+  const outlet=c=>{if(!place)return c.destination;const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=1.8;p.rolloffFactor=.5;put(p,'position',place);p.connect(c.destination);return p;};
   const cueFor=key=>buffer?cues[key]:undefined;
-  function sound(source,from,length){const c=audioContext();c.resume?.();node=c.createBufferSource();node.buffer=source;meter=c.createAnalyser();meter.fftSize=512;data=new Float32Array(512);node.connect(meter).connect(c.destination);node.start(0,from,length);const mine=node;node.onended=()=>{if(node===mine){node=null;meter=null;}};return length;}
+  function sound(source,from,length){const c=audioContext();c.resume?.();node=c.createBufferSource();node.buffer=source;meter=c.createAnalyser();meter.fftSize=512;data=new Float32Array(512);node.connect(meter).connect(outlet(c));node.start(0,from,length);const mine=node;node.onended=()=>{if(node===mine){node=null;meter=null;}};return length;}
   async function find(){
     if(BUNDLED)try{const r=await fetch(new URL('../assets/audio/Society-Voices-2.mp3',import.meta.url));if(r.ok&&!/html/.test(r.headers.get('content-type')??'')){raw=await r.arrayBuffer();return true;}}catch{}
     try{raw=await store('readonly',s=>s.get('voices'))??null;}catch{}return Boolean(raw);
   }
   async function decode(){const c=audioContext();if(!raw||!c)return false;if(!buffer)try{const b=await c.decodeAudioData(raw.slice(0)),rec=recordingFor(b.duration);if(!rec){raw=null;return false;}buffer=b;cues=rec.cues;}catch{return false;}return true;}
   return {
+    get from(){return place;},set from(p){place=p;},
+    listen(p,f){const l=audioContext()?.listener;if(!l)return;put(l,'position',p);if(l.forwardX){put(l,'forward',f);l.upX.value=0;l.upY.value=1;l.upZ.value=0;}else l.setOrientation?.(f.x,f.y,f.z,0,1,0);},
     find,get ready(){return Boolean(raw);},get muted(){return muted;},set muted(v){muted=v;if(v)this.stop();},prepare:decode,
     async add(file){const c=audioContext();c?.resume?.();const next=await file.arrayBuffer();let b;try{b=await c.decodeAudioData(next.slice(0));}catch{throw Error('That file could not be read as audio.');}const rec=recordingFor(b.duration);if(!rec)throw Error('That does not look like Society-Voices-2.mp3.');raw=next;buffer=b;cues=rec.cues;try{await store('readwrite',s=>s.put(next,'voices'));}catch{}},
     // Have the placeholder voice ready before the line is needed. Recorded lines need nothing.

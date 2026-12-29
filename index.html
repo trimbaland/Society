@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d1512">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0d1512">
 <title>Society: Ashbourne Manor</title>
 <meta name="claude:search" content="A playable 3D period drama set in an English manor in 1924. The player is a guest who walks into live scenes, listens to the household and chooses what to say, in a hall, dining room, library, study, drawing room and terrace, with four endings.">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-vi
 #fade,#card,#title,#loader{position:fixed;inset:0}#fade{background:#070a08;opacity:0;pointer-events:none;transition:opacity .6s}#fade.on{opacity:1}
 #card{display:grid;place-content:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .7s}#card.on{opacity:1}#card p{margin:0;color:#f0cf86;font-style:italic;font-size:20px}#card h2{margin:4px 0;font-size:clamp(42px,9vw,72px);line-height:1.05}
 #title{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:30px clamp(22px,7vw,90px) calc(8vh + env(safe-area-inset-bottom));background:linear-gradient(rgba(8,12,10,.12),rgba(8,12,10,.05) 38%,rgba(8,12,10,.86));opacity:0;pointer-events:none;transition:opacity .9s}#title.on{opacity:1;pointer-events:auto}
-#title h1{font-size:clamp(46px,11vw,104px);line-height:.98;margin:0}#title p{margin:0 0 10px;font-size:19px;max-width:30em}#title .row{display:flex;gap:10px;flex-wrap:wrap}#title button{min-height:52px;padding:12px 30px;border-radius:4px;border:1px solid #f0cf86;background:#f0cf86;color:#1b150a;font-weight:600}#title #fresh,#title #add-voices{background:transparent;color:#f7f0e0}#title a{color:#e6dcc4;font-size:15px}
+#title h1{font-size:clamp(46px,11vw,104px);line-height:.98;margin:0}#title p{margin:0 0 10px;font-size:19px;max-width:30em}#title .row{display:flex;gap:10px;flex-wrap:wrap}#title button{min-height:52px;padding:12px 30px;border-radius:4px;border:1px solid #f0cf86;background:#f0cf86;color:#1b150a;font-weight:600}#title #fresh,#title #add-voices,#title #enter-vr{background:transparent;color:#f7f0e0}#title a{color:#e6dcc4;font-size:15px}
 #loader{display:grid;place-content:center;gap:14px;background:#0d1512;text-align:center;transition:opacity .8s;padding:24px}#loader.gone{opacity:0;pointer-events:none}#loader .track{width:min(260px,60vw);height:3px;background:#2b3a33;margin:auto}#bar{height:3px;width:3%;background:#f0cf86;transition:width .5s}#loader a{color:#f0cf86}
 dialog{border:0;border-radius:4px;padding:22px;width:min(560px,92vw);max-height:80vh;background:#f1e6cd;color:#2a2115}dialog::backdrop{background:rgba(5,8,6,.66)}dialog h2{margin:0 0 6px;font-size:30px}dialog h3{margin:16px 0 0;font-size:18px}dialog p{margin:2px 0}.src{font-size:14px;color:#6c5a3c}.lead{font-style:italic}#close-book{margin-top:18px;min-height:44px;padding:8px 20px;border:1px solid #6c5a3c;background:transparent;border-radius:4px}
 .app #hud{padding-bottom:calc(40px + env(safe-area-inset-bottom))}@media(max-height:480px){#hud{padding-top:40px;gap:8px}#options{grid-template-columns:repeat(2,minmax(0,1fr))}.opt{padding:8px 12px;min-height:44px;font-size:15px}.words{font-size:18px}}
@@ -33,9 +33,9 @@ dialog{border:0;border-radius:4px;padding:22px;width:min(560px,92vw);max-height:
 <div id="stage"></div>
 <div id="hud"><div id="caption" aria-live="polite"></div><div id="options" hidden></div></div>
 <p id="place"></p><p id="note" role="status"></p>
-<div id="tools" hidden><button type="button" id="open-book">Notebook</button><button type="button" id="ear" hidden>Mic on</button><button type="button" id="sound">Sound on</button></div>
+<div id="tools" hidden><button type="button" id="open-book">Notebook</button><button type="button" id="ear" hidden>Mic on</button><button type="button" id="sound">Sound on</button><button type="button" id="vr" hidden>Play in VR</button></div>
 <div id="fade"></div><div id="card"></div>
-<section id="title"><h1>Ashbourne Manor</h1><p>Summer, 1924. An invitation is rarely a kindness.</p><div class="row"><button type="button" id="begin">Begin</button><button type="button" id="fresh" hidden>Start again</button><button type="button" id="add-voices" hidden>Add the voices</button><input type="file" id="voice-file" accept="audio/*,.mp3" hidden></div><p id="no-voices" hidden>This copy has no voice recording yet, so the characters are silent. Tap <b>Add the voices</b> and choose Society-Voices-2.mp3.</p><a href="./text.html">Text version</a></section>
+<section id="title"><h1>Ashbourne Manor</h1><p>Summer, 1924. An invitation is rarely a kindness.</p><div class="row"><button type="button" id="begin">Begin</button><button type="button" id="enter-vr" hidden>Play in VR</button><button type="button" id="fresh" hidden>Start again</button><button type="button" id="add-voices" hidden>Add the voices</button><input type="file" id="voice-file" accept="audio/*,.mp3" hidden></div><p id="no-voices" hidden>This copy has no voice recording yet, so the characters are silent. Tap <b>Add the voices</b> and choose Society-Voices-2.mp3.</p><a href="./text.html">Text version</a></section>
 <div id="loader"><div class="track"><div id="bar"></div></div><div id="load-text">Opening the house</div></div>
 <dialog id="book" aria-labelledby="book-title"><h2 id="book-title">Notebook</h2><div id="book-body"></div><button type="button" id="close-book">Close</button></dialog>
 <script src="./vendor/three.min.js"></script><script type="module" src="./src/play.js"></script>

@@ -14,9 +14,12 @@ import {createAmbience} from './ambience.js';
 import {createListener,matchLine,closestLine} from './speech.js';
 import {letterMap} from './decor.js';
 import {createVoices} from './voices.js';
+import {createHeadset} from './vr.js';
+import {setLighter} from './lighter.js';
 const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+let vr=null;const inVR=()=>Boolean(vr?.active);
 let brought=[];const FACES={hall_day:1.55,hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
 let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
@@ -29,13 +32,14 @@ function getSet(id){
     const used=new Set();for(const q of sets.values())q.scene.traverse(o=>{const m=o.material;const x=m?.uniforms?.map?.value??m?.map;if(x)used.add(x);});for(const x of textures.values())if(x&&!used.has(x))x.dispose();}
   return s;
 }
-const actor=id=>{if(!actors.has(id))actors.set(id,createActor(id));return actors.get(id);};
+const actor=id=>{if(!actors.has(id)){const a=createActor(id);actors.set(id,a);if(inVR())setLighter(a.actor,true);}return actors.get(id);};
 function resize(){
+  if(inVR())return;
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h);const asp=w/h;camera.aspect=asp;camera.fov=asp>=1.2?53:Math.min(72,2*Math.atan(Math.tan(25*Math.PI/180)/asp)*180/Math.PI);
   // Lift the subject clear of the captions on a tall screen.
   const lift=asp<.8?.15:asp<1.2?.12:.10;camera.setViewOffset(w,h,0,h*lift,w,h);camera.updateProjectionMatrix();
 }
-function aim(s,cut,ms=2100){view.toEye.set(...s.eye);view.toLook.set(...s.look);if(cut){view.eye.copy(view.toEye);view.look.copy(view.toLook);}view.fromEye.copy(view.eye);view.fromLook.copy(view.look);view.t0=performance.now();view.dur=cut||reduced?1:ms;look.ty=look.tp=0;}
+function aim(s,cut,ms=2100){vr?.go(s,cut);view.toEye.set(...s.eye);view.toLook.set(...s.look);if(cut){view.eye.copy(view.toEye);view.look.copy(view.toLook);}view.fromEye.copy(view.eye);view.fromLook.copy(view.look);view.t0=performance.now();view.dur=cut||reduced?1:ms;look.ty=look.tp=0;}
 function stage(s){
   const next=getSet(s.set),cut=next!==current,before=new Set(present.map(a=>a.id));
   if(cut){for(const a of present)a.actor.parent?.remove(a.actor);current=next;ambience.set(s.set);}
@@ -55,8 +59,8 @@ function stage(s){
 // ---- Interface -----------------------------------------------------------------------------
 const hud=$('hud'),caption=$('caption'),options=$('options'),fade=$('fade'),card=$('card');
 function clearHud(){caption.replaceChildren();options.replaceChildren();options.hidden=true;hud.classList.remove('choosing');}
-async function fadeOut(){fade.classList.add('on');await wait(reduced?60:620);}
-async function fadeIn(){await wait(90);fade.classList.remove('on');}
+async function fadeOut(){fade.classList.add('on');await wait(reduced&&!inVR()?60:620);}
+async function fadeIn(){await wait(90);if(inVR())await vr.settle();fade.classList.remove('on');}
 // Turn to whoever has the line; someone not yet in the room walks in to say it.
 let facing='';
 function focus(id){
@@ -69,7 +73,7 @@ function focus(id){
 }
 let focusState=state;
 async function speak(n){
-  const mine=token,clip=await voices.sound(n);if(mine!==token)return;
+  const mine=token,clip=await voices.sound(n);if(mine!==token)return;const from=present.find(a=>a.id===n.who)?.actor.position;voices.from=inVR()&&from?{x:from.x,y:shot?.cast.find(c=>c.id===n.who)?.pose==='sit'?1.17:1.55,z:from.z}:null;
   const thought=n.who==='narrator',box=el('div',thought?'said thought':'said');
   if(!thought)box.append(el('p','who',PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
   const who=present.find(a=>a.id===n.who);for(const a of present)a.speaking=a===who;
@@ -144,23 +148,24 @@ async function enter(before){
 let currentId='';const getSetId=s=>s.set;
 function place(t){const p=$('place');p.textContent=t;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),3600);}
 function warm(){ // build the likely next room while the player is reading
-  const ids=[...new Set(nodeOf(state).choices.map(c=>SHOTS[c.next]?.set).filter(Boolean))].filter(i=>!sets.has(i));setTimeout(async()=>{for(const i of ids.slice(0,1)){await ensure(i);if(phase==='move')return;const s=getSet(i);renderer.compile(s.scene,camera);const k=sets.get(currentId);if(k){sets.delete(currentId);sets.set(currentId,k);}}},1600);
+  const ids=[...new Set(nodeOf(state).choices.map(c=>SHOTS[c.next]?.set).filter(Boolean))].filter(i=>!sets.has(i));setTimeout(async()=>{for(const i of ids.slice(0,1)){await ensure(i);if(phase==='move'||inVR())return;/* building a room stalls the picture: in a headset only behind the black */const s=getSet(i);renderer.compile(s.scene,camera);const k=sets.get(currentId);if(k){sets.delete(currentId);sets.set(currentId,k);}}},1600);
 }
-function openBook(){if(listener.handsFree&&listener.active)listener.stop();const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));$('book').showModal();}
+function openBook(){if(listener.handsFree&&listener.active)listener.stop();const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));if(inVR())vr.openBook();else $('book').showModal();}
 // ---- Frame ---------------------------------------------------------------------------------
 const tmp=new T.Vector3(),dir=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
 const TABLES={dining_night:.753,study_day:.797}; // seated here, hands lie on the table: its height
 // Each person is a large share of the picture's cost, and dinner has them all: draw only those the camera can see.
 // Everyone is drawn for a moment on entering, so that nothing has to be loaded when the view turns to them.
 const sight=new T.Frustum(),sightM=new T.Matrix4(),around=new T.Sphere(new T.Vector3(),1.25);
-function inView(){sight.setFromProjectionMatrix(sightM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const a of present){around.center.copy(a.actor.position).setY(.95);a.fresh=Math.max(0,(a.fresh??3)-1);a.actor.visible=a.fresh>0||sight.intersectsSphere(around);}}
+function inView(){const c=inVR()?renderer.xr.getCamera(camera):camera;sight.setFromProjectionMatrix(sightM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of present){around.center.copy(a.actor.position).setY(.95);a.fresh=Math.max(0,(a.fresh??3)-1);a.actor.visible=a.fresh>0||sight.intersectsSphere(around);}}
 let review=null; // stepped time for looking at movement frame by frame
 function people(t,level,speaker){
-  for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
+  for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(inVR()?vr.viewer:camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
 }
-function frame(now){
+function frame(now,xrFrame){
   const t=review?review.t:now/1000;if(!current)return;
   if(line){const q=(now-line.start)/1000;line.spans.forEach((s,i)=>{if(line.times[i]<=q)s.classList.add('on');});if(q>line.end+.25)line.done();}
+  if(inVR()){frameVR(now,t,xrFrame);return;}
   const k=Math.min(1,(now-view.t0)/view.dur),e=k*k*k*(k*(6*k-15)+10);view.eye.lerpVectors(view.fromEye,view.toEye,e);view.look.lerpVectors(view.fromLook,view.toLook,e);
   const live=reduced?0:1,drift=shot?.drift?live:0;tmp.copy(view.eye);tmp.x+=live*.010*Math.sin(t*.47)+drift*.30*Math.sin(t*.10);tmp.y+=live*.007*Math.sin(t*.93);tmp.z+=drift*.18*Math.sin(t*.07);camera.position.copy(tmp);camera.lookAt(view.look);
   euler.setFromQuaternion(camera.quaternion,'YXZ');look.yaw+=(look.ty-look.yaw)*.14;look.pitch+=(look.tp-look.pitch)*.14;euler.y+=look.yaw;euler.x+=look.pitch;camera.quaternion.setFromEuler(euler);camera.updateMatrixWorld();
@@ -168,6 +173,21 @@ function frame(now){
   if(!review)people(t,talkLevel(now),line?.who);inView();
   if(sheet.visible){const u=Math.min(1,(now-sheet.userData.t)/900),q=1-(1-u)**3;dir.set(0,-.02-.20*(1-q)+(camera.aspect<.8?.035:.02),-.46).applyMatrix4(camera.matrixWorld);sheet.position.copy(dir);sheet.quaternion.copy(camera.quaternion);sheet.rotateX(-.22-.5*(1-q));sheet.rotateZ(.03+.01*Math.sin(t*.8));if(sheet.parent!==current.scene)current.scene.add(sheet);}
   drawn=picture.ok?picture.render(current.scene,camera,t):(renderer.render(current.scene,camera),{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
+}
+// In a headset the head is the camera. Nothing sways, and the film look is part of each surface instead of a later pass.
+function frameVR(now,t,xrFrame){
+  vr.update(now,xrFrame,current.scene);if(!inVR())return;voices.listen(vr.viewer,vr.forward);if(filmed!==current){filmed=current;film(current.scene);}
+  if(current.fires)for(const c of current.fires)c.value=t;people(t,talkLevel(now),line?.who);inView();
+  if(sheet.visible){const [ex,ey,ez]=shot.eye,a=Math.atan2(ex-shot.look[0],ez-shot.look[2]);sheet.position.set(ex-Math.sin(a)*.64,ey+.045,ez-Math.cos(a)*.64);sheet.rotation.set(-.06,a,0,'YXZ');sheet.scale.setScalar(1.15);if(sheet.parent!==current.scene)current.scene.add(sheet);}
+  renderer.render(current.scene,camera);drawn={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+}
+let filmed=null;const film=scene=>scene.traverse(o=>{for(const m of [o.material].flat())if(m&&m.blending!==T.AdditiveBlending&&o!==sheet&&!inHeadset(o))m.toneMapped=true;}),inHeadset=o=>{for(let p=o;p;p=p.parent)if(p===vr.root)return true;return false;};
+async function offerVR(){
+  let flat=null;vr=createHeadset({renderer,camera,skip:()=>line?.done(),speaker:()=>line?{at:line.who?.actor.position??null}:null,tap:()=>ambience.tap(),
+    onStart(){flat={map:renderer.toneMapping,near:camera.near};renderer.toneMapping=T.CustomToneMapping;camera.near=.08;filmed=null;for(const a of actors.values())setLighter(a.actor,true);if(listener.active)listener.stop();if($('book').open){$('book').close();}},
+    onEnd(){renderer.xr.enabled=false;renderer.toneMapping=flat.map;camera.near=flat.near;for(const a of actors.values())setLighter(a.actor,false);voices.from=null;sheet.scale.setScalar(1);sheet.rotation.order='XYZ';resize();aim(shot,true);showVR();}});vr.go(shot,true);
+  const buttons=[$('enter-vr'),$('vr')],showVR=()=>{for(const b of buttons)b.hidden=false;};if(!await vr.supported())return;showVR();
+  for(const b of buttons)b.onclick=async()=>{if(inVR())return;ambience.start();voices.prepare();try{await vr.start();}catch(e){note('VR could not start: '+e.message);}};
 }
 function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture?.(e.pointerId);});
   cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.hypot(dx,dy);if(d.m<8)return;const s=camera.fov*Math.PI/180/innerHeight*1.15;look.ty=Math.max(-2.4,Math.min(2.4,look.ty+dx*s));look.tp=Math.max(-.8,Math.min(.8,look.tp+dy*s));});
@@ -185,7 +205,7 @@ async function boot(){
   $('begin').onclick=()=>go(complete(saved)?createState():saved);$('fresh').onclick=()=>{clearState('story');go(createState());};
   $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;$('no-voices').hidden=voices.ready;};
   $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
-  finding.then(voiceUi);
+  finding.then(voiceUi);offerVR();
   $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
   document.documentElement.dataset.ready='1';
 }
@@ -200,7 +220,7 @@ globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)
   // Review view: stop the clock and move it on by hand, with one person speaking or silent.
   clock({who,say,by=0}){review??={t:performance.now()/1000,who:null};if(who!==undefined){review.who=say?present.find(a=>a.id===who):null;for(const a of present)a.speaking=a===review.who;}
     for(let left=by/1000;left>1e-6;left-=1/60){const d=Math.min(left,1/60);review.t+=d;const q=review.t,syl=Math.max(0,Math.sin(q*13+1.5*Math.sin(q*2.3)))*(.35+.65*Math.max(0,Math.sin(q*1.9))**.5);people(q,review.who?syl:0,review.who);}
-    renderer.setAnimationLoop(null);frame(performance.now());},
+    renderer.setAnimationLoop(null);frame(performance.now());},vr:()=>vr?.report()??null,state:()=>JSON.parse(JSON.stringify(state)),
   put(id,x,z,face=0,pose){const a=present.find(a=>a.id===id);a?.place(x,z,face,pose??a.pose);},
   walk(id,x,z,face){present.find(a=>a.id===id)?.walkTo(x,z,face);},
   near(n){camera.near=n;camera.updateProjectionMatrix();},

@@ -8,17 +8,20 @@ def say(text):
     subprocess.run(f"espeak-ng -v en-gb -s 150 -w /tmp/l.wav '{text.replace(chr(39),chr(8217))}' && ffmpeg -v error -y -i /tmp/l.wav -af 'volume=0.5,aresample=16000,adelay=1000,apad=pad_dur=3' -ac 1 -ar 16000 -f s16le /tmp/say.pcm",shell=True,check=True)
     adb('push','/tmp/say.pcm','/data/local/tmp/say.pcm');adb('shell','chmod 644 /data/local/tmp/say.pcm; run-as app.society sh -c "mkdir -p files; cat /data/local/tmp/say.pcm > files/say.pcm"')
 adb('install','-r','-g',sys.argv[1]);adb('shell','settings put secure immersive_mode_confirmations confirmed');adb('logcat','-c');adb('shell','am','start','-n','app.society/.MainActivity')
-sock=None
-for _ in range(60):
-    pid=adb('shell','pidof','app.society',check=False).strip()
-    if pid:
-        adb('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
-        try:
-            page=[t for t in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=5)) if 'society.local' in t['url']][0]
-            sock=websocket.create_connection(page['webSocketDebuggerUrl'],timeout=120,suppress_origin=True);break
-        except Exception as e:last=e
-    time.sleep(2)
-assert sock,last
+def attach():
+    """Connect to the page of the running app, and say which process it belongs to."""
+    last='the app is not running'
+    for _ in range(60):
+        pid=adb('shell','pidof','app.society',check=False).strip()
+        if pid:
+            adb('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
+            try:
+                page=[t for t in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=5)) if 'society.local' in t['url']][0]
+                return websocket.create_connection(page['webSocketDebuggerUrl'],timeout=120,suppress_origin=True),pid
+            except Exception as e:last=e
+        time.sleep(2)
+    raise AssertionError(last)
+sock,pid=attach()
 n=0
 def js(code):
     global n;n+=1;sock.send(json.dumps({'id':n,'method':'Runtime.evaluate','params':{'expression':code,'awaitPromise':True,'returnByValue':True}}))
@@ -28,8 +31,16 @@ def js(code):
             assert 'exceptionDetails' not in r['result'],r;return r['result']['result'].get('value')
 try:
     t=time.time()
-    while js("document.documentElement?.dataset.ready")!='1':
-        assert time.time()-t<420,js("document.getElementById('load-text')?.textContent");time.sleep(2)
+    # Just after the phone starts, Android may rebuild the app's window once, which replaces the page while it loads.
+    # Follow it to the new page, but only within the same process: an app that stopped is a failure.
+    moved=0
+    while True:
+        try:
+            if js("document.documentElement?.dataset.ready")=='1':break
+            assert time.time()-t<420,js("document.getElementById('load-text')?.textContent")
+        except (websocket.WebSocketException,ConnectionError) as e:
+            was=pid;moved+=1;assert moved<=2,('the page keeps being replaced',e);time.sleep(2);sock,pid=attach();assert pid==was,('the app stopped while loading',was,pid);print('window rebuilt by Android while loading; following it')
+        time.sleep(2)
     print('ready after',round(time.time()-t),'s; Whisper supported:',js('SocietyMic.supported()'),'; WebView',js('navigator.userAgent')[-60:]);shot('phone-title.png')
     assert js('SocietyMic.supported()')
     said=[]

@@ -1,3 +1,6 @@
+# Development checkpoint 0.21.0 — new voices for The Valuation (30 December 2026)
+All 213 lines were spoken again by Ming-3.0-tts-0.5B (MIT), run offline by `tools/build_voices_ming.py`; words, story and staging are unchanged. The tape is now `assets/audio/Valuation-Voices-2.mp3` (8.1 MB, 22 minutes). `docs/VOICES.md` says how to check a recording and how to go back to the Kokoro one. Every line was transcribed back and compared with the script. Nobody has yet judged the acting by ear beyond seven sample lines.
+
 # Development checkpoint 0.19.0 — six new places, and a walk round the house (30 December 2026)
 `src/places3d.js` holds the kitchen, billiard room, Blue Room, conservatory, walled garden and lake; their light settings are in `SETS` in `src/rooms3d.js` with the rest. Sets: `kitchen_day`, `billiard_night`, `bedroom_day`, `bedroom_night`, `conservatory_day`, `walled_day`, `lake_day`. All geometry is original; pictures and models are the ones already shipped. Of the nine earlier sets, only the library and study changed (see the armchair below).
 

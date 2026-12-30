@@ -25,10 +25,12 @@ def speak(key,who,text):
     global spent
     f=clip(who,text)
     if f.exists():return f
-    if spent+len(text)>LIMIT:raise SystemExit(f'Stopped at {spent} characters: LIMIT is {LIMIT}')
-    raw,h=call(f'text-to-speech/{CAST[who]}?output_format=mp3_44100_128',{'text':plain(text),'model_id':MODEL,'language_code':'en'});spent+=len(text)
-    src=f.with_suffix('.raw.mp3');src.write_bytes(raw);tmp=f.with_suffix('.part.mp3');quiet='silenceremove=start_periods=1:start_threshold=-50dB'
-    subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-af',f'{quiet},areverse,{quiet},areverse,loudnorm=I=-18:TP=-2:LRA=9,aresample=44100,apad=pad_dur=0.1','-ac','1','-c:a','libmp3lame','-b:a','64k','-write_xing','0','-id3v2_version','0',tmp],check=True)
+    src=f.with_suffix('.raw.mp3');h={'character-cost':'nothing: already bought'}
+    if not src.exists() and spent+len(text)>LIMIT:raise SystemExit(f'Stopped at {spent} characters: LIMIT is {LIMIT}')
+    if not src.exists():
+        raw,h=call(f'text-to-speech/{CAST[who]}?output_format=mp3_44100_128',{'text':plain(text),'model_id':MODEL,'language_code':'en'});spent+=len(text);src.write_bytes(raw)
+    tmp=f.with_suffix('.part.mp3');quiet='silenceremove=start_periods=1:start_threshold=-50dB'
+    subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-af',f'{quiet},areverse,{quiet},areverse,loudnorm=I=-20:TP=-2:LRA=9,aresample=44100,apad=pad_dur=0.1','-ac','1','-c:a','libmp3lame','-b:a','64k','-write_xing','0','-id3v2_version','0',tmp],check=True)
     tmp.rename(f);print(key,who,len(text),'characters; charged',h.get('character-cost','not stated'),flush=True);return f
 def check():
     s=json.loads(call('user/subscription')[0]);print({k:v for k,v in s.items() if isinstance(v,(str,int,float,bool)) and 'invoice' not in k})

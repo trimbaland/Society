@@ -1,7 +1,9 @@
 # Development checkpoint 0.19.0 — six new places, and a walk round the house (30 December 2026)
-`src/places3d.js` holds the kitchen, billiard room, Blue Room, conservatory, walled garden and lake; their light settings are in `SETS` in `src/rooms3d.js` with the rest. Sets: `kitchen_day`, `billiard_night`, `bedroom_day`, `bedroom_night`, `conservatory_day`, `walled_day`, `lake_day`. All geometry is original; pictures and models are the ones already shipped. The nine earlier sets and their light are unchanged.
+`src/places3d.js` holds the kitchen, billiard room, Blue Room, conservatory, walled garden and lake; their light settings are in `SETS` in `src/rooms3d.js` with the rest. Sets: `kitchen_day`, `billiard_night`, `bedroom_day`, `bedroom_night`, `conservatory_day`, `walled_day`, `lake_day`. All geometry is original; pictures and models are the ones already shipped. Of the nine earlier sets, only the library and study changed (see the armchair below).
 
 To use a place in a story, name its set in a shot in `src/staging3d.js`; standing points that work are in `src/walk.js`. No story scene is set in them yet. `src/walk.js` also holds the doors between places, used by **Look round the house** on the title screen. It never reads or writes a saved story. To look at one with people in it: `ashbourne.view(set, eye, look, cast)`.
+
+The library and study had an armchair of a 1950s pattern. `clubchair` in `places3d.js`, a buttoned hide club chair on brass castors, replaces all three. The old model (`easychair`) is still packed; to go back, restore the `k.put('easychair', …)` calls in `rooms3d.js` and rerun `tools/bake_scenes.py`.
 
 Not done: no evening version of the kitchen, conservatory or grounds, no daylight version of the billiard room or dining room, nobody is about while you look round. Reviewed as software renders and with a simulated headset only; no phone or Quest has run it.
 

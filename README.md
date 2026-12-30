@@ -5,6 +5,7 @@ An original, single-player social intrigue game prototype set in an English mano
 ## v0.19.0 — six new places, and a walk round the house
 - New rooms: the **kitchen** below stairs, the **billiard room**, the **Blue Room** (a guest bedroom, by day and by night) and the **conservatory**. New grounds: the **walled garden** with its vinery, and the **lake** with a round temple, landing stage and boat.
 - **Look round the house** on the title screen walks you through all twelve places, new and old, door by door, by daylight or after dark, on a phone, a computer or in VR.
+- The library and study have buttoned leather club chairs in place of an armchair of a 1950s pattern.
 - They are ready for story scenes, but none of the three stories goes there yet.
 
 ## v0.18.0 — six visitors for any story, and clothes for daytime

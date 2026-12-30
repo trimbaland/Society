@@ -6,6 +6,11 @@ An original, single-player social intrigue game prototype set in an English mano
 
 Press **Speak your lines aloud** on the title screen and allow the microphone. When it is your turn, say one of the lines on screen, on the page or in VR. The recogniser runs on your own device (28 MB, downloaded once, only if you ask for it), and nothing you say leaves it. Tapping and pinching always work, and **Mic on** turns it off. Not yet tried on a real Quest.
 
+## v0.20.2 — the house front and its garden
+- The walk is worn, raked gravel between stone kerbs, opening into a round about the fountain, with arms to two statues. The lawn is mown in stripes, with grass over the kerbs, and the hedges have leaves.
+- The house front has real depth: mullioned windows set back behind leaded glass that reflects the garden, cornices, pilasters and sills that cast shade, an oriel, a porch with steps, oak doors and lanterns, chimney stacks and creeper.
+- Checked on software renders and a simulated headset only, not a real phone or Quest.
+
 ## v0.20.1 — easier hands, no waiting for voices, sound that wakes
 
 After the first play on a real Quest. Choosing on the card forgives a trembling hand, a finger can press the card directly, a story starts without waiting for its recording, and a pinch wakes the sound if the headset has put it to sleep. Not yet tried again on a Quest.

@@ -14,7 +14,7 @@ uniform sampler2D uGrain;
 uniform sampler2D map;uniform vec2 uTexel;
 float height(vec2 p){vec3 c=texture2D(map,p).rgb;return dot(c,vec3(.3,.59,.11));}
 #endif
-#ifdef PILE
+#if defined(PILE)||defined(WALK)||defined(MOWN)
 float knot(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float tuft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(knot(i),knot(i+vec2(1,0)),f.x),mix(knot(i+vec2(0,1)),knot(i+vec2(1,1)),f.x),f.y);}
 #endif
@@ -53,6 +53,19 @@ void main(){
   #ifdef GRAIN
   {vec2 q=(abs(N.y)>.7?vP.xz:vec2(vP.x+vP.z,vP.y))*.9;float a=dot(texture2D(uGrain,q).rgb,vec3(.333)),b=dot(texture2D(uGrain,q*.23+.37).rgb,vec3(.333));albedo*=clamp(1.0+(a-.70)*1.5+(b-.70)*.6,.55,1.35);}
   #endif
+  #ifdef WALK
+  // A gravel walk: trodden pale along the middle, damp and mossy where nobody steps, raked, with single stones close to.
+  {vec2 q=vP.xz,r=q-vec2(0.0,WALK_Z);float ax=abs(q.x),in_=max(WALK_W-ax,max(WALK_R-length(r),min(WALK_C-abs(r.y),WALK_L-ax))),n=tuft(q*2.3),m=tuft(q*.55+7.0);
+   float f=tuft(q*9.0),edge=smoothstep(.0,.34,in_+(n-.5)*.34+(f-.5)*.16),trod=smoothstep(.3,1.3,in_+(m-.5)*.9);
+   albedo*=mix(vec3(.58,.60,.45),vec3(1.0),edge)*mix(.88,1.06,trod)*(.84+.32*m)*(.90+.20*n)*(.88+.24*f);
+   vec2 k=q/.021,w=fwidth(k);float near=1.0-smoothstep(.25,.75,max(w.x,w.y));vec2 c=fract(k)-.5;float s=knot(floor(k));albedo*=1.0+near*((s-.5)*.75+.10-.9*dot(c,c));
+   albedo=mix(albedo,albedo*vec3(1.18,.92,.72),smoothstep(.62,.9,tuft(q*1.1+21.0))*.5);}
+  #endif
+  #ifdef MOWN
+  // A lawn mown in stripes, with drier and lusher patches so no repeat shows.
+  {vec2 q=vP.xz;float m=tuft(q*.23),n=tuft(q*1.7+3.0),b=sin(q.x*MOWN),w=fwidth(q.x*MOWN),s=clamp(b/max(.25,w),-1.0,1.0)*(1.0-smoothstep(1.2,2.8,w));
+   albedo*=1.0+s*.13*sign(V.z+.001)*min(1.0,abs(V.z)*1.6);albedo*=mix(vec3(.84,.92,.80),vec3(1.20,1.08,.96),m)*(.86+.28*n);}
+  #endif
   vec3 I=vI;
   #ifdef FLOOR
   vec3 f=texture2D(uFloor,(vP.xz-uFloorRect.xy)/(uFloorRect.zw-uFloorRect.xy)).rgb;I=f*f*8.0;
@@ -84,7 +97,7 @@ void main(){
 }`;
 const BLACK=(()=>{let t=null;return ()=>t??=(()=>{const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,2,2);const q=new T.CubeTexture([c,c,c,c,c,c]);q.needsUpdate=true;return q;})();})();
 export function surface(m,shared){
-  const im=m.map?.image,defines={};if(m.map)defines.MAP=1;if(m.floor)defines.FLOOR=1;if(m.glass)defines.GLASS=1;if(m.cut&&m.double)defines.LEAFY=1;if(m.gild)defines.GILDED=1;if(m.grain)defines.GRAIN=1;if(m.pile&&m.map)defines.PILE=1;
+  const im=m.map?.image,defines={};if(m.map)defines.MAP=1;if(m.floor)defines.FLOOR=1;if(m.glass)defines.GLASS=1;if(m.cut&&m.double)defines.LEAFY=1;if(m.gild)defines.GILDED=1;if(m.grain)defines.GRAIN=1;if(m.pile&&m.map)defines.PILE=1;const f=v=>Number(v).toFixed(3);if(m.walk)Object.assign(defines,{WALK:1,WALK_W:f(m.walk.half),WALK_Z:`(${f(m.walk.z)})`,WALK_R:f(m.walk.ring),WALK_C:f(m.walk.arm),WALK_L:f(m.walk.reach)});if(m.mown)defines.MOWN=f(Math.PI/m.mown);
   return new T.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,defines,extensions:{derivatives:true},...(m.glass?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{}),side:m.double?T.DoubleSide:T.FrontSide,uniforms:{uGrain:{value:m.grain??null},map:{value:m.map??null},uTexel:{value:new T.Vector2(1/(im?.width||512),1/(im?.height||512))},uColor:{value:new T.Vector3(...m.color)},uSheen:{value:new T.Vector3(...(m.sheen??[0,0,0]))},uSurf:{value:new T.Vector4(m.f0??.04,m.rough??.6,m.metal??0,m.mirror?1:0)},uRelief:{value:m.map?(m.relief??0):0},uCut:{value:m.cut??-1},uGain:shared.gain,uEnv:shared.env,uFloor:shared.floor,uFloorRect:shared.rect,uBox0:shared.box0,uBox1:shared.box1,uFrom:shared.from}});
 }
 export const blackCube=BLACK;

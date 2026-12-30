@@ -2,6 +2,7 @@
 // Materials and joinery come from kit3d.js; all static light is solved offline (tools/bake_scenes.py).
 import {texture,envelopeMap} from './decor.js';
 import {Kit,lin,wrap,setKey,assemble,captureSet} from './kit3d.js';
+import {terrace} from './grounds3d.js';
 import {kitchen,billiard,bedroom,conservatory,walled,lake,clubchair} from './places3d.js';
 export {setKey,captureSet};
 const T=globalThis.THREE,PI=Math.PI;
@@ -143,30 +144,6 @@ function drawing(k,night){
   for(const [x,z] of [[-4.45,-.45],[4.35,.55]]){k.cyl(x,.72,z,.34,.035,'marbleGreen');k.add(k.unit.ring,'gilt',x,.715,z,.342,.342,.22,PI/2);k.lathe(x,0,z,[[.22,0],[.05,.06],[.04,.4],[.08,.56],[.03,.70]],'gold',18);k.tableLamp(x,.74,z,night?.52:.08,1.25);k.photoFrame(x+(x<0?.18:-.18),.74,z+.20,x<0?1:2,x<0?1.2:-1.2,.9);}
   for(const [x,z] of [[-3.06,-3.95],[3.06,-3.95]])k.torchere(x,z,night?.42:0);k.palm(4.55,0,-3.85,1.25,'delft');k.palm(-4.6,0,3.9,1.3,'delft');k.palm(4.55,0,3.85,1.15,'delft');
   k.chandelier(-.1,3.2,.1,.88,12,night?2.0:0,1.75,true);return {W,D,H,rect:rect(-W/2,-D/2,W/2,D/2),eye:[1.9,2.0,2.7]};
-}
-// The garden front: a great Jacobethan house of golden Bath stone, seen from its own terrace and lawn.
-function terrace(k){
-  common(k,false);k.photo('lawn','lawn',{tint:[.74,.70,.50],avg:'#55702f',rough:1,relief:1.6});k.photo('yew','hedge',{tint:[.50,.58,.38],avg:'#2c3d1c',rough:1,relief:3});k.photo('box','hedge',{tint:[.72,.80,.48],avg:'#3f5526',rough:1,relief:3});k.photo('strap','cornice',{tint:[.90,.80,.62],avg:'#b09a72',rough:.85,relief:4});k.flat('pane','#1a2326',{rough:.05,f0:.30,mirror:true});k.photo('gravelW','gravelV',{tint:[1,.90,.74],avg:'#b7a37f',rough:.95,relief:2});
-  k.floor(-17,17,-3.2,3.4,'flags',1.7);k.sheet('floor',-.55,-46,46,-60,-3.2,'lawn',1.6,1.6);k.sheet('floor',-.54,-1.8,1.8,-60,-3.2,'gravelW',1.4,.7);
-  for(const [a,b] of [[-17,-1.9],[1.9,17]]){const m=(a+b)/2,L=b-a;k.box(m,.08,-3.05,L,.16,.36,'dressed',0,1);k.box(m,.86,-3.05,L,.12,.38,'dressed',0,1);k.box(m,-.28,-3.25,L,.56,.10,'stone',0,1.6);for(let x=a+.35;x<b-.2;x+=.27)k.lathe(x,.15,-3.05,[[.075,0],[.078,.04],[.04,.09],[.050,.13],[.092,.27],[.072,.36],[.042,.47],[.040,.52],[.068,.58],[.075,.65]],'dressed',10,1,true);for(let i=0;i<=5;i++){const x=a+i*L/5;k.box(x,.47,-3.05,.46,.94,.50,'stone',0,1.6);k.box(x,.97,-3.05,.58,.08,.62,'dressed',0,1);}}
-  for(const x of [-1.9,1.9,-7.94,7.94,-13.98,13.98])k.sprite('urnGeranium',x,1.0,-3.05,1.18,{flip:x>0,shade:0});
-  for(let i=0;i<3;i++)k.box(0,-.096-i*.18,-3.30-i*.30,3.4,.18,.34,'dressed',0,1);
-  const card=(name,x,y,z,w,h,ry,n=2)=>{for(let i=0;i<n;i++){const g=new T.PlaneGeometry(w,h,3,3),q=g.attributes.normal,p=g.attributes.position;for(let j=0;j<q.count;j++)q.setXYZ(j,p.getX(j)/w,.45+p.getY(j)/h,.35);k.add(g,name,x,y+h/2,z,1,1,1,0,ry+i*PI/n);}};
-  const hedge=(x,y,z,w,h,d,key='box')=>k.box(x,y,z,w,h,d,key,0,.7);for(const s of [-1,1]){for(const z of [-5.4,-9.2])hedge(s*4.0,-.27,z,3.2,.50,.32);for(const x of [2.5,5.5])hedge(s*x,-.276,-7.3,.32,.50,3.9);[-5.4,-9.2,-13,-17,-21].forEach((z,i)=>k.sprite(i%2?'topiarySpiral':'topiaryCone',s*2.75,-.56,z,2.7,{flip:s>0}));for(const [x,z] of [[2.5,-4.6],[5.6,-4.6],[5.6,-10],[2.5,-10]])k.sprite('topiaryBall',s*x+(x<3?s*.0:0),-.56,z,.95,{flip:x>3});hedge(s*10.8,.62,-11.2,1.0,2.35,15.2,'yew');k.sprite('topiaryBall',s*10.8,-.56,-19.4,1.7,{flip:s>0});k.sprite('topiaryBall',s*10.8,1.55,-18.3,.8,{shade:0});
-    for(let r=0;r<3;r++)for(let q=0;q<3;q++)k.sprite((r+q)%2?'flowerBed':'roseBush',s*(3.15+q*.92),-.52,-6.05-r*1.25+(q%2)*.3,(r+q)%2?1.15:.92,{flip:(r+q)%3===0,shade:.6});card('statue',s*7.6,-.55,-15.5,2.1,2.9,s*-.3,1);k.box(s*7.6,-.4,-15.5,.9,.5,.9,'stone',0,1.6);for(let i=0;i<7;i++)k.sprite(i%2?'roseBush':'flowerBed',s*9.5,-.56,-5-i*2.1,i%2?1.35:1.6,{flip:i%3===0,shade:.6});}
-  k.lathe(0,-.55,-13,[[1.7,0],[1.7,.42],[1.54,.42],[1.54,.14],[.26,.14],[.20,.95],[.75,1.20],[.80,1.28],[.12,1.22],[.10,1.75],[.38,1.88],[.03,1.90]],'dressed',38);k.flat('water','#16241f',{rough:.02,f0:.10,mirror:true});k.cyl(0,-.22,-13,1.54,.01,'water');k.cyl(0,.71,-13,.72,.01,'water');
-  // Parkland trees, each a photograph, framing the view down to the lake.
-  for(const [n,x,z,h] of [['treeOak',-20,-31,14],['treeCedar',17,-26,15],['treeLime',-23,-33,17],['treeBeech',25,-36,16],['treeChestnut',-13,-46,14],['treePine',14.5,-44,17],['treeCedar',-36,-30,17],['treeOak',38,-27,15],['treeBeech',-31,-52,16],['treeLime',30,-54,17],['treeChestnut',-24,-8,13],['treeOak',26,-9,13],['treeCedar',-25,9,17],['treeBeech',26,8,16],['treeLime',-33,16,19],['treeChestnut',35,14,18],['treePine',-20,22,21],['treeOak',21,24,19]])k.sprite(n,x,-.60,z,h,{flip:x>0,tint:[1.05,1.0,.88]});
-  // The house: the photographed front laid over its real masses, so towers, porch and the great tower stand at their own depths.
-  const M=.02548,PW=1304,PH=994,z=3.4,X=p=>(652-p)*M,Y=p=>(992-p)*M,U=(p,q)=>[p/PW,1-q/PH];
-  const face=(key,x0,x1,y0,y1,at,o={})=>{const [u0,v1]=U(x0,y0),[u1,v0]=U(x1,y1),nx=Math.max(1,Math.ceil((x1-x0)*M/.6)),ny=Math.max(1,Math.ceil((y1-y0)*M/.6)),W_=(x1-x0)*M,g=new T.PlaneGeometry(W_,(y1-y0)*M,nx,ny),q=g.attributes.uv;for(let i=0;i<q.count;i++)q.setXY(i,u0+(u1-u0)*q.getX(i),v0+(v1-v0)*q.getY(i));k.add(g,key,...at,1,1,1,0,o.ry??PI);};
-  const flat=(x0,x1,y0,y1,d,parapet)=>{const cx=(X(x0)+X(x1))/2;if(parapet>y0)face('houseTop',x0,x1,y0,parapet,[cx,(Y(y0)+Y(parapet))/2,z-d]);if(y1>parapet)face('houseFront',x0,x1,Math.max(y0,parapet),y1,[cx,(Y(Math.max(y0,parapet))+Y(y1))/2,z-d]);};
-  flat(212,542,480,992,0,480);flat(238,542,365,480,0,480);flat(762,1090,480,992,0,480);flat(762,1062,365,480,0,480);flat(542,762,440,992,.75,480);for(const p of [542,762])k.box(X(p),Y(480)/2-.02,z-.36,.04,Y(480)-.04,.72,'stone',0,2.4);
-  const block=(x0,x1,y0,y1,parapet,front,base=y1)=>{const w=(x1-x0)*M,cx=(X(x0)+X(x1))/2,cz=front+w/2;for(const [ry,dx,dz] of [[PI,0,-w/2],[-PI/2,-w/2,0],[PI/2,w/2,0],[0,0,w/2]]){face('houseTop',x0,x1,y0,parapet,[cx+dx,(Y(y0)+Y(parapet))/2,cz+dz],{ry});face('houseFront',x0,x1,parapet,y1,[cx+dx,(Y(parapet)+Y(y1))/2,cz+dz],{ry});}k.box(cx,Y(parapet)-.4,cz,w-.1,.3,w-.1,'stone',0,2);};
-  block(18,224,170,992,325,z-1.5);block(1078,1282,170,992,325,z-1.5);block(542,760,2,470,240,z+7);
-  k.box(0,12.6,z+9.2,25.6,.4,18,'stone',0,2.4);k.box(0,6.3,z+17.6,26,12.6,.4,'stone',0,2.4);
-  for(const x of [-4.4,-2.8])k.box(x,.24,2.1,.10,.48,.50,'dressed');k.box(-3.6,.50,2.1,1.9,.07,.52,'dressed',0,1);k.cyl(3.0,.72,1.3,.46,.02,'linen');k.lathe(3.0,0,1.3,[[.24,0],[.03,.05],[.03,.70]],'white',16);k.lathe(3.0,.44,1.3,[[.475,0],[.47,.10],[.462,.28]],'linen',40);k.put('teapot',3.05,.735,1.25,1);k.put('cup',2.85,.74,1.45,1);k.put('saucer',2.85,.735,1.45,1);k.put('sugar',3.22,.735,1.42,.4);k.put('teaplate',2.86,.735,1.12);k.flowers(3.10,.735,1.06,'hydP',.34);k.put('fauteuil',3.85,0,1.5,-1.4,1.0,{dye:'#8a9a82'});k.put('fauteuil',2.2,0,1.0,1.2,1.0,{dye:'#8a9a82'});for(const x of [-6.2,6.2])k.palm(x,0,2.6,1.5,'delft');
-  return {W:34,D:6.4,H:20,outdoor:true,rect:rect(-17,-3.2,17,3.4,.05),eye:[0,1.7,-1]};
 }
 // sun: direction to it. window: sky light entering. fill: flat bounce. gain: exposure of the room.
 export const SETS={

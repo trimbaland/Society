@@ -1,3 +1,8 @@
+# Development checkpoint 0.20.0 — voices for The Entertainment (30 December 2026)
+`tools/build_voices_ming.py entertainment` speaks each line with Ming-3.0-tts-0.5B (MIT), from one reference clip per person in `tools/voices/`, and writes `assets/audio/Entertainment-Voices-2.mp3` and `story/entertainment-voices.js`. Clips are cached in `.voices/`, so only changed lines are spoken again. `tests/entertainment.test.js` fails if a line's words change without a new clip. The Valuation still uses Kokoro.
+
+Ming sometimes drops the last words of a line without sounding rushed, so transcribe every new clip before shipping it. Here all 210 were transcribed: six had lost words or misread one and were spoken again, and every line now comes back complete, apart from numerals, spellings and words that sound alike. Nobody has judged the acting by ear. No phone or Quest has run it.
+
 # Development checkpoint 0.19.0 — six new places, and a walk round the house (30 December 2026)
 `src/places3d.js` holds the kitchen, billiard room, Blue Room, conservatory, walled garden and lake; their light settings are in `SETS` in `src/rooms3d.js` with the rest. Sets: `kitchen_day`, `billiard_night`, `bedroom_day`, `bedroom_night`, `conservatory_day`, `walled_day`, `lake_day`. All geometry is original; pictures and models are the ones already shipped. Of the nine earlier sets, only the library and study changed (see the armchair below).
 
@@ -32,7 +37,7 @@ Known limits: the other men still share the scanned tailcoat, so the Count and L
 # Development checkpoint 0.17.0 — a third story, The Entertainment (30 December 2026)
 Olivant Tremble, who sells parlour murders by post, stages one at Ashbourne. `story/entertainment.js` is the story; its scenes begin `ent_` in `staging3d.js`. New props in `props3d.js`: `eighth` (the envelope), `plan` (the game's floor plan) and `clock` (the hall clock, back from the stables). `pack.letter.heading` names the paper the player reads.
 
-Voices: none recorded yet. It uses the device's own speech where there is one, and captions otherwise, until the free voice is chosen. To record it, add its clips to `CLIPS` in `voices.js`; `THOUGHTS` already names `olivant` for the narrator.
+Voices: recorded in 0.20.0, above.
 
 Clue rule: the family can be told only with proof (the trunk or the peppermint tin) and knowledge of the 1911 letter. Each can still be asked for on the last morning, but only one of them. `tests/entertainment.test.js` holds this.
 

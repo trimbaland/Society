@@ -44,7 +44,6 @@ try:
             g.wait_for_timeout(60)
         assert q['node']==LAST and q['phase']=='end',q;g.screenshot(path=str(OUT/f'play-{TAG}ending.png'));assert g.get_by_role('heading',name=HEADING).is_visible()
         assert textures<190,('rooms left behind are not freed',textures)
-        silent=g.evaluate("s=>import('./src/voices.js').then(m=>!m.HAS_RECORDING(s))",STORY) # spoken by the device's own voice, which a test browser lacks
-        assert silent or spoke>0,'no voice level reached the lips'
+        assert spoke>0,'no voice level reached the lips'
         assert not errs,errs;assert not warn,warn;b.close();print(json.dumps({'route':seen,'peak_triangles':peak,'peak_textures':textures},indent=0)[:1500]);print('PLAYTHROUGH PASSED')
 finally:server.terminate()

@@ -1,5 +1,6 @@
 # Voices
 - **The Invitation**: the owner's ElevenLabs cast recording, with the device's own speech for lines not yet recorded.
+- **Listening** (hands-free in the browser and headset): Vosk by Alpha Cephei, Apache License 2.0, https://alphacephei.com/vosk, through Lichess's browser build (`@lichess-org/vosk-browser` 0.0.3, Apache 2.0, in `vendor/vosk/`). The model in `assets/ear/` is `vosk-model-small-en-us-0.15` (Apache 2.0) without its general grammar, since the game always says which lines are on offer; its word list was taken out of that grammar. It runs on the player's own device, and no sound leaves it.
 - **The Valuation**: Kokoro-82M by hexgrad, Apache License 2.0, https://huggingface.co/hexgrad/Kokoro-82M, run on a computer through kokoro-onnx (MIT). No account, no fee, and nothing is sent to a service.
 - **The Entertainment**: Ming-3.0-tts-0.5B by inclusionAI, MIT licence, https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B, run on a computer by `tools/build_voices_ming.py`. Each part follows a short reference clip in `tools/voices/`, every one of them made by a speech model, so no real person's voice is copied.
 

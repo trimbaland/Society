@@ -129,7 +129,7 @@ export function createHeadset({renderer,camera,skip,speaker,onStart,onEnd,tap}){
     for(const side in hands)if(!found.has(side)){const h=hands[side];h.touching=false;h.aim.update({now,point:null,pressed:false,targets:list});hide(h);gloves.hide(side);}
     const next=hands[main].aim;if(was!==(next.pressed?next.target:next.hover))dirty=true;
     if(handsSeen===null||found.size)handsSeen=now;const gone=now-handsSeen>2500;if(gone!==missing){missing=gone;dirty=true;}
-    if(audioAsleep()){deaf||=now;}else deaf=0;const silent=Boolean(deaf&&now-deaf>1500);if(silent!==mute){mute=silent;dirty=true;}
+    if(audioAsleep()){deaf||=now;}else deaf=0;const silent=Boolean(deaf&&now-deaf>400);if(silent!==mute){mute=silent;dirty=true;}
   }
   // ---- Session ----------------------------------------------------------------------------
   // Some phones offer cardboard-viewer VR, which has nothing to point with: the game stays on their screen.
@@ -176,6 +176,7 @@ export function createHeadset({renderer,camera,skip,speaker,onStart,onEnd,tap}){
     openBook(){book=true;page=0;dirty=true;},closeBook(){book=false;dirty=true;},
     // Wait until the headset has really drawn the new room, so its first, slow frames stay behind the black.
     async settle(n=4){const goal=frames+n,limit=performance.now()+6000;while(session&&frames<goal&&performance.now()<limit)await new Promise(r=>setTimeout(r,16));},
+    speed(){return session?{timing:quality.snapshot().timing,scale:ease.scale}:null;},
     report(){if(!session)return null;panel.updateMatrixWorld(true);const spots={},hidden=[],eye=viewer.clone(),blocks=[];root.parent?.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.visible&&!o.material?.transparent)blocks.push(o);});
       for(const t of targets){const p=panel.localToWorld(new T.Vector3(((t.x+t.w/2)/SIZE-.5)*CARD,(.5-(t.y+t.h/2)/SIZE)*CARD,0));spots[t.id]=p.toArray();const l=eye.distanceTo(p),r=new T.Raycaster(eye,p.clone().sub(eye).normalize(),.05,l-.05);if(r.intersectObjects(blocks.filter(o=>o.parent!==rig&&!rig.getObjectById(o.id)),false).length)hidden.push(t.id);}
       return {targets:spots,hidden,who:model().who,words:model().words,side:model().side,strip:model().strip,book,rig:rig.position.toArray(),yaw:rig.rotation.y,head:eye.toArray(),forward:forward.toArray(),shade,blinking:Boolean(blink),missing,scale:ease.scale,quality:quality.snapshot(),gloves:Object.fromEntries(Object.entries(gloves.gloves).map(([k,g])=>[k,g.group.visible]))};}

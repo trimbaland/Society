@@ -12,7 +12,7 @@ import {prepareCast,createActor} from './cast3d.js';
 import {SHOTS,TITLE} from './staging3d.js';
 import {PLACES,HOURS,waysFrom,shotAt} from './walk.js';
 import {prop,lightProp} from './props3d.js';
-import {createAmbience} from './ambience.js';
+import {createAmbience,audioAsleep,audioAwake} from './ambience.js';
 import {createListener,matchLine,closestLine,hasRecogniser} from './speech.js';
 import {createEar,earPossible} from './ear.js';
 import {letterMap} from './decor.js';
@@ -81,14 +81,23 @@ function focus(id){
   const [ex,,ez]=shot.eye,d=Math.hypot(c.x-ex,c.z-ez);aim({eye:shot.eye,look:[c.x,(c.pose==='sit'?1.10:1.46)-.03*Math.min(4,d),c.z]},false,1300);return Math.max(walked,reduced?0:380);
 }
 let focusState=state;
+// What happened on this device, kept here for the player to read out if something went wrong. Nothing is sent anywhere.
+const run={lines:0,voiced:0,asleep:0};let waited=false; // waited: sound would not wake once, so do not hold up every line for it
+function keepRun(){if(!run.lines)return;const v=voices.waits,q=vr?.speed();if(q?.timing)run.vr=q;try{localStorage.setItem('society-run',JSON.stringify({...run,tale,late:v.late}));}catch{}}
+function showRun(){
+  let r=null;try{r=JSON.parse(localStorage.getItem('society-run'));}catch{}const b=$('book-body');$('book-title').textContent='How it ran';if(!r){b.replaceChildren(el('p',null,'Nothing yet. Play a scene first.'));$('book').showModal();return;}
+  const t=r.vr?.timing,rows=[`${STORIES[r.tale]?.name??r.tale}: ${r.lines} lines, ${r.voiced} with a voice.`,r.late.length?'Voices that came late: '+r.late.map(([k,ms])=>`${k} ${(ms/1000).toFixed(1)} s`).join(', ')+'.':'No voice came late.',`Sound was asleep ${r.asleep} times.`];
+  if(t)rows.push(`In the headset: ${Math.round(t.lateFraction*100)}% of pictures late, picture size ${Math.round(r.vr.scale*100)}%.`);b.replaceChildren(...rows.map(x=>el('p',null,x)),el('p','src','Kept on this device only.'));$('book').showModal();
+}
 async function speak(n){
-  const mine=token,clip=await voices.sound(n);if(mine!==token)return;const from=present.find(a=>a.id===n.who)?.actor.position;voices.from=inVR()&&from?{x:from.x,y:shot?.cast.find(c=>c.id===n.who)?.pose==='sit'?1.17:1.55,z:from.z}:null;
+  const mine=token;if(inVR()&&audioAsleep()&&!waited){run.asleep++;waited=!await audioAwake(6000);if(mine!==token)return;}
+  const clip=await voices.sound(n);if(mine!==token)return;run.lines++;if(clip)run.voiced++;const from=present.find(a=>a.id===n.who)?.actor.position;voices.from=inVR()&&from?{x:from.x,y:shot?.cast.find(c=>c.id===n.who)?.pose==='sit'?1.17:1.55,z:from.z}:null;
   const thought=n.who==='narrator',box=el('div',thought?'said thought':'said');
   if(!thought)box.append(el('p','who',pack().PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
   const who=present.find(a=>a.id===n.who);for(const a of present)a.speaking=a===who;
   const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=lengthOf(x)+pauseAfter(x);}
   if(who)who.mood=moodOf(n.text);const words=spans.map(s=>s.textContent),said=words.map(sounds);
-  return new Promise(done=>{line={spans,words,said,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();}};
+  return new Promise(done=>{line={spans,words,said,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;keepRun();done();}};
     const len=voices.play(clip);if(len){const k=(len-.35)/t,r=clip.buffer.sampleRate,heard=wordTimes(words,clip.buffer.getChannelData(0).subarray(Math.floor(clip.from*r),Math.ceil((clip.from+clip.length)*r)),r,clip.length);line.times=heard??times.map(v=>v*k);line.end=len;line.voiced=true;return;}
     // A browser's own speech: follow the words it reports, and finish when it does.
     const own=line,at=[];{let c=0;for(const x of tokens){if(!/\s/.test(x)&&x)at.push(c);c+=x.length;}}
@@ -107,7 +116,7 @@ function shapeAt({words,said,times,end},t){
 }
 function offer(){
   phase='choose';pressed=false;options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
-  const list=choicesFor(state);voices.prefetch(list.flatMap(c=>beatsReply(state.node,c.id)));for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
+  const list=choicesFor(state);voices.prefetch(list.flatMap(c=>beatsReply(state.node,c.id)));lookAhead();for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
   if(listener.handsFree&&micReady){handsFree();return;}
   if(!micReady&&canHear){const b=el('button','mic',$('speak').textContent);b.type='button';b.id='speak-here';b.onclick=()=>$('speak').click();options.append(b);return;}
   if(!micReady){if(saidWhy||!micKnown)return;options.append(el('p','why','To speak your lines aloud, play in the Society app. Here, tap one.'));return;}
@@ -148,19 +157,21 @@ async function pick(id){
   const speaker=present.find(a=>a.id===nodeOf(before).speaker);if(speaker){const d=(state.trust[speaker.id]??0)-(before.trust[speaker.id]??0)-((state.suspicion[speaker.id]??0)-(before.suspicion[speaker.id]??0));if(d>0){speaker.nod=1;speaker.smileTo=1;}else if(d<0){speaker.away=speaker.id.length%2?1:-1;}else speaker.nod=.45;}
   const gained=factList(state).filter(f=>!before.facts[f.id]);if(gained.length)note('Notebook: '+gained.map(f=>f.title).join(', '));
   await wait(Math.min(3200,900+c.text.length*32));if(my!==token)return;
-  for(const b of beatsReply(before.node,id)){const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);}
+  for(const b of beatsReply(before.node,id)){await voices.ready(b);if(my!==token)return;const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);}
   if(my===token)enter(before);
 }
-const mainLine=()=>({who:nodeOf(state).speaker,text:nodeOf(state).line,key:state.node});
+const lineOf=s=>({who:nodeOf(s).speaker,text:nodeOf(s).line,key:s.node}),mainLine=()=>lineOf(state);
+// Every line that could come next, whichever choice is made.
+function lookAhead(){const out=[];for(const c of choicesFor(state)){out.push(...beatsReply(state.node,c.id));const s=choose(state,c.id);out.push(...beatsBefore(s),lineOf(s));}voices.fetch(out);}
 async function enter(before){
-  const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';voices.prefetch([...beatsBefore(state),mainLine()]);
+  const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter,opening=[...beatsBefore(state),mainLine()][0];phase='move';voices.prefetch([...beatsBefore(state),mainLine()]);
   if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const c=pack().CHAPTERS.find(c=>c.id===n.chapter);card.append(el('p',null,c.time),el('h2',null,c.title));card.classList.add('on');}
-    await Promise.all([ensure(s.set),household(s)]);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
+    await Promise.all([ensure(s.set),household(s),voices.ready(opening)]);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
   else{await household(s);if(my!==token)return;clearHud();stage(s);}
   if(my!==token)return;if(s.place)place(s.place);
   if(s.cast.some(c=>c.turn!==undefined))await wait(900);if(my!==token)return;for(const a of present)if(a.turnTo!==undefined){a.walkTo(a.actor.position.x,a.actor.position.z,a.turnTo);delete a.turnTo;}
   if(s.cast.some(c=>c.from))await wait(change?1500:1000);else await wait(change?700:450);if(my!==token)return;
-  for(const b of [...beatsBefore(state),mainLine()]){const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);if(my!==token)return;}
+  for(const b of [...beatsBefore(state),mainLine()]){await voices.ready(b);if(my!==token)return;const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);if(my!==token)return;}
   if(complete(state)){phase='end';const e=endingOf(state),box=el('div','ending');box.append(el('p','who',e.subtitle),el('h2',null,e.title));caption.prepend(box);options.hidden=false;hud.classList.add('choosing');
     const again=el('button','opt','Play again');again.type='button';again.onclick=()=>{clearState(tale);state=createState(tale);enter(null);};const next=otherTale(),more=el('button','opt','Play '+STORIES[next].name);more.type='button';more.onclick=async()=>{more.disabled=true;chooseTale(next);setTimeout(()=>voices.keep(),30000);enter(null);};const book=el('button','opt','Review your notebook');book.type='button';book.onclick=openBook;options.replaceChildren(book,again,more);}
   else offer();
@@ -180,7 +191,7 @@ function place(t){const p=$('place');p.textContent=t;p.classList.add('on');setTi
 function warm(){ // build the likely next room while the player is reading
   const ids=[...new Set(nodeOf(state).choices.map(c=>SHOTS[c.next]?.set).filter(Boolean))].filter(i=>!sets.has(i));setTimeout(async()=>{for(const i of ids.slice(0,1)){await ensure(i);if(phase==='move'||inVR())return;/* building a room stalls the picture: in a headset only behind the black */const s=getSet(i);renderer.compile(s.scene,camera);const k=sets.get(currentId);if(k){sets.delete(currentId);sets.set(currentId,k);}}},1600);
 }
-function openBook(){if(listener.handsFree&&listener.active)listener.stop();const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));if(inVR())vr.openBook();else $('book').showModal();}
+function openBook(){$('book-title').textContent='Notebook';if(listener.handsFree&&listener.active)listener.stop();const b=$('book-body');b.replaceChildren(el('p','lead',leadOf(state)));const f=factList(state);if(!f.length)b.append(el('p',null,'Nothing recorded yet.'));for(const x of f)b.append(el('h3',null,x.title),el('p',null,x.body),el('p','src',x.kind+' • '+x.source));for(const x of promiseList(state))b.append(el('h3',null,x.title),el('p',null,x.body));if(inVR())vr.openBook();else $('book').showModal();}
 // ---- Frame ---------------------------------------------------------------------------------
 const tmp=new T.Vector3(),dir=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
 const TABLES={dining_night:.753,study_day:.797}; // seated here, hands lie on the table: its height
@@ -226,7 +237,7 @@ async function offerEar(headset){
   if(globalThis.SocietyMic||!earPossible()||hasRecogniser()&&!headset)return;const b=$('speak'),say=t=>{b.textContent=t;const h=$('speak-here');if(h)h.textContent=t;};canHear=true;b.hidden=false;let busy=false;
   const on=async again=>{if(busy)return;busy=true;say('Getting ready to listen…');
     const ear=createEar({onText:(...a)=>heard(...a),onState:earState,onProgress:k=>say(`Getting ready to listen… ${k}%`)});
-    try{await ear.setup();if(listener.active)listener.stop();listener=ear;canHear=false;micReady=micKnown=true;b.hidden=true;if(!again){earOn=true;try{localStorage.setItem('society-speak','on');localStorage.setItem('society-ear','on');}catch{}note('Listening is on. When it is your turn, say one of the lines.');}else if(!earOn)ear.rest();showEarTool();if(phase==='choose'&&!complete(state))offer();}
+    try{await Promise.race([firstLines(),wait(8000)]);await ear.setup();if(listener.active)listener.stop();listener=ear;canHear=false;micReady=micKnown=true;b.hidden=true;if(!again){earOn=true;try{localStorage.setItem('society-speak','on');localStorage.setItem('society-ear','on');}catch{}note('Listening is on. When it is your turn, say one of the lines.');}else if(!earOn)ear.rest();showEarTool();if(phase==='choose'&&!complete(state))offer();}
     catch(e){busy=false;ear.rest();say('Speak your lines aloud');note(e?.name==='NotAllowedError'?'The microphone is not allowed. You can allow it for this page in the browser, or choose your lines by hand.':'Listening could not start. Choose your lines by hand.');}};
   b.onclick=()=>{ambience.start();note('What you say stays on this device. The first time downloads 28 MB.');on();};
   let asked=false;try{asked=localStorage.getItem('society-speak')==='on'&&(await navigator.permissions.query({name:'microphone'})).state==='granted';}catch{}if(asked)on(true);
@@ -241,7 +252,8 @@ function showTale(){
   const p=STORIES[tale],going=state.revision>0;$('season').textContent=p.season;$('tagline').textContent=p.tagline;$('begin').textContent=going?p.resume:'Begin';$('fresh').hidden=!going;
   for(const b of $('tales').children)b.setAttribute('aria-pressed',String(b.dataset.tale===tale));
 }
-function chooseTale(id){tale=id;const saved=loadState(id).state;state=complete(saved)?createState(id):saved;voices.open(id);try{localStorage.setItem('society-tale',id);}catch{}showTale();}
+function chooseTale(id){tale=id;const saved=loadState(id).state;state=complete(saved)?createState(id):saved;voices.open(id);firstLines();try{localStorage.setItem('society-tale',id);}catch{}showTale();}
+const firstLines=()=>voices.fetch([...beatsBefore(state),mainLine()]);
 async function boot(){
   const bar=$('bar'),tick=(p,t)=>{bar.style.width=p+'%';$('load-text').textContent=t;};tick(8,'Opening the house');
   art=await prepareEstate();tick(45,'Dressing the household');await wait(20);await prepareCast();
@@ -250,14 +262,14 @@ async function boot(){
   await ensure(TITLE.set);stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);
   let last='story';try{last=localStorage.getItem('society-tale')??last;}catch{}chooseTale(STORIES[last]?last:'story');phase='title';
   // Have the story's own first room standing before the title is shown, so that Begin begins.
-  tick(88,'Preparing the first room');await wait(20);{const s=SHOTS[state.node];try{await Promise.all([ensure(s.set),household(s)]);renderer.compile(getSet(s.set).scene,camera);}catch(e){console.warn(e);}}tick(100,'');$('loader').classList.add('gone');
+  tick(88,'Preparing the first room');await wait(20);{const s=SHOTS[state.node];try{await Promise.all([ensure(s.set),household(s),Promise.race([firstLines(),wait(6000)])]);renderer.compile(getSet(s.set).scene,camera);}catch(e){console.warn(e);}}tick(100,'');$('loader').classList.add('gone');
   for(const [id,p] of Object.entries(STORIES)){const b=el('button','tale',p.name);b.type='button';b.dataset.tale=id;b.onclick=()=>chooseTale(id);$('tales').append(b);}showTale();$('title').classList.add('on');
   let starting=false;
   const go=s=>{if(starting)return;starting=true;ambience.start();listener.prepare?.();setTimeout(()=>voices.keep(),30000);ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
   $('begin').onclick=()=>go(state);$('fresh').onclick=()=>{clearState(tale);go(createState(tale));};
   $('wander').onclick=()=>{if(starting)return;starting=true;ambience.start();$('title').classList.remove('on');$('title').inert=true;$('open-book').hidden=true;$('tools').hidden=false;visit({place:'hall',hour:'day',spot:0});};
   leaveWalk=async()=>{const my=++token;phase='move';await fadeOut();clearHud();await ensure(TITLE.set);if(my!==token)return;stage(TITLE);currentId=TITLE.set;$('open-book').hidden=false;$('tools').hidden=true;$('title').inert=false;$('title').classList.add('on');phase='title';starting=false;showTale();await fadeIn();};
-  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});
+  $('open-book').onclick=openBook;$('ran').onclick=showRun;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});
   offerVR();
   $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
   document.documentElement.dataset.ready='1';

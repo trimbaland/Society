@@ -12,8 +12,8 @@ const INK='#f7f0e0',GOLD='#f0cf86',DEEP='rgba(12,22,18,.93)',SERIF='Baskerville,
 // What the page is showing now, as plain text and buttons.
 function readPage(book,page){
   const text=e=>e?.textContent.trim()??'',on=id=>$(id).classList.contains('on');
-  const strip=on('note')?text($('note')):on('place')?text($('place')):'';
-  if($('title').classList.contains('on')){const tales=[...$('tales').children],on=tales.find(b=>b.getAttribute('aria-pressed')==='true');return {who:text($('season')),title:text(on)||'Ashbourne Manor',words:text($('tagline')),strip,options:[...[$('begin'),$('fresh')].filter(b=>!b.hidden).map(b=>({id:'page:'+b.id,label:text(b),press:()=>b.click()})),...tales.filter(b=>b!==on).map(b=>({id:'tale:'+b.dataset.tale,label:'Play '+text(b)+' instead',press:()=>b.click()})),{id:'page:wander',label:text($('wander')),press:()=>$('wander').click()}]};}
+  const strip=on('note')?text($('note')):$('mic')&&!$('options').hidden?text($('mic')):on('place')?text($('place')):'';
+  if($('title').classList.contains('on')){const tales=[...$('tales').children],on=tales.find(b=>b.getAttribute('aria-pressed')==='true');return {who:text($('season')),title:text(on)||'Ashbourne Manor',words:text($('tagline')),strip:strip||($('speak').hidden?'':'To speak your lines: leave VR and press Speak your lines aloud.'),options:[...[$('begin'),$('fresh')].filter(b=>!b.hidden).map(b=>({id:'page:'+b.id,label:text(b),press:()=>b.click()})),...tales.filter(b=>b!==on).map(b=>({id:'tale:'+b.dataset.tale,label:'Play '+text(b)+' instead',press:()=>b.click()})),{id:'page:wander',label:text($('wander')),press:()=>$('wander').click()}]};}
   if(book){
     const entries=[];for(const e of $('book-body').children){if(e.tagName==='H3'||!entries.length||!entries.at(-1).head)entries.push({head:e.tagName==='H3',lines:[]});entries.at(-1).lines.push({kind:e.tagName==='H3'?'head':e.className==='src'?'src':'body',text:text(e)});}
     const pages=[];for(let i=0;i<entries.length;i+=3)pages.push(entries.slice(i,i+3));const at=Math.min(page,pages.length-1);
@@ -44,14 +44,14 @@ export function createHeadset({renderer,camera,skip,speaker,onStart,onEnd,tap}){
     hands[side]={dot,line,aim:new Aim(),events:new Set(),native:false,tapped:false,touching:false,spot:new T.Vector3()};
   }
   const mark=()=>{dirty=true;};
-  const watcher=new MutationObserver(mark);for(const id of ['caption','options','title','note','place','card','fade','sound'])watcher.observe($(id),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','hidden','data-wait']});
+  const watcher=new MutationObserver(mark);for(const id of ['caption','options','title','note','place','card','fade','sound','ear','speak'])watcher.observe($(id),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','hidden','data-wait']});
 
   // ---- Drawing the card -------------------------------------------------------------------
   const lines=(g,text,width)=>flow(text,width,s=>g.measureText(s).width);
   function model(){
     const m=readPage(book,page);m.tools=m.book?[...(m.pages>1?[{id:'book:back',label:'Back',press:()=>{page=(m.page+m.pages-1)%m.pages;dirty=true;}},{id:'book:next',label:'Next',press:()=>{page=(m.page+1)%m.pages;dirty=true;}}]:[]),{id:'book:close',label:'Close',press:()=>{book=false;dirty=true;}}]
-      :[...(speaker()?[{id:'tool:on',label:'Go on',press:skip}]:[]),...($('tools').hidden?[]:[{id:'tool:book',label:'Notebook',press:()=>$('open-book').click()},{id:'tool:sound',label:$('sound').textContent,press:()=>$('sound').click()}]),{id:'tool:move',label:'Move card',press:()=>{anchor='card';}},{id:'tool:leave',label:leaving?'Sure? Leave':'Leave VR',press:()=>{if(leaving)session?.end().catch(()=>{});else{leaving=performance.now();dirty=true;}}}];
-    const at=m.book?null:speaker()?.at;m.side=at&&shot?bearing(shot,at):'';if(missing)m.strip='Hold up your hands, or pick up a controller.';else if(mute)m.strip='The sound is asleep. Pinch once to wake it.';return m;
+      :[...(speaker()?[{id:'tool:on',label:'Go on',press:skip}]:[]),...($('tools').hidden?[]:[{id:'tool:book',label:'Notebook',press:()=>$('open-book').click()},{id:'tool:sound',label:$('sound').textContent,press:()=>$('sound').click()},...($('ear').hidden?[]:[{id:'tool:ear',label:$('ear').textContent,press:()=>$('ear').click()}])]),{id:'tool:move',label:'Move card',press:()=>{anchor='card';}},{id:'tool:leave',label:leaving?'Sure? Leave':'Leave VR',press:()=>{if(leaving)session?.end().catch(()=>{});else{leaving=performance.now();dirty=true;}}}];
+    const at=m.book?null:speaker()?.at;m.side=at&&shot?bearing(shot,at):'';if(missing&&($('ear').hidden||$('ear').textContent!=='Mic on'))m.strip='Hold up your hands, or pick up a controller.';else if(mute)m.strip='The sound is asleep. Pinch once to wake it.';return m;
   }
   function draw(){
     dirty=false;const m=model(),hot=new Set([hands[main].aim.pressed?hands[main].aim.target:hands[main].aim.hover]);

@@ -2,6 +2,10 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.22.0 — speak your lines on the Quest
+
+Press **Speak your lines aloud** on the title screen and allow the microphone. When it is your turn, say one of the lines on screen, on the page or in VR. The recogniser runs on your own device (28 MB, downloaded once, only if you ask for it), and nothing you say leaves it. Tapping and pinching always work, and **Mic on** turns it off. Not yet tried on a real Quest.
+
 ## v0.20.1 — easier hands, no waiting for voices, sound that wakes
 
 After the first play on a real Quest. Choosing on the card forgives a trembling hand, a finger can press the card directly, a story starts without waiting for its recording, and a pinch wakes the sound if the headset has put it to sleep. Not yet tried again on a Quest.

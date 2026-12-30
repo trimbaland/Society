@@ -13,7 +13,8 @@ import {SHOTS,TITLE} from './staging3d.js';
 import {PLACES,HOURS,waysFrom,shotAt} from './walk.js';
 import {prop,lightProp} from './props3d.js';
 import {createAmbience} from './ambience.js';
-import {createListener,matchLine,closestLine} from './speech.js';
+import {createListener,matchLine,closestLine,hasRecogniser} from './speech.js';
+import {createEar,earPossible} from './ear.js';
 import {letterMap} from './decor.js';
 import {createVoices} from './voices.js';
 import {createHeadset} from './vr.js';
@@ -108,6 +109,7 @@ function offer(){
   phase='choose';pressed=false;options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
   const list=choicesFor(state);voices.prefetch(list.flatMap(c=>beatsReply(state.node,c.id)));for(const c of list){const b=el('button','opt',c.text);b.type='button';b.dataset.choice=c.id;b.onclick=()=>pick(c.id);options.append(b);}
   if(listener.handsFree&&micReady){handsFree();return;}
+  if(!micReady&&canHear){const b=el('button','mic',$('speak').textContent);b.type='button';b.id='speak-here';b.onclick=()=>$('speak').click();options.append(b);return;}
   if(!micReady){if(saidWhy||!micKnown)return;options.append(el('p','why','To speak your lines aloud, play in the Society app. Here, tap one.'));return;}
   const m=el('button','mic');m.type='button';m.id='mic';m.onclick=()=>{if(listener.active){listener.stop();return;}heardOnce=false;pressed=true;listener.start();};options.append(m);showEar('idle');
 }
@@ -117,22 +119,24 @@ const EAR={idle:'Speak your line',off:'Speak your line',listening:'Listening. Sa
 let pressed=false,saidWhy=false,earOn=(()=>{try{return localStorage.getItem('society-ear')!=='off';}catch{return true;}})();
 function showEar(s){if(s==='listening'&&pressed)s='ready';const m=$('mic');if(!m)return;m.textContent=EAR[s]??EAR.listening;m.classList.toggle('live',s==='ready'||s==='hearing'||s==='thinking');m.classList.toggle('open',s!=='off'&&s!=='idle');m.setAttribute('aria-pressed',String(s!=='off'&&s!=='idle'));}
 function showEarTool(){const b=$('ear');b.hidden=!(listener.handsFree&&micReady);b.textContent=earOn?'Mic on':'Mic off';b.setAttribute('aria-pressed',String(earOn));}
-$('ear').onclick=()=>{earOn=!earOn;try{localStorage.setItem('society-ear',earOn?'on':'off');}catch{}showEarTool();pressed=false;if(phase==='choose'&&!complete(state)){if(earOn)listen();else{listener.stop();showEar('off');}}};
+$('ear').onclick=()=>{earOn=!earOn;try{localStorage.setItem('society-ear',earOn?'on':'off');}catch{}showEarTool();pressed=false;if(phase==='choose'&&!complete(state)){if(earOn)listen();else{listener.stop();showEar('off');}}if(!earOn)listener.rest?.();};
 function handsFree(){
   const m=el('button','mic');m.type='button';m.id='mic';options.append(m);showEarTool();
   m.onclick=()=>{pressed=true;listen();};
   showEar(earOn?'listening':'off');if(earOn)listen();
 }
 function listen(){heardOnce=false;showEar('listening');listener.start(choicesFor(state).map(c=>c.text));}
-function heard(text,final){
-  if(phase!=='choose'||heardOnce)return true;const list=choicesFor(state),m=(pressed&&final?closestLine:matchLine)(text,list);
+function heard(text,final,noise=0){
+  if(phase!=='choose'||heardOnce)return true;const list=choicesFor(state),m=(pressed&&final?closestLine:matchLine)(text,list,{noise});
   if(m.id&&(final||m.complete)){heardOnce=true;pressed=false;listener.stop();pick(m.id,true);return true;}
-  if(final)note(m.reason==='ambiguous'?'That could be more than one line. Say a little more of it.':'I heard “'+text+'”. Try again, or tap a line.');return false;
+  if(final&&(!noise||pressed))note(m.reason==='ambiguous'?'That could be more than one line. Say a little more of it.':'I heard “'+text+'”. Try again, or tap a line.');return false;
 }
 let micReady=false,heardOnce=false;
-const listener=createListener({onText(text,final){heard(text,final);},
-  onState(on,reason){if(listener.handsFree){if(on)showEar(reason);else if(reason==='denied'||reason==='failed'){micReady=false;listener.stop();note(reason==='denied'?'The microphone is not allowed. You can switch it on in your phone’s settings for Society, or tap your lines.':'The microphone could not start. Tap your lines instead.');if(phase==='choose')offer();}return;}
-    showEar(on?'listening':'idle');if(!on)pressed=false;if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')offer();}}});
+let listener=createListener({onText(text,final){heard(text,final);},
+  onState:earState});
+function earState(on,reason){
+  if(listener.handsFree){if(on)showEar(reason);else if(reason==='denied'||reason==='failed'){micReady=false;listener.stop();note(reason==='denied'?'The microphone is not allowed. You can switch it on in this device’s settings for Society, or tap your lines.':'The microphone could not start. Tap your lines instead.');if(phase==='choose')offer();}return;}
+    showEar(on?'listening':'idle');if(!on)pressed=false;if(!on&&['not_granted','not-allowed','audio-capture','network','service-not-allowed','language-not-supported','failed'].includes(reason)){micReady=false;if(phase==='choose')offer();}}
 let micKnown=false;listener.ready.then(ok=>{micReady=ok;micKnown=true;showEarTool();if(phase==='choose')offer();});
 let noteTimer;function note(text){const n=$('note');n.textContent=text;n.classList.add('on');clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.classList.remove('on'),4200);}
 async function pick(id){
@@ -210,10 +214,22 @@ function frameVR(now,t,xrFrame){
 let filmed=null;const film=scene=>scene.traverse(o=>{for(const m of [o.material].flat())if(m&&m.blending!==T.AdditiveBlending&&o!==sheet&&!inHeadset(o))m.toneMapped=true;}),inHeadset=o=>{for(let p=o;p;p=p.parent)if(p===vr.root)return true;return false;};
 async function offerVR(){
   let flat=null;vr=createHeadset({renderer,camera,skip:()=>line?.done(),speaker:()=>line?{at:line.who?.actor.position??null}:null,tap:()=>ambience.tap(),
-    onStart(){flat={map:renderer.toneMapping,near:camera.near};renderer.toneMapping=T.CustomToneMapping;camera.near=.08;filmed=null;for(const a of [...actors.values()].map(a=>a.actor).concat([...sets.values()].map(q=>q.scene)))setLighter(a,true);listener.stop();if($('book').open){$('book').close();}},
+    onStart(){flat={map:renderer.toneMapping,near:camera.near};renderer.toneMapping=T.CustomToneMapping;camera.near=.08;filmed=null;for(const a of [...actors.values()].map(a=>a.actor).concat([...sets.values()].map(q=>q.scene)))setLighter(a,true);if(!listener.handsFree)listener.stop();if($('book').open){$('book').close();}},
     onEnd(){renderer.xr.enabled=false;renderer.toneMapping=flat.map;camera.near=flat.near;for(const a of [...actors.values()].map(a=>a.actor).concat([...sets.values()].map(q=>q.scene)))setLighter(a,false);voices.from=null;sheet.scale.setScalar(1);sheet.rotation.order='XYZ';resize();aim(shot,true);showVR();}});vr.go(shot,true);
-  const buttons=[$('enter-vr'),$('vr')],showVR=()=>{for(const b of buttons)b.hidden=false;};if(!await vr.supported())return;showVR();
+  const buttons=[$('enter-vr'),$('vr')],showVR=()=>{for(const b of buttons)b.hidden=false;},able=await vr.supported();offerEar(able);if(!able)return;showVR();
   for(const b of buttons)b.onclick=async()=>{if(inVR())return;ambience.start();try{await vr.start();}catch(e){note('VR could not start: '+e.message);}};
+}
+// Speaking the lines where the browser cannot listen by itself, or where it could not in a headset. The player asks for it once,
+// on the page, since a headset may not be able to show the question about the microphone during play.
+let canHear=false;
+async function offerEar(headset){
+  if(globalThis.SocietyMic||!earPossible()||hasRecogniser()&&!headset)return;const b=$('speak'),say=t=>{b.textContent=t;const h=$('speak-here');if(h)h.textContent=t;};canHear=true;b.hidden=false;let busy=false;
+  const on=async again=>{if(busy)return;busy=true;say('Getting ready to listen…');
+    const ear=createEar({onText:(...a)=>heard(...a),onState:earState,onProgress:k=>say(`Getting ready to listen… ${k}%`)});
+    try{await ear.setup();if(listener.active)listener.stop();listener=ear;canHear=false;micReady=micKnown=true;b.hidden=true;if(!again){earOn=true;try{localStorage.setItem('society-speak','on');localStorage.setItem('society-ear','on');}catch{}note('Listening is on. When it is your turn, say one of the lines.');}else if(!earOn)ear.rest();showEarTool();if(phase==='choose'&&!complete(state))offer();}
+    catch(e){busy=false;ear.rest();say('Speak your lines aloud');note(e?.name==='NotAllowedError'?'The microphone is not allowed. You can allow it for this page in the browser, or choose your lines by hand.':'Listening could not start. Choose your lines by hand.');}};
+  b.onclick=()=>{ambience.start();note('What you say stays on this device. The first time downloads 28 MB.');on();};
+  let asked=false;try{asked=localStorage.getItem('society-speak')==='on'&&(await navigator.permissions.query({name:'microphone'})).state==='granted';}catch{}if(asked)on(true);
 }
 function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture?.(e.pointerId);});
   cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.hypot(dx,dy);if(d.m<8)return;const s=camera.fov*Math.PI/180/innerHeight*1.15;look.ty=Math.max(-2.4,Math.min(2.4,look.ty+dx*s));look.tp=Math.max(-.8,Math.min(.8,look.tp+dy*s));});

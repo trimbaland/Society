@@ -14,8 +14,13 @@ class Line(SimpleHTTPRequestHandler):
         d=pathlib.Path(self.translate_path(self.path)).read_bytes();a,b=int(m[1]),int(m[2]);part=d[a:b+1]
         self.send_response(206);self.send_header('Content-Type','audio/mpeg');self.send_header('Content-Range',f'bytes {a}-{a+len(part)-1}/{len(d)}');self.send_header('Content-Length',str(len(part)));self.end_headers();self.wfile.write(part)
 server=ThreadingHTTPServer(('127.0.0.1',0),Line);server.daemon_threads=True;threading.Thread(target=server.serve_forever,daemon=True).start()
-WATCH="""window.seen=[];setInterval(()=>{if(document.documentElement.dataset.ready!=='1'||ashbourne.get().phase!=='speak')return;const p=document.querySelector('.said:not(.mine) .words')?.textContent,now=performance.now();if(!p)return;
- let s=seen.at(-1);if(s?.text!==p)seen.push(s={text:p,at:now,heard:null});if(s.heard===null&&ashbourne.voice()>.03){s.heard=now-s.at;setTimeout(()=>ashbourne.skip(),300);}},30)"""
+# Notes when each caption appears and when its recording is truly started, as both happen: a slow test machine can stall for a second and miss a short line.
+WATCH="""window.seen=[];window.starts=[];
+ const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(when,from,length){
+  if(length){const d=this.buffer.getChannelData(0),r=this.buffer.sampleRate;let peak=0;for(let i=Math.floor(from*r),n=Math.min(d.length,i+length*r);i<n;i++)peak=Math.max(peak,Math.abs(d[i]));if(peak>.03&&this.context.state==='running')starts.push(performance.now());}
+  return start.apply(this,arguments);};
+ new MutationObserver(()=>{if(document.documentElement.dataset.ready!=='1'||ashbourne.get().phase!=='speak')return;const p=document.querySelector('.said:not(.mine) .words')?.textContent;if(p&&seen.at(-1)?.text!==p)seen.push({text:p,at:performance.now(),heard:null});}).observe(document,{subtree:true,childList:true,characterData:true});
+ setInterval(()=>{const s=seen.at(-1);if(!s||s.heard!==null||!starts.length)return;s.heard=Math.max(0,starts.shift()-s.at);starts.length=0;setTimeout(()=>ashbourne.skip(),300);},30);"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('SOCIETY_CHROMIUM') or None,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     for story in ([sys.argv[sys.argv.index('--story')+1]] if '--story' in sys.argv else ('story','valuation','entertainment')):

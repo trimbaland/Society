@@ -1,3 +1,12 @@
+# Development checkpoint 0.20.1 — fixes from the first play on a real Quest (30 December 2026)
+
+Ollie's report: choosing was very hard; "Calling the cast" stayed up for ages; then there was no sound at all. The simulated headset had passed all of it, with a perfectly still hand, a local server and a browser that never puts sound to sleep.
+
+- Choosing (`src/aim.js`): the headset's own pinch (hand button and select events) replaces our fingertip distances, which remain only where a browser gives nothing else. The point is steadied, the nearest button is taken, the button is the one pointed at longest just before the pinch, and a short loss of tracking is forgiven. A finger can press the card itself. The card is nearer, its buttons taller, one hand points at a time, and Leave VR asks twice.
+- Waiting: Begin waited for up to 7.6 MB for The Invitation and another 8 to 9 MB for the other stories, while the offline copy fetched all 26 MB alongside. Lines are now fetched singly (HTTP ranges; `src/tape.js` cuts The Invitation's MP3 by time), the full recording is kept after 30 seconds of play, and long black screens say what is happening. The story's first room is built before the title.
+- Sound: the most likely cause is that The Invitation was decoded whole, about 90 MB, and a failure was silent; it was not reproduced off the device. Lines are now decoded singly, every press and pinch wakes sleeping sound, and both a sleeping sound system and a voice that cannot be loaded are announced.
+- `tools/xr_sim.js` now trembles, dips and pinches as a Quest reports it; even-numbered parts of `xr_play_qa.py` have fingertips only. Still NOT RUN on a Quest.
+
 # Development checkpoint 0.20.0 — voices for The Entertainment (30 December 2026)
 `tools/build_voices_ming.py entertainment` speaks each line with Ming-3.0-tts-0.5B (MIT), from one reference clip per person in `tools/voices/`, and writes `assets/audio/Entertainment-Voices-2.mp3` and `story/entertainment-voices.js`. Clips are cached in `.voices/`, so only changed lines are spoken again. `tests/entertainment.test.js` fails if a line's words change without a new clip. The Valuation still uses Kokoro.
 

@@ -20,7 +20,8 @@ try:
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.environ.get('SOCIETY_CHROMIUM') or None,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         g=b.new_context(viewport={'width':1400,'height':700},service_workers='block').new_page();errs=[]
-        g.add_init_script(path=str(ROOT/'tools/xr_sim.js'));g.goto(SITE+'manifest.webmanifest')
+        g.add_init_script(path=str(ROOT/'tools/xr_sim.js'));g.add_init_script(f"if(globalThis.xrSim)xrSim.bare={'true' if PART%2==0 else 'false'}") # half the parts have only fingertips to go by
+        g.goto(SITE+'manifest.webmanifest')
         g.evaluate("""async ([r,story])=>{const c=await import('./src/core.js'),s=await import('./src/save.js');let x=c.createState(story);for(const id of r)x=c.choose(x,id);if(r.length)s.saveState(x);}""",[ROUTE[:FROM],STORY])
         g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
         g.goto(SITE,wait_until='load')
@@ -59,12 +60,12 @@ try:
             n=q['node'];at=g.evaluate('n=>import("./src/staging3d.js").then(m=>m.SHOTS[n])',n);e=at['eye'];h=s['head']
             check('Eyes are at the scene\'s viewpoint: '+n,abs(h[0]-e[0])<.36 and abs(h[2]-e[2])<.36 and abs(h[1]-e[1])<.13,(h,e))
             d=[at['look'][0]-e[0],at['look'][2]-e[2]];l=(d[0]**2+d[1]**2)**.5;check('The player faces the scene: '+n,(s['forward'][0]*d[0]+s['forward'][2]*d[1])/l>.9,s['forward'])
-            check('Nothing in the room hides the card: '+n,not s['hidden'],s['hidden']);q=get();weights[n]={'set':q['set'],'calls':q['calls'],'triangles':q['triangles'],'drawn':q['drawn']}
+            check('The sound is awake: '+n,'asleep' not in s['strip'],s['strip']);check('Nothing in the room hides the card: '+n,not s['hidden'],s['hidden']);q=get();weights[n]={'set':q['set'],'calls':q['calls'],'triangles':q['triangles'],'drawn':q['drawn']}
             if n in SHOTS:picture(n)
             if i==4:
-                press('tool:book');step(4);check('Notebook opens in the headset',vr()['book']);picture('notebook');press('book:close');step(3);check('Notebook closes',not vr()['book'])
+                s=vr();g.evaluate('([p,e])=>{xrSim.poke("right",p,e);xrSim.drop("right");xrSim.step(2)}',[s['targets']['tool:book'],s['head']]);step(4);check('A finger put to the card opens the notebook',vr()['book']);picture('notebook');press('book:close');step(3);check('Notebook closes',not vr()['book'])
             if i==6: # leave and come back in the middle of the story
-                press('tool:leave');g.wait_for_timeout(300);check('Leaving VR returns to the flat game',vr() is None and get()['node']==n);g.click('#vr');g.wait_for_function('ashbourne.vr()');step(80);check('Coming back keeps the place',get()['node']==n)
+                press('tool:leave');step(3);check('Leaving asks first',vr() is not None);press('tool:leave');g.wait_for_timeout(300);check('Leaving VR returns to the flat game',vr() is None and get()['node']==n);g.click('#vr');g.wait_for_function('ashbourne.vr()');step(80);check('Coming back keeps the place',get()['node']==n)
             press('opt:'+choice,'left' if i%2 else 'right');check('Choice accepted by hand: '+n,get()['phase']!='choose',get())
         if PART==PARTS:
           q=until(lambda q:q['phase']=='end','the ending');step(10);s=vr();check('An ending is reached',q['node']==LAST,q);check('The ending offers another play','opt:Play again' in s['targets'],s['targets']);picture('ending')

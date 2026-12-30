@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createState,choose,complete,choicesFor,validateContent,endingOf,encodeSave,decodeSave,nodeOf,beatsBefore,beatsReply,leadOf,factList} from '../src/core.js';
 import {STORIES,packWith} from '../story/index.js';
 import {ENTERTAINMENT} from '../story/entertainment.js';
+import {ENTERTAINMENT_VOICES} from '../story/entertainment-voices.js';
 import {SHOTS} from '../src/staging3d.js';
 import {STAND_INS} from '../src/standin.js';
 import {matchLine} from '../src/speech.js';
@@ -49,7 +51,14 @@ test('every choice can be spoken aloud without being taken for another',()=>{
   for(const [id,n] of Object.entries(NODES))for(const c of n.choices)assert.equal(matchLine(c.text.toUpperCase(),n.choices).id,c.id,id+'/'+c.id);
   for(const who of [...Object.keys(ENTERTAINMENT.PEOPLE)])assert.ok(STAND_INS[who],who);
 });
+test('every line has its own clip, spoken from the words now in the script',()=>{
+  const V=ENTERTAINMENT_VOICES,tape=readFileSync(new URL('../assets/audio/'+V.file,import.meta.url)),all=[];
+  for(const [id,n] of Object.entries(NODES)){SCRIPT[id].before.forEach((b,i)=>all.push([`${id}.b${i}`,b.who,b.text]));all.push([id,n.speaker,n.line]);for(const [c,l] of Object.entries(SCRIPT[id].replies))l.forEach((b,i)=>all.push([`${id}.${c}.${i}`,b.who,b.text]));}
+  assert.equal(tape.length,V.bytes);assert.deepEqual(Object.keys(V.lines),all.map(x=>x[0]));let end=0;
+  for(const [key,who,text] of all){const [at,size,mark]=V.lines[key];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices_ming.py: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
+  assert.equal(end,tape.length);
+});
 test('a saved place is replayed, and the story works offline',()=>{
   const s=go(start(),idle.slice(0,9));assert.deepEqual(decodeSave(encodeSave(s),'entertainment'),s);assert.ok(factList(s).every(f=>f.title&&f.body));
-  assert.ok(readFileSync(new URL('../sw.js',import.meta.url),'utf8').includes('story/entertainment.js'));
+  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const f of ['story/entertainment.js','story/entertainment-voices.js','assets/audio/'+ENTERTAINMENT_VOICES.file])assert.ok(sw.includes(`'./${f}'`),f);
 });

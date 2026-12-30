@@ -2,6 +2,10 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.20.0 — The Entertainment is voiced
+- Every line of **The Entertainment** is now spoken, Olivant's thoughts included, by Ming, a free, open speech model run offline (`tools/build_voices_ming.py`), so nothing is sent to a paid service. The Invitation and The Valuation keep the voices they had.
+- The voices have been checked by machine, not by ear, and not yet tried on a real phone or Quest.
+
 ## v0.19.0 — six new places, and a walk round the house
 - New rooms: the **kitchen** below stairs, the **billiard room**, the **Blue Room** (a guest bedroom, by day and by night) and the **conservatory**. New grounds: the **walled garden** with its vinery, and the **lake** with a round temple, landing stage and boat.
 - **Look round the house** on the title screen walks you through all twelve places, new and old, door by door, by daylight or after dark, on a phone, a computer or in VR.
@@ -18,7 +22,7 @@ An original, single-player social intrigue game prototype set in an English mano
 ## v0.17.0 — a third story: The Entertainment
 - The title screen now offers three stories. In **The Entertainment** you are Olivant Tremble, who has come to stage a parlour murder over Hallowe'en weekend, 1924, in a house that they have never visited and know by heart. Seven parts were posted. Eight have arrived.
 - Five chapters, 29 scenes including four endings, in the same rooms with the same household, on a phone, a computer or in VR.
-- Not voiced yet: the device's own speech reads the lines where it can, and captions carry them otherwise. Not yet tried on a real phone or Quest.
+- Voiced from v0.20.0. Not yet tried on a real phone or Quest.
 
 ## v0.16.0 — a second story: The Valuation
 - The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
@@ -157,7 +161,7 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 
 ## Architecture
 
-- story/index.js — the list of stories; story/valuation.js and story/entertainment.js are the second and third, and story/valuation-voices.js (generated) says where each of its clips starts.
+- story/index.js — the list of stories; story/valuation.js and story/entertainment.js are the second and third, and story/valuation-voices.js and story/entertainment-voices.js (generated) say where each of their clips starts.
 - story/content.js — the first story: original authored dialogue, nodes, choices, requirements, effects and ending definitions.
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.

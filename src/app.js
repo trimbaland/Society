@@ -1,5 +1,5 @@
 import {beatsBefore,beatsReply,createState,nodeOf,choicesFor,choose,complete,endingOf,factList,promiseList,leadOf} from './core.js';
-import {CHAPTERS,PEOPLE,LETTER_QUOTE} from '../story/content.js';
+import {STORIES,PACKS} from '../story/index.js';
 import {loadState,saveState,clearState} from './save.js';
 import {createPerformance} from './performance.js';
 const $=id=>document.getElementById(id);
@@ -18,12 +18,13 @@ const performer=createPerformance({choices:()=>state?choicesFor(state):[],choose
 function home(){
   performer.leave();notify();saveFailed=false;state=null;mode=null;root.replaceChildren();$('journal-button').hidden=true;$('reset-save').hidden=true;
   const hero=el('section','hero'),copy=el('div','hero-copy'),visual=el('figure','hero-visual');
-  const story=loadState('story').state,slice=loadState('slice').state;
-  add(copy,el('p','eyebrow','Summer 1924'),el('h1',null,'Ashbourne Manor'),el('p','tagline','An invitation is rarely a kindness.'),el('p',null,'A weekend in an English country house. A dying patriarch, an unsettled inheritance, and a guest who has yet to decide where his loyalties lie.'));
+  const slice=loadState('slice').state;
+  add(copy,el('p','eyebrow','Three stories, 1924'),el('h1',null,'Ashbourne Manor'));
+  for(const [id,p] of Object.entries(STORIES)){const saved=loadState(id).state,row=el('div','start-actions');add(row,button(saved.revision?p.resume:id==='story'?'Begin the weekend':'Begin '+p.name,'primary',()=>start(id)));add(copy,el('p','eyebrow tale',p.season),el('h2',null,p.name),el('p','tagline',p.tagline),el('p',null,p.about),row);}
   const actions=el('div','start-actions');
-  add(actions,button(story.revision?'Continue the weekend':'Begin the weekend','primary',()=>start('story')),button(slice.revision?'Continue the library excerpt':'Play the library excerpt','secondary',()=>start('slice')));
+  add(actions,button(slice.revision?'Continue the library excerpt':'Play the library excerpt','secondary',()=>start('slice')));
   const xr=el('a','secondary','Explore the 3D library');xr.href='./library.html';actions.append(xr);copy.append(actions);
-  const a=el('p','small',portable?'Portable offline review. Keep both HTML files together for the 3D view. File-origin saves vary by browser.':'Short narrative prototype with five abbreviated chapters. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
+  const a=el('p','small',portable?'Portable offline review. Keep both HTML files together for the 3D view. File-origin saves vary by browser.':'Three short stories of five chapters each. None needs the others. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
   add(visual,el('figcaption',null,'A letter, an invitation and a choice.'));
   add(hero,copy,visual);root.append(hero);
 }
@@ -35,11 +36,11 @@ function action(id){
   }catch(e){notify(e.message);}
 }
 function render(){
-  const n=nodeOf(state),ch=CHAPTERS[n.chapter-1],finished=complete(state);
+  const pack=PACKS[mode],{CHAPTERS,PEOPLE}=pack,n=nodeOf(state),ch=CHAPTERS[n.chapter-1],finished=complete(state);
   $('journal-button').hidden=false;$('reset-save').hidden=false;root.replaceChildren();
   const grid=el('div','story-grid'),rail=el('aside','rail'),scene=el('article','scene');
-  add(rail,el('p','eyebrow',mode==='slice'?'Library excerpt':'The weekend'),el('p','chapter-title',ch.title));
-  if(mode==='story'){
+  add(rail,el('p','eyebrow',mode==='slice'?'Library excerpt':mode==='story'?'The weekend':pack.name),el('p','chapter-title',ch.title));
+  if(mode!=='slice'){
     const progress=el('ol','progress-list');for(const chapter of CHAPTERS){const li=el('li',chapter.id===n.chapter?'current':chapter.id<n.chapter?'past':'');if(chapter.id===n.chapter)li.setAttribute('aria-current','step');add(li,el('span',null,'Chapter '+chapter.id),document.createTextNode(chapter.title));progress.append(li);}rail.append(progress);
   }
   add(rail,el('p','save-status',saveFailed?'Progress is not saved.':state.revision?'Progress saved locally after each choice.':'Progress will save after each choice.'));
@@ -49,8 +50,8 @@ function render(){
   talk([...(last?beatsReply(last.node,last.choice):[]),...beatsBefore(state)],'beats');
   const person=PEOPLE[n.speaker],sr=el('div','speaker-row'),initial=el('div','initial',person.name.split(' ').map(x=>x[0]).slice(0,2).join(''));
   initial.setAttribute('aria-hidden','true');const ident=el('div');add(ident,el('div','speaker',person.name),el('div','speaker-role',person.role));add(sr,initial,ident);scene.append(sr);
-  if(state.node==='letter_read'){
-    const paper=el('blockquote','evidence-paper');add(paper,el('p','eyebrow','Private & confidential'),el('p','paper-quote',LETTER_QUOTE),el('p','small','This copy has no visible signature. It is an allegation, not proof.'));scene.append(paper);
+  if(state.node===pack.letter.node){
+    const paper=el('blockquote','evidence-paper');add(paper,el('p','eyebrow',pack.letter.heading??'Private & confidential'),el('p','paper-quote',pack.letter.quote),el('p','small',pack.letter.note));scene.append(paper);
   }else scene.append(el('p','line',n.line));
   if(finished){
     if(endingOf(state))scene.append(el('p','ending-title',endingOf(state).subtitle));
@@ -73,6 +74,7 @@ function drawJournal(){
     const facts=factList(state);if(!facts.length)out.append(el('p','muted','Nothing has been recorded yet.'));
     for(const f of facts)entry(f.title,f.body,f.kind+' • Source: '+f.source);
   }else if(tab==='people'){
+    const {PEOPLE,NODES}=PACKS[mode],importedNodeSpeaker=id=>NODES[id]?.speaker;
     // Do not reveal private motives or hidden suspicion.
     const speakers=new Set(state.trace.map(x=>importedNodeSpeaker(x.node)));speakers.add(nodeOf(state).speaker);
     for(const id of speakers){if(id&&id!=='narrator'&&PEOPLE[id]){const v=state.trust[id]??0;entry(PEOPLE[id].name,PEOPLE[id].role,v>0?'Your exchanges have been cordial.':v<0?'Your exchanges have been uneasy.':'You have little sense of their disposition.');}}
@@ -82,8 +84,6 @@ function drawJournal(){
     for(const p of entries)entry(p.title,p.body,'Status: '+p.status);
   }else entry('What next?',leadOf(state));
 }
-import {NODES} from '../story/content.js';
-const importedNodeSpeaker=id=>NODES[id]?.speaker;
 $('journal-button').addEventListener('click',openJournal);
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>$(b.dataset.close).close());
 for(const b of journal.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>{tab=b.dataset.tab;drawJournal();});

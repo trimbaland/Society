@@ -2,10 +2,11 @@
 // Materials and joinery come from kit3d.js; all static light is solved offline (tools/bake_scenes.py).
 import {texture,envelopeMap} from './decor.js';
 import {Kit,lin,wrap,setKey,assemble,captureSet} from './kit3d.js';
+import {kitchen,billiard,bedroom,conservatory,walled,lake,clubchair} from './places3d.js';
 export {setKey,captureSet};
 const T=globalThis.THREE,PI=Math.PI;
-const rect=(x0,z0,x1,z1,t=.036)=>({at:[x0,z0,x1,z1],floor:[Math.round((x1-x0)/t),Math.round((z1-z0)/t)],probe:[Math.max(2,Math.round(x1-x0)),Math.max(2,Math.round(z1-z0))]});
-function common(k,night){
+export const rect=(x0,z0,x1,z1,t=.036)=>({at:[x0,z0,x1,z1],floor:[Math.round((x1-x0)/t),Math.round((z1-z0)/t)],probe:[Math.max(2,Math.round(x1-x0)),Math.max(2,Math.round(z1-z0))]});
+export function common(k,night){
   k.photo('bluew','bluew',{avg:'#a9b6c9',rough:.14,f0:.06});k.glow('bulb','#ffcf7a',5);k.mats.set('emberBed',{map:wrap(k.img.embers),color:[7,2.6,1.2],glow:true});
   k.mats.set('dial',{map:texture((g,w,h)=>{g.fillStyle='#f3ead2';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.fillStyle='#1c1712';g.font='600 '+w*.115+'px Georgia';g.textAlign='center';g.textBaseline='middle';['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((t,i)=>{g.save();g.rotate(i*PI/6);g.fillText(t,0,-w*.385);g.restore();});g.lineCap='round';g.strokeStyle='#15110d';for(const [a,l,q] of night?[[PI*2*(10.7/12),.20,.030],[PI*2*.70,.31,.020]]:[[PI*2*(10.25/12),.20,.030],[PI*2*.25,.31,.020]]){g.lineWidth=w*q;g.beginPath();g.moveTo(0,0);g.lineTo(Math.sin(a)*w*l,-Math.cos(a)*w*l);g.stroke();}},256,256),color:[1,1,1],bounce:[.7,.65,.5],rough:.25,f0:.05});k.mats.get('dial').map.encoding=T.LinearEncoding;
 }
@@ -78,7 +79,7 @@ function library(k,night){
   // The writing table and everything the scene needs on it.
   const dx=-.35,dz=-.32;k.soft(dx,.765,dz,1.76,.055,.96,'burl');k.box(dx,.728,dz,1.80,.022,1.0,'gold');k.box(dx,.64,dz,1.60,.16,.80,'mahogany');for(const x of [-.72,.72])for(const z of [-.34,.34]){k.lathe(dx+x,0,dz+z,[[.035,0],[.055,.04],[.030,.09],[.045,.30],[.062,.48],[.075,.60]],'mahogany',14);k.lathe(dx+x,.56,dz+z,[[.068,0],[.085,.03],[.080,.08],[.060,.10]],'gold',14);}for(const x of [-.5,0,.5]){k.on('north',dz+.405,dx).panel(x-.22,x+.22,.585,.70,'mahogany','gold','burl');k.add(k.unit.ring,'brass',dx+x,.63,dz+.43,.026,.026,.026);}
   k.soft(dx,.800,dz+.02,1.45,.012,.72,'greenLeather');k.soft(dx,.812,dz+.17,.92,.018,.56,'leather');k.tableLamp(-1.02,.793,-.58,night?.50:.12,1.12);k.put('saucer',dx-.47,.812,dz+.13);k.put('cup',dx-.47,.818,dz+.13,-.55);k.bookPile(dx+.58,.806,dz-.12,2,.10);k.lathe(dx+.34,.806,dz-.36,[[.05,0],[.055,.02],[.035,.05],[.035,.06]],'silver',14);k.box(dx-.05,.812,dz-.36,.30,.022,.05,'brass');k.photoFrame(dx-.36,.806,dz-.34,1,.25,.9);k.put('specs',dx+.24,.822,dz+.05,.6,.95);k.put('candle1',dx+.74,.806,dz-.34,0,.72);
-  const red='#6f1a1e';k.put('easychair',-1.95,0,1.75,.75,1.0,{dye:red});k.put('fauteuil',2.55,0,.95,-.75,1.12,{dye:red});k.put('canape',2.7,0,-1.85,-.55,[1.1,1.25,1.1],{dye:red});k.put('canape',-5.7,0,0,PI/2,[1.15,1.25,1.15],{dye:red});k.put('cushion1',2.40,.62,-1.95,-.4,.70,{tint:'#b99a62'});k.put('cushion2',-5.65,.62,.55,1.5,.8,{tint:'#b99a62'});k.put('tilttop',1.95,0,-.95,.2,[.42,.72,.42]);k.flowers(1.95,.725,-.95,'hydP',.62);k.put('bust',-3.4,1.05,2.95,2.2,1);k.lathe(-3.4,0,2.95,[[.24,0],[.24,.08],[.19,.12],[.18,.92],[.23,.98],[.23,1.05]],'marbleGreen',26);k.put('fauteuil',-5.0,0,2.35,2.6,1.12,{dye:red});
+  const red='#6f1a1e';clubchair(k,-1.95,1.75,.75);k.put('fauteuil',2.55,0,.95,-.75,1.12,{dye:red});k.put('canape',2.7,0,-1.85,-.55,[1.1,1.25,1.1],{dye:red});k.put('canape',-5.7,0,0,PI/2,[1.15,1.25,1.15],{dye:red});k.put('cushion1',2.40,.62,-1.95,-.4,.70,{tint:'#b99a62'});k.put('cushion2',-5.65,.62,.55,1.5,.8,{tint:'#b99a62'});k.put('tilttop',1.95,0,-.95,.2,[.42,.72,.42]);k.flowers(1.95,.725,-.95,'hydP',.62);k.put('bust',-3.4,1.05,2.95,2.2,1);k.lathe(-3.4,0,2.95,[[.24,0],[.24,.08],[.19,.12],[.18,.92],[.23,.98],[.23,1.05]],'marbleGreen',26);k.put('fauteuil',-5.0,0,2.35,2.6,1.12,{dye:red});
   k.put('chess',-5.0,.735,-1.95,.3,.9);k.lathe(-5.0,0,-1.95,[[.24,0],[.05,.07],[.04,.55],[.10,.68],[.36,.70],[.36,.735]],'mahogany',22);
   k.lathe(3.6,0,2.4,[[.26,0],[.06,.06],[.04,.30],[.09,.42],[.03,.50],[.03,.56]],'mahogany',18);k.add(new T.SphereGeometry(.28,36,24),'globe',3.6,.86,2.4,1,1,1,.35,1.4,0);k.add(k.unit.ring,'brass',3.6,.86,2.4,.32,.32,.25,PI/2);k.add(k.unit.ring,'brass',3.6,.86,2.4,.31,.31,.22,0,.4);
   k.palm(3.95,0,-3.25,1.05,'delft');k.palm(-7.3,0,3.4,1.15);k.lathe(1.15,0,2.95,[[.20,0],[.05,.05],[.035,.5],[.22,.60],[.22,.62]],'mahogany',18);k.decanter(1.10,.62,2.92);k.decanter(1.22,.62,3.02,.86);k.put('goblet',1.02,.62,3.05,0,.55);
@@ -115,14 +116,14 @@ function study(k,night){
   k.on('north',-D/2).picture('pastoral',0,2.38,1.18,1.30,{fw:.15,crest:true});k.box(0,.46,-D/2+.24,1.25,.92,.42,'burl',0,.9);k.put('bust',0,.93,-D/2+.26,0,.9);
   const x=.55,z=-1.05;k.soft(x,.755,z,2.05,.05,1.02,'burl');k.box(x,.725,z,2.08,.02,1.05,'gold');k.soft(x,.785,z,1.62,.012,.70,'greenLeather');for(const s of [-1,1]){k.box(x+s*.72,.37,z,.54,.74,.90,'mahogany',0,.9);const F=k.on('north',z+.45,x+s*.72);for(let i=0;i<3;i++){F.panel(-.25,.25,.08+i*.215,.27+i*.215,'mahogany','gold','burl');for(const q of [-.1,.1])k.ball(x+s*.72+q,.175+i*.215,z+.472,.013,.013,.013,'gold');}}k.box(x,.66,z,.92,.12,.88,'mahogany');
   k.soft(x-.05,.795,z+.12,.36,.010,.26,'white');k.box(x-.02,.801,z+.13,.30,.003,.21,'linen',.08);k.box(x+.38,.80,z+.10,.24,.035,.32,'parcel',.2);k.cyl(x+.38,.822,z+.10,.022,.008,'seal');k.tableLamp(x-.76,.79,z-.18,.16,1.08);k.lathe(x+.72,.79,z-.22,[[.05,0],[.055,.02],[.035,.05],[.035,.06]],'silver',14);k.box(x+.18,.80,z-.26,.30,.035,.05,'brass');k.bookPile(x-.46,.79,z+.27,4,.1);k.photoFrame(x+.52,.79,z-.32,3,-.3,1);k.photoFrame(x-.30,.79,z-.34,0,.2,.9);k.put('specs',x+.12,.800,z+.18,.4,.95);k.put('horse',x+.86,.79,z+.05,-.5,.75);
-  const g='#2f5a3f';k.put('easychair',x,0,z-.86,0,1.02,{dye:'#6d1f1c'});k.put('fauteuil',-.95,0,.85,2.5,1.08,{dye:g});k.put('easychair',2.3,0,2.1,-2.4,1,{dye:g});k.put('canape',-2.75,0,2.3,PI/2,[.8,1.15,1],{dye:g});k.put('cushion1',-2.72,.60,2.75,1.5,.7,{tint:'#c0a060'});
+  const g='#2f5a3f';clubchair(k,x,z-.86);k.put('fauteuil',-.95,0,.85,2.5,1.08,{dye:g});clubchair(k,2.3,2.1,-2.4,'greenLeather');k.put('canape',-2.75,0,2.3,PI/2,[.8,1.15,1],{dye:g});k.put('cushion1',-2.72,.60,2.75,1.5,.7,{tint:'#c0a060'});
   {const F=k.on('west',-W/2,-.6);F.chimney(0,1.72,1.34,{depth:.26,lit:.75});F.picture('pLand',0,2.55,1.7,1.25,{fw:.15,crest:true});for(const s of [-1,1]){k.put('candle1',...F.p(s*.66,1.40,.26),PI/2,.95);k.put('delft',...F.p(s*.36,1.40,.24),s,.6);}k.clock(...F.p(0,1.40,.24),PI/2,.72);k.put('wickerbasket',...F.p(1.35,0,.55),.4,1.9);for(const a of [-.05,.05,0])k.add(k.unit.cyl,'charlog',...F.p(1.35+a,.30,.55+a),.05,.40,.05,.2,0,a*3);}
   {const S=k.on('south',D/2);S.door(1.5,'mahogany');S.picture('stillLife',-1.2,2.35,1.05,1.32,{fw:.13});}k.on('east',W/2).picture('portrait',2.2,2.4,.95,1.18,{fw:.13});k.chandelier(0,2.95,.2,.54,8,0,1.0);k.palm(2.85,0,-2.95,1.0,'delft');k.lathe(2.9,0,1.35,[[.24,0],[.05,.06],[.035,.5],[.27,.60],[.27,.63]],'mahogany',20);k.decanter(2.86,.63,1.30);k.put('goblet',2.98,.63,1.40,0,.5);k.box(2.80,.634,1.50,.26,.010,.20,'news',.4);
   return {W,D,H,rect:rect(-W/2,-D/2,W/2,D/2,.032)};
 }
 // White and gold rococo panelling hung with pale green silk.
 function drawing(k,night){
-  common(k,night);const W=10.2,D=8.8,H=5.2;k.silk('silkWall','damask','#5f7f5c','#b4c79a',{relief:3.2});k.silk('drape','damask','#6a8a63','#bccd9e');k.silk('silk','brocade','#7d9a7c','#d6dfbb');k.photo('aubusson','aubusson',{tint:[.92,.88,.80],avg:'#b9a68a',rough:.95,relief:1.6,floor:true});
+  common(k,night);const W=10.2,D=8.8,H=5.2;k.silk('silkWall','damask','#5f7f5c','#b4c79a',{relief:3.2});k.silk('drape','damask','#6a8a63','#bccd9e');k.silk('silk','brocade','#7d9a7c','#d6dfbb');k.photo('aubusson','aubusson',{tint:[.92,.88,.80],avg:'#b9a68a',rough:.95,relief:1.6,floor:true,pile:true});
   const win=[-2.75,0,2.75].map(c=>({c,w:1.6,y0:.25,y1:3.85}));k.floor(-W/2,W/2,-D/2,D/2,'parquetV',1.2);k.sheet('ceiling',H,-W/2,W/2,-D/2,D/2,'plaster',2,.35);k.sheet('ceiling',H-.012,-1.45,1.45,-1.45,1.45,'rose',1,.4,true);for(const s of [-1,1]){k.box(0,H-.02,s*3.2,8,.05,.06,'gold');k.box(s*4.0,H-.02,0,.06,.05,6.4,'gold');for(const e of [-1,1]){const a=.9,g=new T.PlaneGeometry(a,a);k.add(g,'corner',s*(4.0-a/2-.04),H-.03,e*(3.2-a/2-.04),1,1,1,PI/2,0,s>0?(e>0?PI:-PI/2):(e>0?PI/2:0));}}
   const TOP=H-.58;for(const [f,at,L,n] of [['north',-D/2,W,5],['south',D/2,W,5],['west',-W/2,D,4]]){const b=L/n,mid=n%2?0:b/2;k.skin(f,at,-L/2,L/2,0,TOP,'drawingWall',b*3,mid);k.sheet(f,at,-L/2,L/2,TOP,H,'ivory',1,.6);
     // Pilasters, rails and skirting stand proud of the silk.
@@ -177,9 +178,17 @@ export const SETS={
   study_day:{build:study,night:false,sun:[1.5,.74,-.25],sunPower:6,window:1.6,fill:1.0,gain:1.55,shaft:.045},
   drawing_day:{build:drawing,night:false,sun:[1.5,.80,.32],sunPower:6,window:1.0,fill:.8,gain:1.05,shaft:.028},
   drawing_night:{build:drawing,night:true,sun:null,window:.05,fill:.7,gain:1.25},
-  terrace_day:{build:terrace,night:false,sun:[-1.0,.62,-.62],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0}
+  terrace_day:{build:terrace,night:false,sun:[-1.0,.62,-.62],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0},
+  // places3d.js
+  kitchen_day:{build:kitchen,night:false,sun:[1.5,1.0,-.45],sunPower:4.6,window:1.9,fill:1.0,gain:1.3,shaft:.045},
+  billiard_night:{build:billiard,night:true,sun:null,window:.05,fill:1.0,gain:2.0},
+  bedroom_day:{build:bedroom,night:false,sun:[1.5,.70,.35],sunPower:5.5,window:1.4,fill:.9,gain:1.2,shaft:.035},
+  bedroom_night:{build:bedroom,night:true,sun:null,window:.05,fill:.7,gain:1.45},
+  conservatory_day:{build:conservatory,night:false,sun:[-.75,1.0,.95],sunPower:3.2,sky:[.42,.52,.66],window:0,fill:.8,gain:.80,lift:.85,sprite:1.0},
+  walled_day:{build:walled,night:false,sun:[.95,.80,.55],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0},
+  lake_day:{build:lake,night:false,sun:[-1.0,.48,.35],sunPower:3.6,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0}
 };
 export function buildSet(id,art){const s=SETS[id],k=new Kit(art);k.night=s.night;
-  k.dyed('rugGreen','rug','#16261d','#b69c66',{avg:'#4d4a33',rough:.95,relief:1.6,floor:true});k.photo('rugRed','rug',{tint:[.92,.82,.76],avg:'#5b2320',rough:.95,relief:1.8,floor:true});
+  k.dyed('rugGreen','rug','#16261d','#b69c66',{avg:'#4d4a33',rough:.95,relief:1.6,floor:true,pile:true});k.photo('rugRed','rug',{tint:[.92,.82,.76],avg:'#5b2320',rough:.95,relief:1.8,floor:true,pile:true});
   const info=s.build(k,s.night);return {kit:k,info,set:s};}
 export const assembleSet=(id,art,bake)=>assemble(id,buildSet(id,art),bake);

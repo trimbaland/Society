@@ -2,6 +2,43 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.19.0 — six new places, and a walk round the house
+- New rooms: the **kitchen** below stairs, the **billiard room**, the **Blue Room** (a guest bedroom, by day and by night) and the **conservatory**. New grounds: the **walled garden** with its vinery, and the **lake** with a round temple, landing stage and boat.
+- **Look round the house** on the title screen walks you through all twelve places, new and old, door by door, by daylight or after dark, on a phone, a computer or in VR.
+- The library and study have buttoned leather club chairs in place of an armchair of a 1950s pattern.
+- They are ready for story scenes, but none of the three stories goes there yet.
+
+## v0.18.0 — twelve visitors for any story, and clothes for daytime
+- Twelve new people can be used in any story: Mr Dunmore the art dealer, Hugh Lovell the barrister, Dr Helen Carr the physician, Count Nikolai Varenin, Kitty Marlowe the columnist, Mrs Pike the cook, Great-Aunt Honoria, Clementine Ashbourne the niece, Inspector Garrick, Mr Finch the butler, Daisy Webb the housemaid and Jack Rudd the chauffeur. `story/people.js` keeps their names, colours, habits and wants. **None of the three stories stages them yet.**
+- Lord Ashbourne, Lady Margaret, James and Vivienne now wear flannel, lilac, tweed and jade by day, and evening dress only at night. By day the two men wear lounge suits with long ties.
+- Inspector Garrick wears a three-piece lounge suit and long tie, and Jack Rudd a double-breasted chauffeur's tunic, in place of the evening tailcoat.
+- The insides of the men's sleeves no longer shine white. The backs of heads no longer show pale patches, and trousers no longer show pale flecks.
+- A visitor's face and clothes load only when a scene needs them. Not yet tried on a real phone or Quest, and the visitors have no voices yet.
+
+## v0.17.0 — a third story: The Entertainment
+- The title screen now offers three stories. In **The Entertainment** you are Olivant Tremble, who has come to stage a parlour murder over Hallowe'en weekend, 1924, in a house that they have never visited and know by heart. Seven parts were posted. Eight have arrived.
+- Five chapters, 29 scenes including four endings, in the same rooms with the same household, on a phone, a computer or in VR.
+- Not voiced yet: the device's own speech reads the lines where it can, and captions carry them otherwise. Not yet tried on a real phone or Quest.
+
+## v0.16.0 — a second story: The Valuation
+- The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
+- In The Valuation you are Nell Farrow, sent by a London auctioneer to put a figure on the house. Five chapters, 27 scenes, 213 spoken lines and four endings, in the same rooms with the same household.
+- Every line is voiced by Kokoro, a free, open speech model run offline (`tools/build_voices.py`), so nothing is sent to a paid service. The Invitation keeps its cast recording.
+- Not yet tried on a real phone or Quest, and the voices have been checked by machine, not by ear.
+
+## v0.15.0 — the whole game in the headset
+- Every scene, choice, voice and ending now plays in VR as well as on a phone or computer: open the game in the Quest browser and choose **Play in VR**. It is the same story, and you can leave and re-enter VR without losing your place.
+- A card below the speaker's face shows what is said and your choices. Point, pinch and let go to choose; a controller works too but is never needed. The notebook, sound, card position and leaving VR are on the same card.
+- You are placed at each scene's viewpoint, seated or standing, with a short fade between places and a level horizon throughout. Voices come from where people are, and an arrow shows which way to turn.
+- In the headset the film look is applied while surfaces are drawn, hands use fewer triangles, and sharpness steps down by itself if the headset falls behind.
+- **Not yet tried on a real Quest**: comfort, hand tracking and speed are unmeasured.
+
+## v0.14.0 — improvement pass, with the VR library update
+- The library in VR now has drawn hands, steadier pointing, recorded lines and a clearer panel, joined with everything in v0.13.0.
+- Papers on the study desk no longer glare like lamps, faces and clothes in the great hall are brighter by day, and carpets show a firmer pattern and woollen knots close to.
+- Only people the camera can see are drawn, which halves the work in some dinner and Sunday views.
+- Rooms left behind are fully released, so memory no longer grows through a playthrough.
+
 ## v0.13.0 — jointed hands and new movement
 - Everyone has hands with three joints to a finger, nails and knuckles. Before, no hand had finger joints and the fingers were set bending slightly backwards. The men no longer use the scan's hands; new ones are fitted in linen cuffs.
 - All body movement is new (`src/motion3d.js`). Gestures start on stressed syllables and go raise, stroke, hold, return, rest; each person has their own. Hands fold together, lie on the table at dinner, rest on the knees, or hold a paper by both edges.
@@ -70,7 +107,6 @@ An original, single-player social intrigue game prototype set in an English mano
 - `src/cast3d.js` derives six distinct people from the one scanned character: reshaped, recoloured, dressed, with blinking, lip movement, gestures and walking. The three women are stand-ins until real models exist.
 - `src/rooms3d.js` + `tools/bake_scenes.py` build and light the rooms; `src/staging3d.js` holds blocking and camera; `src/play.js` runs the scenes; `tools/play_qa.py` plays it to an ending.
 - Generic preview voices were removed: they did not match the characters. Only cast recordings will be used.
-- Not yet done: the new scenes do not enter VR, and recorded voices are not bundled.
 
 ## v0.3.0 — playable without a headset, simulated VR testing, spoken lines
 
@@ -98,7 +134,7 @@ Requires Python 3 and a modern browser. There are no package dependencies for th
 
     python3 -m http.server 8080
 
-Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The repository does not enable hosting; choose a deployment/test route first. No accounts or external services are required in runtime.
+Open http://localhost:8080/ for the narrative prototype or /library.html for the 3D excerpt. For Quest immersive WebXR, serve from a **trusted HTTPS origin** that is reachable by the headset (localhost only means the headset itself). The game is static files, so GitHub Pages serving the branch root is enough. No accounts or external services are required in runtime.
 
 ## Portable review (no hosting needed)
 
@@ -121,7 +157,8 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 
 ## Architecture
 
-- story/content.js — original authored dialogue, nodes, choices, requirements, effects and ending definitions.
+- story/index.js — the list of stories; story/valuation.js and story/entertainment.js are the second and third, and story/valuation-voices.js (generated) says where each of its clips starts.
+- story/content.js — the first story: original authored dialogue, nodes, choices, requirements, effects and ending definitions.
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.
 - src/app.js — accessible phone/desktop client with journal and choices.

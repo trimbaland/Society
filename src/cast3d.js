@@ -14,8 +14,8 @@ const rgb=h=>new T.Color(h).convertSRGBToLinear();
 const ROOT=0,SPINE=1,HEAD=2,LF=4,LH=5,RF=7,RH=8,LT=9,LS=10,RT=11,RS=12,LA=43,RA=44,LW=47,RW=48;
 export const LOOKS={
   thomas:{sex:'m',height:1.77,hair:'#5b4029',coat:'#121315',trousers:'#4a4b50',tie:'#0e0e10',skin:[1,1,1],head:true},
-  james:{sex:'m',height:1.83,hair:'#a07a45',coat:'#1f2c44',trousers:'#1f2c44',dayTrousers:'#4b4030',tie:'#6e2430',skin:[1.05,.97,.9],head:true},
-  lord:{sex:'m',height:1.75,hair:'#cfccc4',coat:'#4a1f22',trousers:'#2c2a2b',tie:'#2b2b30',skin:[1.02,.93,.88],head:true,stoop:.10},
+  james:{sex:'m',height:1.83,hair:'#a07a45',coat:'#1f2c44',trousers:'#1f2c44',tie:'#6e2430',skin:[1.05,.97,.9],head:true,dayCut:'lounge'},
+  lord:{sex:'m',height:1.75,hair:'#cfccc4',coat:'#4a1f22',trousers:'#2c2a2b',tie:'#2b2b30',skin:[1.02,.93,.88],head:true,stoop:.10,dayCut:'lounge'},
   margaret:{sex:'f',height:1.68},
   vivienne:{sex:'f',height:1.70},
   hale:{sex:'f',height:1.64,keys:true},
@@ -102,12 +102,13 @@ const FACE_FRAGMENT=`#include <map_fragment>
   float tie=coat*smoothstep(1.435,1.440,vRest.y)*(1.0-smoothstep(1.495,1.500,vRest.y))*(1.0-smoothstep(0.051,0.056,abs(vRest.x)))*smoothstep(0.018,0.026,vRest.z);
   c0=mix(c0,uTie*(0.7+lum*20.0),tie*uTieMix);
   diffuseColor.rgb=c0;`;
+const cutOf=(look,day=false)=>day&&look.dayCut||look.cut; // which coat: none for the scan's own tails
 function headMaterial(id,src,look,state){
   const m=new T.MeshStandardMaterial({map:src.map,normalMap:src.normal,roughnessMap:src.orm,roughness:1,metalness:0,envMapIntensity:.3,skinning:true});
   m.normalScale.set(.8,.8);
-  const u={uRecut:{value:look.cut?1:0},uSuiting:{value:look.cut==='lounge'?1:0},uVest:{value:look.vest?1:0},uSit:state.sit,uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
+  const u={uRecut:{value:cutOf(look)?1:0},uSuiting:{value:cutOf(look)==='lounge'?1:0},uVest:{value:look.vest?1:0},uSit:state.sit,uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
     uSkin:{value:new T.Vector3(...look.skin)},uHair:{value:rgb(look.hair)},uLips:{value:rgb(look.lips??'#a06058')},uCoat:{value:rgb(look.coat??'#111111')},uTrousers:{value:rgb(look.trousers??'#444444')},uTie:{value:rgb(look.tie??'#111111')}};
-  if(look.head){m.defines={...m.defines,WEAVE:1};const w=weave(id);u.uWeave={value:w.map};u.uWeaveScale={value:w.scale};const v=look.vest?swatch(...look.vest):w;u.uVestMap={value:v.map};u.uVestScale={value:v.scale};m.cloth=u;m.wear=day=>{const w=weave(id,day);u.uWeave.value=w.map;u.uWeaveScale.value=w.scale;u.uTrousers.value=rgb(day&&look.dayTrousers||look.trousers);};}
+  if(look.head){m.defines={...m.defines,WEAVE:1};const w=weave(id);u.uWeave={value:w.map};u.uWeaveScale={value:w.scale};const v=look.vest?swatch(...look.vest):w;u.uVestMap={value:v.map};u.uVestScale={value:v.scale};m.cloth=u;m.wear=day=>{const w=weave(id,day);u.uWeave.value=w.map;u.uWeaveScale.value=w.scale;u.uRecut.value=cutOf(look,day)?1:0;u.uSuiting.value=cutOf(look,day)==='lounge'?1:0;};}
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);lightFigure(s,state.light);
     s.vertexShader='attribute vec3 rest;varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n#endif\nuniform float uTalk,uSmile;\n'+s.vertexShader.replace('#include <begin_vertex>',FACE_VERTEX);
     s.fragmentShader='varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n'+WEAVE_GLSL+'#endif\nuniform float uRecut,uSuiting,uSit,uVest,uVestScale,uTalk,uBlink,uAge,uLipMix,uTieMix;uniform vec3 uSkin,uHair,uLips,uCoat,uTrousers,uTie;uniform sampler2D uVestMap;\n'+s.fragmentShader.replace('#include <map_fragment>',FACE_FRAGMENT).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{float wool=1.0-max(coat,leg)*(1.0-shoe)*.9;reflectedLight.directSpecular*=wool;reflectedLight.indirectSpecular*=wool;} // wool has no sheen: without this the insides of the sleeves shone white');};
@@ -171,8 +172,13 @@ export function createActor(id){
     data.forEach((b,i)=>{if(b.parent>=0)bones[b.parent].add(bones[i]);});
     const isTail=i=>{const y=d.p[i*3+1],z=d.p[i*3+2];if(y<.56||z>.0)return false;const k=(clamp(Math.floor(d.u[i*2+1]*512),0,511)*512+clamp(Math.floor(d.u[i*2]*512),0,511))*4;return Math.max(src.pixels[k],src.pixels[k+1],src.pixels[k+2])<34;};
     inner=new T.Group();actor.add(inner);inner.add(bones[0]);inner.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones),[J,W]=rigScan(d.p,d.j,d.w,data.map(b=>b.at),isTail);
-    const suit=headMaterial(id,src,look,state),tail=i=>d.p[i*3+1]<.95&&Math.abs(d.p[i*3])<.25&&isTail(i),under=below(d),old=look.cut?t=>t.some(tail):()=>false,cut=subset(d,rest,J,W,look.head?t=>under(t)&&!old(t):()=>true),body=new T.SkinnedMesh(look.belly?letOut(cut,look.belly):cut,suit);wear=suit.wear??null;body.bind(skeleton,new T.Matrix4());body.frustumCulled=false;inner.add(body);
-    if(look.cut){const {cloth,trim}=cutCoat(d,tail,look);for(const [g,mat] of [[cloth,coatMaterial(suit.cloth,state)],[trim,trimMaterial(state)]]){const o=new T.SkinnedMesh(g,mat);o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;inner.add(o);}}
+    const suit=headMaterial(id,src,look,state),tail=i=>d.p[i*3+1]<.95&&Math.abs(d.p[i*3])<.25&&isTail(i),under=below(d),made={};
+    const add=(g,mat)=>{const o=new T.SkinnedMesh(g,mat);o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;inner.add(o);return o;};
+    const tailor=cut=>{ // the scan's suit, or what a new coat leaves of it with that coat on top
+      const g=subset(d,rest,J,W,look.head?t=>under(t)&&!(cut&&t.some(tail)):()=>true),list=[add(look.belly?letOut(g,look.belly):g,suit)];
+      if(cut){const {cloth,trim}=cutCoat(d,tail,{cut,tie:look.tie});list.push(add(cloth,coatMaterial(suit.cloth,state)),add(trim,trimMaterial(state)));}return list;};
+    const dress=on=>{const cut=cutOf(look,on)??'tails';made[cut]??=tailor(cutOf(look,on));for(const k in made)for(const o of made[k])o.visible=k===cut;suit.wear?.(on);};
+    dress(false);wear=dress;
     if(look.head)mountHead(id,skeleton,inner,state);
   }
   const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,31);gr.addColorStop(0,'rgba(15,9,6,.62)');gr.addColorStop(1,'rgba(15,9,6,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);

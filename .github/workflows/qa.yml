@@ -34,6 +34,7 @@ jobs:
           - {name: walk-vr, run: python tools/walk_qa.py --vr}
           - {name: voice, run: python tools/voice_qa.py && python tools/act_qa.py}
           - {name: ear, run: python tools/ear_qa.py && python tools/ear_qa.py --vr}
+          - {name: late-voices, run: python tools/late_qa.py}
           - {name: library-vr, run: python tools/xr_qa.py}
           - {name: game-vr-1, run: python tools/xr_play_qa.py --part 1/2}
           - {name: game-vr-2, run: python tools/xr_play_qa.py --part 2/2}

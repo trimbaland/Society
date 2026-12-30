@@ -3,6 +3,7 @@
 import {audioContext,wakeAudio} from './ambience.js';
 import {createStandIn} from './standin.js';
 import {passage,align} from './tape.js';
+import {createReel} from './reel.js';
 import {VALUATION_VOICES} from '../story/valuation-voices.js';
 import {ENTERTAINMENT_VOICES} from '../story/entertainment-voices.js';
 // The Invitation: [start, length] in seconds. Chapter 1 complete, plus the central line of every later scene. Lines with no passage are captioned.
@@ -10,33 +11,22 @@ export const CUES=Object.freeze({"arrival.b0":[0,4.049],"arrival.b1":[4.849,7.31
 // The other stories are separate clips, end to end: [first byte, bytes, mark of the words spoken].
 export const BOOKS={story:{file:'Society-Voices-2.mp3',bytes:7586002,times:CUES},valuation:VALUATION_VOICES,entertainment:ENTERTAINMENT_VOICES};
 const THOUGHTS={valuation:'nell',entertainment:'olivant'}; // who stands in for the narrator
-const WAIT=8000,late=ms=>new Promise(r=>setTimeout(r,ms,null));
+const WAIT=9000,late=ms=>new Promise(r=>setTimeout(r,ms,null));
 export function createVoices({onTrouble=()=>{}}={}){
-  let node=null,meter=null,data=null,muted=false,book=null,thoughts='narrator',told=false;
-  const tapes=new Map(),first=new Map(),clips=new Map(),address=b=>new URL('../assets/audio/'+b.file,import.meta.url);
+  let node=null,meter=null,data=null,muted=false,book=null,thoughts='narrator',told=false;const waits=[],lates=[];
+  const reels=new Map(),clips=new Map(),reel=b=>{if(!reels.has(b))reels.set(b,createReel(new URL('../assets/audio/'+b.file,import.meta.url).href,b.bytes));return reels.get(b);};
   const open=id=>{book=BOOKS[id]??null;thoughts=THOUGHTS[id]??'narrator';};
-  async function ask(b,from,to){
-    const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);
-    try{const r=await fetch(address(b),{headers:{Range:`bytes=${from}-${to-1}`},signal:stop.signal});if(!r.ok)throw Error('voices '+r.status);
-      const got=await r.arrayBuffer();if(r.status===206&&got.byteLength===to-from)return got;
-      if(got.byteLength!==b.bytes)throw Error('voices length');tapes.set(b,got);return got.slice(from,to); // a kept copy, or a server that sends the lot
-    }finally{clearTimeout(timer);}
-  }
-  async function piece(b,from,to){
-    if(!tapes.has(b)&&first.has(b))await first.get(b); // the first answer shows whether parts are given; ask for no second whole
-    const t=tapes.get(b);if(t)return t.slice(from,to);
-    const p=ask(b,from,to).catch(()=>ask(b,from,to));if(!first.has(b))first.set(b,p.then(()=>{},()=>{first.delete(b);}));return p;
-  }
+  const span=(b,key)=>{const at=b.lines?.[key];return at?[at[0],at[0]+at[1]]:passage(...b.times[key],b.bytes);};
   async function cut(b,key){
-    const c=audioContext(),at=b.lines?.[key];
-    if(at){const s=await c.decodeAudioData(await piece(b,at[0],at[0]+at[1]));return {buffer:s,from:0,length:s.duration};}
-    const [from,length]=b.times[key],[x,y]=passage(from,length,b.bytes),bytes=await piece(b,x,y),f=align(new Uint8Array(bytes),x);if(!f)throw Error('voices cut');
+    const c=audioContext(),[x,y]=span(b,key),bytes=await reel(b).part(x,y);
+    if(b.lines){const s=await c.decodeAudioData(bytes.slice(0));return {buffer:s,from:0,length:s.duration};}
+    const [from,length]=b.times[key],f=align(new Uint8Array(bytes),x);if(!f)throw Error('voices cut');
     const s=await c.decodeAudioData(bytes.slice(f.at)),start=Math.max(0,from-f.time);return {buffer:s,from:start,length:Math.min(length,s.duration-start)};
   }
   const has=key=>Boolean((book?.lines??book?.times)?.[key]);
   function clip(key){
     if(!has(key)||!audioContext())return null;const name=book.file+key;if(clips.has(name)){const p=clips.get(name);clips.delete(name);clips.set(name,p);return p;}
-    const p=cut(book,key).catch(()=>{clips.delete(name);return null;});clips.set(name,p);while(clips.size>24)clips.delete(clips.keys().next().value);return p;
+    const p=cut(book,key).catch(()=>{clips.delete(name);return null;});clips.set(name,p);while(clips.size>32)clips.delete(clips.keys().next().value);return p;
   }
   const teller=who=>who==='narrator'?thoughts:who;
   const standIn=createStandIn(async b=>audioContext()?.decodeAudioData(b)??null);
@@ -49,12 +39,17 @@ export function createVoices({onTrouble=()=>{}}={}){
     listen(p,f){const l=audioContext()?.listener;if(!l)return;put(l,'position',p);if(l.forwardX){put(l,'forward',f);l.upX.value=0;l.upY.value=1;l.upZ.value=0;}else l.setOrientation?.(f.x,f.y,f.z,0,1,0);},
     open,get muted(){return muted;},set muted(v){muted=v;if(v)this.stop();},
     // Keep the whole recording once the story is under way, for the rest of the visit and for playing offline.
-    async keep(){const b=book;if(!b||tapes.has(b))return;try{const r=await fetch(address(b),{priority:'low'}),t=r.status===200?await r.arrayBuffer():null;if(t?.byteLength===b.bytes)tapes.set(b,t);}catch{}},
+    keep(){if(book)reel(book).keep();},
+    // Bring the words of lines that may be needed later onto the device, before there is any need to play them.
+    fetch(lines){if(muted||!book)return Promise.resolve();return Promise.all(lines.filter(n=>has(n.key)).map(n=>reel(book).part(...span(book,n.key)).catch(()=>null)));},
+    // Settles once a line can be played at once, or cannot be had in reasonable time. The scene waits for it, so voice and person come together.
+    async ready(n){if(muted||!has(n.key)||!audioContext())return;const t=performance.now();await Promise.race([clip(n.key),late(WAIT)]);const ms=Math.round(performance.now()-t);waits.push(ms);if(ms>400)lates.push([n.key,ms]);},
+    get waits(){return {lines:waits.length,late:lates.slice(-12)};},
     // Have the coming lines ready before they are needed.
     prefetch(lines){if(muted||!audioContext())return;for(const n of lines)if(has(n.key))clip(n.key);else if(standIn?.kind==='file')standIn.ask(teller(n.who),n.text);},
     // The sound for a line: a cast recording if there is one, else the placeholder. Null means captions only.
     async sound(n){if(muted||!audioContext())return null;
-      if(has(n.key)){const own=await Promise.race([clip(n.key),late(WAIT)]);if(own)return {cast:true,...own};if(!told){told=true;onTrouble();}}
+      if(has(n.key)){const own=await Promise.race([clip(n.key),late(1500)]);if(own)return {cast:true,...own};if(!told){told=true;onTrouble();}}
       if(standIn?.kind!=='file')return null;const b=await Promise.race([standIn.get(teller(n.who),n.text),late(4000)]);return b?{cast:false,buffer:b,from:0,length:b.duration}:null;},
     play(s){this.stop();return s&&!muted?sound(s.buffer,s.from,s.length):0;},
     aloud(n,on){if(muted||standIn?.kind!=='aloud'||!standIn.available)return false;return standIn.say(teller(n.who),n.text,on);},

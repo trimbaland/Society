@@ -176,11 +176,12 @@ const FIRE={vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projection
 // The park beyond the glass, composed from the estate's own trees, hedges and lawn.
 const dot=()=>once('dot',()=>texture((g,w,h)=>{const q=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);q.addColorStop(0,'rgba(10,16,6,.62)');q.addColorStop(.55,'rgba(10,16,6,.34)');q.addColorStop(1,'rgba(10,16,6,0)');g.fillStyle=q;g.fillRect(0,0,w,h);},128,128));
 function planting(scene,kit,set){
-  const UP=new T.Vector3(0,1,0),turn=new T.Quaternion(),one=new T.Vector3(1,1,1);
+  const UP=new T.Vector3(0,1,0),turn=new T.Quaternion(),one=new T.Vector3(1,1,1),pool={p:[],uv:[],i:[]}; // the soft shadows under them all are one mesh
   for(const q of kit.sprites??[]){const im=kit.img[q.name];if(!im)continue;const map=once('s'+q.name,()=>{const t=wrapNew(im,false);t.encoding=T.sRGBEncoding;return t;}),w=q.h*im.width/im.height,t=q.tint??[1,1,1],g=new T.PlaneGeometry(w,q.h);g.translate(0,q.h/2,0);
     const m=new T.Mesh(g,new T.MeshBasicMaterial({map,color:new T.Color(...t.map(v=>v*(set.sprite??1))),alphaTest:.42,side:T.DoubleSide,toneMapped:false}));m.material.alphaToCoverage=true;const at=new T.Vector3(...q.at);m.position.copy(at);m.scale.x=q.flip?-1:1;one.x=m.scale.x;
     m.onBeforeRender=(r,sc,cam)=>{const e=cam.matrixWorld.elements,a=Math.atan2(e[12]-at.x,e[14]-at.z);m.matrixWorld.compose(at,turn.setFromAxisAngle(UP,a),new T.Vector3(q.flip?-1:1,1,1));};scene.add(m);
-    if(q.shade!==0){const s=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:dot(),transparent:true,depthWrite:false,toneMapped:false}));const k=q.shade??1;s.rotation.x=-PI/2;s.position.set(at.x+w*.16*k,at.y+.015,at.z+w*.10*k);s.scale.set(w*1.25*k,w*.62*k,1);s.renderOrder=1;scene.add(s);}}
+    if(q.shade!==0){const k=q.shade??1,cx=at.x+w*.16*k,cz=at.z+w*.10*k,b=pool.p.length/3;for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){pool.p.push(cx+(u-.5)*w*1.25*k,at.y+.015,cz-(v-.5)*w*.62*k);pool.uv.push(u,v);}pool.i.push(b,b+1,b+2,b,b+2,b+3);}}
+  if(pool.i.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pool.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(pool.uv,2));g.setIndex(pool.i);const s=new T.Mesh(g,new T.MeshBasicMaterial({map:dot(),transparent:true,depthWrite:false,toneMapped:false}));s.renderOrder=1;scene.add(s);}
 }
 // The park beyond the glass and the terrace: the owner's commissioned view, mirrored round the horizon.
 function outside(scene,img,set,info){

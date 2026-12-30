@@ -28,7 +28,7 @@ function unpack(P){
   if(P.edge)g.setAttribute('edge',new T.BufferAttribute(new Uint8Array(bytes(P.edge)),1,true));
   g.setAttribute('skinIndex',new T.BufferAttribute(Uint16Array.from(bytes(P.ji)),4));g.setAttribute('skinWeight',new T.BufferAttribute(Float32Array.from(bytes(P.jw),x=>x/255),4));
   for(const [k,[mx,s,at]] of Object.entries(P.morph??{})){const a=i8(s),b=bytes(at),on=new Uint16Array(b.buffer,b.byteOffset,b.length/2),o=new Float32Array(n*3);for(let i=0;i<a.length;i++)o[on[i/3|0]*3+i%3]=a[i]/127*mx;g.setAttribute('m_'+k,new T.BufferAttribute(o,3));}
-  const b=bytes(P.idx);g.setIndex(new T.BufferAttribute(new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),1));return g;
+  const b=bytes(P.idx);g.setIndex(new T.BufferAttribute(new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),1));if(P.fine)g.userData.fine=P.fine;return g;
 }
 // Expression shapes are added before skinning; vertex colours were painted in sRGB.
 export const SHAPES=['talk','smile','blink','brow','round','wide','press','lift','frown']; // jaw and mood, then lips and brows for speech

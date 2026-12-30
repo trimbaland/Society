@@ -33,8 +33,8 @@ const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const m=await impo
 const household=s=>prepareCast([...s.cast,...(s.arrive?[s.arrive]:[])].map(c=>c.id)); // a visitor's face and clothes load with their first scene
 function getSet(id){
   if(sets.has(id)){const s=sets.get(id);sets.delete(id);sets.set(id,s);return s;}
-  const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);sets.set(id,s);
-  while(sets.size>2){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);for(const o of old.owned)o.dispose();const shared=new Set(textures.values());old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();for(const m of [o.material].flat()){const x=m?.uniforms?.map?.value??m?.map;if(x&&!shared.has(x))x.dispose();m?.dispose();}});
+  const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);if(inVR())setLighter(s.scene,true);sets.set(id,s);
+  while(sets.size>2){const [k,old]=sets.entries().next().value;if(old===current)break;sets.delete(k);for(const o of old.owned)o.dispose();const shared=new Set(textures.values());old.scene.traverse(o=>{if(o.userData.actor)return;o.geometry?.dispose();o.userData.full?.dispose();o.userData.light?.dispose();for(const m of [o.material].flat()){const x=m?.uniforms?.map?.value??m?.map;if(x&&!shared.has(x))x.dispose();m?.dispose();}});
     const used=new Set();for(const q of sets.values())q.scene.traverse(o=>{const m=o.material;const x=m?.uniforms?.map?.value??m?.map;if(x)used.add(x);});for(const x of textures.values())if(x&&!used.has(x))x.dispose();}
   return s;
 }
@@ -208,8 +208,8 @@ function frameVR(now,t,xrFrame){
 let filmed=null;const film=scene=>scene.traverse(o=>{for(const m of [o.material].flat())if(m&&m.blending!==T.AdditiveBlending&&o!==sheet&&!inHeadset(o))m.toneMapped=true;}),inHeadset=o=>{for(let p=o;p;p=p.parent)if(p===vr.root)return true;return false;};
 async function offerVR(){
   let flat=null;vr=createHeadset({renderer,camera,skip:()=>line?.done(),speaker:()=>line?{at:line.who?.actor.position??null}:null,tap:()=>ambience.tap(),
-    onStart(){flat={map:renderer.toneMapping,near:camera.near};renderer.toneMapping=T.CustomToneMapping;camera.near=.08;filmed=null;for(const a of actors.values())setLighter(a.actor,true);if(listener.active)listener.stop();if($('book').open){$('book').close();}},
-    onEnd(){renderer.xr.enabled=false;renderer.toneMapping=flat.map;camera.near=flat.near;for(const a of actors.values())setLighter(a.actor,false);voices.from=null;sheet.scale.setScalar(1);sheet.rotation.order='XYZ';resize();aim(shot,true);showVR();}});vr.go(shot,true);
+    onStart(){flat={map:renderer.toneMapping,near:camera.near};renderer.toneMapping=T.CustomToneMapping;camera.near=.08;filmed=null;for(const a of [...actors.values()].map(a=>a.actor).concat([...sets.values()].map(q=>q.scene)))setLighter(a,true);if(listener.active)listener.stop();if($('book').open){$('book').close();}},
+    onEnd(){renderer.xr.enabled=false;renderer.toneMapping=flat.map;camera.near=flat.near;for(const a of [...actors.values()].map(a=>a.actor).concat([...sets.values()].map(q=>q.scene)))setLighter(a,false);voices.from=null;sheet.scale.setScalar(1);sheet.rotation.order='XYZ';resize();aim(shot,true);showVR();}});vr.go(shot,true);
   const buttons=[$('enter-vr'),$('vr')],showVR=()=>{for(const b of buttons)b.hidden=false;};if(!await vr.supported())return;showVR();
   for(const b of buttons)b.onclick=async()=>{if(inVR())return;ambience.start();voices.prepare();try{await vr.start();}catch(e){note('VR could not start: '+e.message);}};
 }

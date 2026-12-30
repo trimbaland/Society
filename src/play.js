@@ -5,6 +5,7 @@ import {loadState,saveState,clearState} from './save.js';
 import {prepareEstate} from './estate.js';
 import {createPicture} from './shine.js';
 import {updateFigure} from './figure-light.js';
+import {sounds,mouthAt,wordTimes,moodOf,lengthOf,pauseAfter} from './lips.js';
 import {assembleSet,captureSet} from './rooms3d.js';
 import {textures} from './kit3d.js';
 import {prepareCast,createActor} from './cast3d.js';
@@ -81,9 +82,10 @@ async function speak(n){
   const thought=n.who==='narrator',box=el('div',thought?'said thought':'said');
   if(!thought)box.append(el('p','who',pack().PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
   const who=present.find(a=>a.id===n.who);for(const a of present)a.speaking=a===who;
-  const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=.13+.045*x.length+(/[.!?]”?$/.test(x)?.55:/[,;:]$/.test(x)?.24:0);}
-  return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();}};
-    const len=voices.play(clip);if(len){const k=(len-.35)/t;line.times=times.map(v=>v*k);line.end=len;line.voiced=true;return;}
+  const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=lengthOf(x)+pauseAfter(x);}
+  if(who)who.mood=moodOf(n.text);const words=spans.map(s=>s.textContent),said=words.map(sounds);
+  return new Promise(done=>{line={spans,words,said,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();}};
+    const len=voices.play(clip);if(len){const k=(len-.35)/t,r=clip.buffer.sampleRate,heard=wordTimes(words,clip.buffer.getChannelData(0).subarray(Math.floor(clip.from*r),Math.ceil((clip.from+clip.length)*r)),r,clip.length);line.times=heard??times.map(v=>v*k);line.end=len;line.voiced=true;return;}
     // A browser's own speech: follow the words it reports, and finish when it does.
     const own=line,at=[];{let c=0;for(const x of tokens){if(!/\s/.test(x)&&x)at.push(c);c+=x.length;}}
     if(voices.aloud(n,{onWord(c){if(line!==own)return;let i=at.length-1;while(i>0&&at[i]>c)i--;const now=(performance.now()-own.start)/1000,by=now-own.times[i];own.times=own.times.map((v,j)=>j<i?Math.min(v,now):v+by);own.end=Math.max(own.end,own.times.at(-1)+6);},onEnd(){if(line===own)own.done();}}))own.end=t*1.5+4;});
@@ -91,6 +93,13 @@ async function speak(n){
 function talkLevel(now){ // syllable-like opening driven by the word being revealed
   if(!line?.who)return 0;if(line.voiced){const v=voices.level();if(v!==null)return v;return 0;}const t=(now-line.start)/1000;let i=-1;while(i+1<line.times.length&&line.times[i+1]<=t)i++;if(i<0||t>line.end-.1)return 0;
   const word=line.spans[i].textContent,local=t-line.times[i],len=.10+.045*word.length;if(local>len)return 0;const syl=Math.max(1,(word.match(/[aeiouy]+/gi)??[]).length),wide=/[ao]/i.test(word)?1:.62;return Math.abs(Math.sin(local/len*Math.PI*syl))*(.45+.55*wide)*.9;
+}
+// The shape of the speaker's mouth now. Lips run a little ahead of the sound.
+const REST={jaw:0,round:0,wide:0,press:0};
+const lips=now=>line?.who?shapeAt(line,(now-line.start)/1000):REST;
+function shapeAt({words,said,times,end},t){
+  t+=.05;let i=-1;while(i+1<times.length&&times[i+1]<=t)i++;if(i<0)return REST;
+  const long=Math.min((times[i+1]??end)-times[i],lengthOf(words[i])*1.5),u=(t-times[i])/Math.max(.08,long);return u>1.1?REST:mouthAt(said[i],Math.min(1,u));
 }
 function offer(){
   phase='choose';pressed=false;options.replaceChildren();options.hidden=false;hud.classList.add('choosing');
@@ -163,8 +172,8 @@ const TABLES={dining_night:.753,study_day:.797}; // seated here, hands lie on th
 const sight=new T.Frustum(),sightM=new T.Matrix4(),around=new T.Sphere(new T.Vector3(),1.25);
 function inView(){const c=inVR()?renderer.xr.getCamera(camera):camera;sight.setFromProjectionMatrix(sightM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of present){around.center.copy(a.actor.position).setY(.95);a.fresh=Math.max(0,(a.fresh??3)-1);a.actor.visible=a.fresh>0||sight.intersectsSphere(around);}}
 let review=null; // stepped time for looking at movement frame by frame
-function people(t,level,speaker){
-  for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(inVR()?vr.viewer:camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.update(t,a===speaker?level:0);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
+function people(t,level,speaker,shape=REST){
+  for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(inVR()?vr.viewer:camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.heard=speaker&&a!==speaker?level:0;a.update(t,a===speaker?level:0,a===speaker?shape:REST);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
 }
 function frame(now,xrFrame){
   const t=review?review.t:now/1000;if(!current)return;
@@ -174,14 +183,14 @@ function frame(now,xrFrame){
   const live=reduced?0:1,drift=shot?.drift?live:0;tmp.copy(view.eye);tmp.x+=live*.010*Math.sin(t*.47)+drift*.30*Math.sin(t*.10);tmp.y+=live*.007*Math.sin(t*.93);tmp.z+=drift*.18*Math.sin(t*.07);camera.position.copy(tmp);camera.lookAt(view.look);
   euler.setFromQuaternion(camera.quaternion,'YXZ');look.yaw+=(look.ty-look.yaw)*.14;look.pitch+=(look.tp-look.pitch)*.14;euler.y+=look.yaw;euler.x+=look.pitch;camera.quaternion.setFromEuler(euler);camera.updateMatrixWorld();
   if(current.fires)for(const c of current.fires)c.value=t;
-  if(!review)people(t,talkLevel(now),line?.who);inView();
+  if(!review)people(t,talkLevel(now),line?.who,lips(now));inView();
   if(sheet.visible){const u=Math.min(1,(now-sheet.userData.t)/900),q=1-(1-u)**3;dir.set(0,-.02-.20*(1-q)+(camera.aspect<.8?.035:.02),-.46).applyMatrix4(camera.matrixWorld);sheet.position.copy(dir);sheet.quaternion.copy(camera.quaternion);sheet.rotateX(-.22-.5*(1-q));sheet.rotateZ(.03+.01*Math.sin(t*.8));if(sheet.parent!==current.scene)current.scene.add(sheet);}
   drawn=picture.ok?picture.render(current.scene,camera,t):(renderer.render(current.scene,camera),{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
 }
 // In a headset the head is the camera. Nothing sways, and the film look is part of each surface instead of a later pass.
 function frameVR(now,t,xrFrame){
   vr.update(now,xrFrame,current.scene);if(!inVR())return;voices.listen(vr.viewer,vr.forward);if(filmed!==current){filmed=current;film(current.scene);}
-  if(current.fires)for(const c of current.fires)c.value=t;people(t,talkLevel(now),line?.who);inView();
+  if(current.fires)for(const c of current.fires)c.value=t;people(t,talkLevel(now),line?.who,lips(now));inView();
   if(sheet.visible){const [ex,ey,ez]=shot.eye,a=Math.atan2(ex-shot.look[0],ez-shot.look[2]);sheet.position.set(ex-Math.sin(a)*.64,ey+.045,ez-Math.cos(a)*.64);sheet.rotation.set(-.06,a,0,'YXZ');sheet.scale.setScalar(1.15);if(sheet.parent!==current.scene)current.scene.add(sheet);}
   renderer.render(current.scene,camera);drawn={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
 }
@@ -230,8 +239,9 @@ globalThis.ashbourne={async jump(node){const p=packWith(node);if(p.id!==tale)cho
   // Review view: hold an expression, e.g. {talk:1}.
   hold(id,face){const q=present.find(a=>a.id===id);if(q)q.held=face;},
   // Review view: stop the clock and move it on by hand, with one person speaking or silent.
-  clock({who,say,by=0}){review??={t:performance.now()/1000,who:null};if(who!==undefined){review.who=say?present.find(a=>a.id===who):null;for(const a of present)a.speaking=a===review.who;}
-    for(let left=by/1000;left>1e-6;left-=1/60){const d=Math.min(left,1/60);review.t+=d;const q=review.t,syl=Math.max(0,Math.sin(q*13+1.5*Math.sin(q*2.3)))*(.35+.65*Math.max(0,Math.sin(q*1.9))**.5);people(q,review.who?syl:0,review.who);}
+  clock({who,say,by=0,words}){review??={t:performance.now()/1000,who:null};if(who!==undefined){review.who=say?present.find(a=>a.id===who):null;for(const a of present)a.speaking=a===review.who;}
+    if(words){const list=words.split(/\s+/),times=[];let at=.2;for(const w of list){times.push(at);at+=lengthOf(w)+pauseAfter(w);}review.said={words:list,said:list.map(sounds),times,end:at,from:review.t};review.who.mood=moodOf(words);}
+    for(let left=by/1000;left>1e-6;left-=1/60){const d=Math.min(left,1/60);review.t+=d;const q=review.t,syl=Math.max(0,Math.sin(q*13+1.5*Math.sin(q*2.3)))*(.35+.65*Math.max(0,Math.sin(q*1.9))**.5);const m=review.said&&shapeAt(review.said,q-review.said.from),open=m&&m!==REST;people(q,review.who?(m?(open?.25+.5*m.jaw:0):syl):0,review.who,m||REST);}
     renderer.setAnimationLoop(null);frame(performance.now());},vr:()=>vr?.report()??null,state:()=>JSON.parse(JSON.stringify(state)),
   put(id,x,z,face=0,pose){const a=present.find(a=>a.id===id);a?.place(x,z,face,pose??a.pose);},
   walk(id,x,z,face){present.find(a=>a.id===id)?.walkTo(x,z,face);},

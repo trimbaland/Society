@@ -7,6 +7,16 @@ Clothes follow the room: a set whose name ends in `_day` means day clothes, for 
 
 `cut:'lounge'` or `cut:'tunic'` in `LOOKS` gives a man another coat: `src/coats.js` measures the scan and lays a new front, skirt and collar over it, in the same cloth, for 5,000 to 6,300 triangles. Garrick and Rudd use it. `dayCut` does the same by day only: James and Lord Ashbourne wear lounge suits in `_day` rooms and tails at night.
 
+How people are drawn and move (same checkpoint). Everything is inside each surface's own shader; there are no extra passes, lights or shadow maps.
+- Skin (`SKIN_LIGHT` in `figure-light.js`): red wraps furthest round the turn into shade, relief is softest in red, two highlights. The blue channel of each face's relief map marks painted hair, which gets a band of light along the strand instead (`HAIR_LIGHT`). Arms and necks take pores and mottle from one small tile (`pores` in `women3d.js`).
+- `uHead`: a ball at the jaw shades and shadows the neck, collar and shoulders, set each frame in `cast3d.js`.
+- Eyes (`eyeOf`): lids shade the globe from the measured opening (`lids` in the data), which stays with the lids while the eye turns. A wet edge on the lower lid is part of the eye mesh, single hairs part of the lash mesh, so neither adds a draw.
+- Speech (`src/lips.js`): the voice opens the jaw, the letters shape the lips (five new shapes in `SHAPES`: round, wide, press, lift, frown). With a recording, `wordTimes` holds words back through its pauses. This is English spelling, not phonemes: good enough at a yard, wrong for some words. `moodOf` reads a question, a hard line or a warm one from the text.
+- Brows rise just before a stressed word; speakers glance away more than listeners; listeners nod in pauses (`motion3d.js`).
+- `ashbourne.clock({who,say:true,words})` then `clock({by:33})` steps anyone through a line for review.
+- Morphs are stored only for the points that move. Rebuild a person with `tools/build_women.py`; other tools must read the third entry, the list of points.
+- Cost against the commit before, same scenes: 2 to 3 per cent more triangles, 1 or 2 more draws, and 1 to 9 per cent more time a frame in a software renderer. That is not a device measurement.
+
 Known limits: the other men still share the scanned tailcoat, so the Count and Lovell differ from James in cloth and head only; a recut coat's skirt is left out when he sits, as the tails are; Mr Dunmore's stoutness is a reshaping of that suit. The first six visitors together come to about 502,000 triangles in the hall, over the 350,000 headset estimate, so keep three or fewer of them in one view. Existing heads were rebuilt to clear pale patches at the back; their shapes did not change. Women with Margaret's neckline have the face map turned about a line further back (`axis` in `skin.py`), or shoulder shading lands on the throat. The twelve visitors and the cloth sheets are about 26 MB of files, all in the Android app. Software renders only: no phone or headset has run this.
 
 # Development checkpoint 0.17.0 — a third story, The Entertainment (30 December 2026)

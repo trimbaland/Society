@@ -6,7 +6,7 @@ import base64,io,json,pathlib,sys
 ROOT=pathlib.Path(__file__).resolve().parents[1];sys.path.insert(0,str(pathlib.Path(__file__).parent/'women'))
 import cv2,numpy as np
 from PIL import Image
-from body import *;from skin import paint,eyes,lashes,shade_,uv as faceuv;from dress import dress,clip,weld_sub,sample,relax;from hair import hair,rope,unit;from who import WHO,MEN;from likeness import BUN;from wrap import finer,seam
+from body import *;from skin import paint,eyes,lashes,waterline,lids,strands,WHITE,shade_,uv as faceuv;from dress import dress,clip,weld_sub,sample,relax;from hair import hair,rope,unit;from who import WHO,MEN;from likeness import BUN,BOB;from wrap import finer,seam
 HEAD,SPINE=2,1
 hexc=lambda h:np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
 b64=lambda a:base64.b64encode(a.tobytes()).decode()
@@ -46,7 +46,8 @@ def eyeball(P,b):
     return w
 def eye_parts(q,b,parts):
     ev,evt,et,eu,etex=eyes(q,b);key=np.unique(np.c_[et.ravel(),eu.ravel()],axis=0,return_inverse=True);ids=key[0];parts['eyes']=dict(p=ev[ids[:,0]],t=key[1].reshape(-1,3),uv=evt[ids[:,1]],w=eyeball(ev[ids[:,0]],b))
-    lp,lm,li=lashes(b);parts['lashes']=dict(p=lp,t=li,w=one(len(lp),HEAD),m=dict(blink=lm));return etex
+    e_=parts['eyes'];tp,tm,ti=waterline(b);n=len(e_['p']);e_['t']=np.vstack([e_['t'],ti+n]);e_['uv']=np.vstack([e_['uv'],np.tile(WHITE,(len(tp),1))]);e_['w']=np.vstack([e_['w'],one(len(tp),HEAD)]);e_['m']=dict(blink=np.vstack([np.zeros((n,3)),tm]));e_['p']=np.vstack([e_['p'],tp]);b['lids']=lids(b,np.array(b['bones'][46]['at']))
+    lp,lm,li=lashes(b,.0054,30) if q.get('sex')=='male' else lashes(b,low=26);dark=np.array([12,8,6.] if q['face'] in BOB else [36,28,24.]);parts['lashes']=dict(p=lp,t=li,w=one(len(lp),HEAD),m=dict(blink=lm),c=np.tile(dark,(len(lp),1)));return etex
 def lipline(p):cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);return p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
 # Thomas's scan, measured: the middle of each sleeve at shoulder and elbow, the end of the cuff, which way the forearm runs and how the cuff is turned.
 SCAN=dict(Upper=[.197,1.425,-.058],Lower=[.264,1.176,-.056],Hand=[.3750,.9225,.0060],Twist=[.3195,1.049,-.025],Thigh=[.100,.93,-.02],Shin=[.110,.50,-.012],Foot=[.130,.100,-.045]);ALONG=[.410,-.881,.235];ACROSS=[-.17,.18,.968]
@@ -100,7 +101,7 @@ def man(k):
     for i in (0,2):c=-.034 if i else 0;p[:,i]=c+(p[:,i]-c)*(1+(s-1)*k_+e_*k2)
     b['head'].Y+=d[1];b['head'].zr+=d[2];b['w']=w=one(len(p),HEAD);g_=smooth(-.03,.02,h);w[:,HEAD]=g_;w[:,SPINE]=1-g_
     t=T['body'];t=t[((h[t]>-.085)&(arm[t]<.45)).all(1)];cav=cavity(p,lipline(p));inm=cav[t].sum(1)>1;inner=t[inm];t=t[~inm];parts=dict(face=face_part(b,t,1.50))
-    mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],inner]);vc=np.tile(np.float64([140,131,117]),(len(p),1))*.72;vc[13380:13606]=np.array([150,70,68])*.72;parts['skin']=dict(p=p,t=mouth,w=w,m=b['m'],c=vc)
+    mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],inner]);vc=np.tile(np.float64([178,168,148]),(len(p),1))*.80;vc[13380:13606]=np.array([150,70,68])*.72;parts['skin']=dict(p=p,t=mouth,w=w,m=b['m'],c=vc)
     parts.update(ph);q['hairline']=None;etex=eye_parts(q,b,parts);finish(k,q,b,parts,etex,[],{},collar=lambda P:smooth(-.012,.012,P[:,1]-plane(P))*.6+.4)
 def make(k):
     q=WHO[k];cut=q['cut'];b=build(q);p=b['p'];w=b['w'];ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;q['hairline']=None;hl_=q['hairline_rows'](ey);cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);ly=p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
@@ -112,14 +113,14 @@ def make(k):
     vis&=(w[:,LEGS].sum(1)<.3);t=t[vis[t].all(1)];cav=cavity(p,ly);inm=cav[t].sum(1)>1;mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],t[inm]]);t=t[~inm]
     onface=(p[:,1]>1.395)&(arm<.45);A_=onface[t].all(1)
     face=t[A_];rest=np.vstack([t[~A_],mouth])
-    parts['face']=face_part(b,face,1.44,q['cut']);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));vc[14992:15128]=(140,131,117);vc[13380:13606]=(150,70,68)
+    parts['face']=face_part(b,face,1.44,q['cut']);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));vc[14992:15128]=(198,187,165);vc[13380:13606]=(150,70,68)
     hc=hand_colour(q,b);h_=(hands(w)>.002)[:,None];vc=np.where(h_,hc,vc);G_=(hands(w)>.35)[rest].all(1);parts['hands']=hand_part(q,b,rest[G_]);parts['skin']=dict(p=p,t=rest[~G_],w=w,m=b['m'],c=vc)
     etex=eye_parts(q,b,parts);hp,hi=p,face
     if k in BUN: # the coil at the nape or crown, where the portrait has it
         from hair import Out
         c,R_=b['head'].bun();o=Out()
         for r,z,rad,ph in ((R_*.60,.010,R_*.44,0),(R_*.36,-.006,R_*.40,2.5),(R_*.06,-.014,R_*.36,4)):
-            a=np.linspace(0,2*np.pi*1.08,60);rope(o,c+np.stack([np.cos(a+ph)*r,np.sin(a+ph)*r,np.linspace(z,z-.004,60)],1),rad*np.sin(np.linspace(.4,np.pi-.4,60))**.3,14,twist=26,u0=ph*.3)
+            a=np.linspace(0,2*np.pi*1.08,60);rope(o,c+np.stack([np.cos(a+ph)*r,np.sin(a+ph)*r,np.linspace(z,z-.004,60)],1),rad*np.sin(np.linspace(.4,np.pi-.4,60))**.3,10,twist=26,u0=ph*.3)
         P_,U_,E_,I_=o.done();a=np.radians(q.get('coil',0));P_=c+(P_-c)@np.array([[1,0,0],[0,np.cos(a),np.sin(a)],[0,-np.sin(a),np.cos(a)]])
         parts['hair']=dict(p=P_,t=I_,uv=U_,w=one(len(P_),HEAD),e=E_)
     # Dress: patterned body, plain sleeves.
@@ -217,11 +218,16 @@ def finish(k,q,b,parts,etex,pearls,extra,collar=None):
     ao=np.clip(acc/tot,0,1);off=0
     for n_ in names:parts[n_]['ao']=ao[off:off+len(parts[n_]['p'])];off+=len(parts[n_]['p'])
     if collar:parts['face']['ao']=parts['face']['ao']*collar(parts['face']['p'])
-    col,orm=paint(q,b,parts['face']['ao'][:len(p)]);parts['skin']['c']=parts['skin']['c']*shade_(.55+.45*parts['skin']['ao'])
+    col,orm=paint(q,b,parts['face']['ao'][:len(p)]);sp,si,sc=strands(b,parts['face'],col,orm,q['face'] in BOB);l=parts['lashes'];m_=len(l['p']);l['t']=np.vstack([l['t'],si+m_]);l['p']=np.vstack([l['p'],sp]);l['c']=np.vstack([l['c'],sc]);l['w']=one(len(l['p']),HEAD);l['m']=dict(blink=np.vstack([l['m']['blink'],np.zeros((len(sp),3))]));l['n']=normals(l['p'],l['t']);
+    parts['skin']['c']=parts['skin']['c']*shade_(.30+.70*parts['skin']['ao'])
     for n_ in {'hands','cuffs'}&set(parts):parts[n_]['c']=parts[n_]['c']*shade_(.55+.45*parts[n_]['ao'])
-    ins=np.zeros(len(p),bool);ins[13380:]=True;parts['skin']['c'][ins]*=.72;cav=cavity(p,lipline(p));parts['skin']['c'][cav]=(58,18,18)
+    ins=np.zeros(len(p),bool);ins[13380:]=True;parts['skin']['c'][ins]*=.72;cav=cavity(p,lipline(p));cav[np.unique(T['body'][cav[T['body']].sum(1)>1])]=True;parts['skin']['c'][cav]=(58,18,18)
+    for g_,c_ in (('helper-upper-teeth',(172,159,138)),('helper-lower-teeth',(128,116,100)),('helper-tongue',(118,54,52))): # teeth stand in the shade of the lips; their faces are rounded, whatever the mesh
+        i_=np.unique(T[g_]);parts['skin']['c'][i_]=c_
+        if 'teeth' in g_:back_=np.clip((p[i_,2].max()-p[i_,2])/.030,0,1);parts['skin']['n'][i_]=unit(np.c_[p[i_,0],np.zeros(len(i_)),p[i_,2]-p[i_,2].max()+.024]);parts['skin']['c'][i_]*=(1-.62*back_)[:,None]
     if 'plain' in parts:P_=parts['plain'];P_['c']=np.where(P_['e'][:,None]>.5,255*(.52+.48*P_['ao'][:,None]),P_['c']*(.45+.55*P_['ao'][:,None]))
     for n_ in {'dress','hair'}&set(parts):parts[n_]['c']=np.tile(255*((.62 if n_=='hair' else .52)+(.38 if n_=='hair' else .48)*parts[n_]['ao'][:,None]),(1,3))
+    extra=dict(extra,lids=b['lids'])
     out=dict(id=k,source='makehuman a8bc2d54 CC0',bones=b['bones'],parts={},pearls=[[round(x,5) for x in e] for e in pearls],**extra)
     for n_ in names:
         P_=parts[n_];u_,iv=np.unique(P_['t'],return_inverse=True);iv=iv.reshape(-1,3).astype('<u2');assert len(u_)<65536
@@ -235,7 +241,7 @@ def finish(k,q,b,parts,etex,pearls,extra,collar=None):
             o['morph']={}
             for mn_,a in P_['m'].items():
                 a=a[u_];mx=float(np.abs(a).max())
-                if mx>1e-6:o['morph'][mn_]=[round(mx,7),b64(np.round(a/mx*127).astype('i1'))]
+                if mx>2e-5:v_=np.round(a/mx*127).astype('i1');on=np.where(np.abs(v_).max(1)>0)[0];o['morph'][mn_]=[round(mx,7),b64(v_[on]),b64(on.astype('<u2'))] # only the points that move
         out['parts'][n_]=o
     def pic(a,qv,mode='RGB'):f=io.BytesIO();Image.fromarray(a,mode).save(f,'JPEG',quality=qv,subsampling=0 if qv>85 else 2);return 'data:image/jpeg;base64,'+base64.b64encode(f.getvalue()).decode()
     out['maps']=dict(face=pic(col,88),relief=pic(orm,84),eye=pic(etex,88))

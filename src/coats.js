@@ -61,9 +61,9 @@ function lounge(C,D,tie){
   const open=y=>curve([[1.475,.074],[1.43,.050],[1.36,.0275],[1.30,.0085],[1.262,.000]],y),wide=y=>curve([[1.475,.036],[1.437,.041],[1.4365,.058],[1.40,.062],[1.33,.040],[1.262,.006]],y);
   for(const q of [-1,1]){const rows=[...span(1.436,1.262,18)].map(y=>{const x0=Math.max(.0005,open(y)-.004),x1=x0+wide(y),lift=t=>.0045+.0065*Math.sin(Math.min(1,t*1.25+.1)*Math.PI);
       const r=span(0,1,8).map(t=>{const x=mix(x0,x1,t),a=angleAt(S,x,y);return out(S,q*a,y,lift(t)*(y<1.30?smooth(1.255,1.30,y):1));});r.push(out(S,q*angleAt(S,x1-.001,y),y,-.002));r.unshift(out(S,q*angleAt(S,x0+.002,y),y,-.004));return q>0?r:r.reverse();});
-    C.grid(rows,(i,k,h,w)=>i>2&&k===(q>0?w-1:0)?[.3,.3,.3]:[1,1,1]);}
+    C.grid(rows,(i,k,h,w)=>k===(q>0?w-1:0)?[.7,.7,.7]:[1,1,1]);}
   const neckline=[1.446,1.515,1.536],stand=[[neckline,[.086,.082,.086]],[neckline.map(v=>v+.004),[.090,.087,.091]],[[1.426,1.497,1.512],[.104,.102,.104]],[[1.404,1.478,1.488],[.111,.116,.112]],[[1.403,1.477,1.487],[.105,.111,.107]]];
-  C.grid(stand.map(([y,r])=>[.50,.505,...span(.56,TAU-.56,56),TAU-.505,TAU-.50].map(a=>{const c=Math.cos(a),R=round(r,c);return [R*Math.sin(a),round(y,c),-.03+R*c];})),(i,k,h,w)=>i===h-1||k===0||k===w-1?[.22,.22,.22]:[1,1,1]);
+  C.grid(stand.map(([y,r])=>[.50,.505,...span(.56,TAU-.56,56),TAU-.505,TAU-.50].map(a=>{const c=Math.cos(a),R=round(r,c);return [R*Math.sin(a),round(y,c),-.03+R*c];})),(i,k,h,w)=>i===h-1?[.75,.75,.75]:k===0||k===w-1?[.4,.4,.4]:[1,1,1]);
   // The shirt: a front, and a soft collar in one piece that folds over and falls to a point each side of the tie.
   const bib=span(1.52,1.385,12).map(y=>span(-1,1,16).map(t=>t*mix(.072,.060,smooth(1.44,1.50,y))).map(x=>[x,y,curve([[1.52,.014],[1.47,.032],[1.435,.049],[1.385,.040]],y)-x*x*4]));D.grid(bib,[.90,.88,.84]);
   const gap=.10,point=a=>{const f=Math.min(a,TAU-a);return Math.exp(-(((f-.52)/.26)**2));},leaf=[];

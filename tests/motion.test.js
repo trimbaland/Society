@@ -29,3 +29,9 @@ for(const id of IDS)test(id+' has fingers that fold into the palm, never backwar
     const d=tip.sub(a),open=d.dot(palm);d.applyAxisAngle(flex,.6);assert.ok(d.dot(palm)>open+.009,side+g);assert.ok(palm.x*s<0,'palms face the body at rest');}
 });
 test('stances are complete',()=>{for(const id of IDS)for(const p of ['stand','sit','hold','relaxed'])for(const s of [1,-1])assert.equal(POSES[stanceOf(id,p)][s].length,18);});
+for(const id of IDS)test(id+' stands with the weight on one leg and changes legs without sliding',async()=>{
+  const f=await figure(id),L=f.name('leftFoot'),R=f.name('rightFoot'),floor=f.data[L].at[1];let last=null,slide=0,least=9,most=-9,high=0;
+  for(let i=0;i<60*60;i++){f.step();const now=[f.at(L),f.at(R)],hip=f.at(0).x+f.bones[0].quaternion.z*2*.9;least=Math.min(least,hip);most=Math.max(most,hip);
+    for(const [k,p] of now.entries()){high=Math.max(high,p.y-floor);assert.ok(p.y>floor-.006&&p.y<floor+.06,'foot height '+(p.y-floor).toFixed(3));if(last&&p.y<floor+.0015&&last[k].y<floor+.0015)slide=Math.max(slide,Math.hypot(p.x-last[k].x,p.z-last[k].z)*60);}last=now;}
+  assert.ok(high>.003,'a foot is lifted to move it');assert.ok(slide<.09,'slide '+slide.toFixed(3));
+});

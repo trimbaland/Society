@@ -2,6 +2,9 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.23.0 — people who stand and dress like people
+Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees.
+
 ## v0.20.2 — the house front and its garden
 - The walk is worn, raked gravel between stone kerbs, opening into a round about the fountain, with arms to two statues. The lawn is mown in stripes, with grass over the kerbs, and the hedges have leaves.
 - The house front has real depth: mullioned windows set back behind leaded glass that reflects the garden, cornices, pilasters and sills that cast shade, an oriel, a porch with steps, oak doors and lanterns, chimney stacks and creeper.

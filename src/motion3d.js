@@ -25,26 +25,26 @@ const G={
   pinch:[P([.170,1.160,.235],[.45,-.8,-.55],[-.22,.52,.82],[-.62,-.45,.62],[.42,.62,.60,.62,.66]),P([.170,1.125,.285],[.45,-.8,-.55],[-.16,.28,.95],[-.66,-.66,.30],[.46,.66,.46,.44,.46])],
   chest:[P([.120,1.200,.225],[.75,-.6,-.35],[-.80,.40,.20],[-.15,-.10,-1],[.20,.30,.34,.38,.42]),P([.105,1.225,.180],[.75,-.6,-.35],[-.88,.44,.02],[-.02,-.05,-1],[.18,.24,.28,.32,.36])]
 };
-// stance, gestures, seconds between them, size, how often the other hand is used, how far the head joins in
+// stance, gestures, seconds between them, size, how often the other hand is used, how far the head joins in, how much they ease their weight
 export const MANNER={
-  margaret:{stance:'clasp',does:['turn','offer','turn'],every:[2.4,4.6],size:.80,left:0,head:.8,stride:.60},
-  vivienne:{stance:'clasp',does:['offer','dismiss','turn','pinch'],every:[1.4,3.2],size:1.0,left:0,head:1.25,stride:.78},
-  hale:{stance:'clasp',does:['turn'],every:[3.6,6.6],size:.62,left:0,head:.8,walks:'clasp',stride:.60},
-  thomas:{stance:'behind',does:[],every:[9,12],size:.7,left:0,head:.6},
-  lord:{stance:'behind',does:['pinch','offer','dismiss'],every:[2.2,4.4],size:.92,left:0,head:.9},
-  james:{stance:'easy',does:['offer','dismiss','both','turn'],every:[1.5,3.6],size:1.0,left:.25,head:1.15},
+  margaret:{ease:0.7,stance:'clasp',does:['turn','offer','turn'],every:[2.4,4.6],size:.80,left:0,head:.8,stride:.60},
+  vivienne:{ease:1.15,stance:'clasp',does:['offer','dismiss','turn','pinch'],every:[1.4,3.2],size:1.0,left:0,head:1.25,stride:.78},
+  hale:{ease:0.45,stance:'clasp',does:['turn'],every:[3.6,6.6],size:.62,left:0,head:.8,walks:'clasp',stride:.60},
+  thomas:{ease:0.3,stance:'behind',does:[],every:[9,12],size:.7,left:0,head:.6},
+  lord:{ease:0.8,stance:'behind',does:['pinch','offer','dismiss'],every:[2.2,4.4],size:.92,left:0,head:.9},
+  james:{ease:1.1,stance:'easy',does:['offer','dismiss','both','turn'],every:[1.5,3.6],size:1.0,left:.25,head:1.15},
   dunmore:{stance:'clasp',does:['pinch','offer','turn'],every:[1.8,3.8],size:.85,left:0,head:.9},
   lovell:{stance:'easy',does:['turn','offer','pinch'],every:[2.2,4.4],size:.95,left:0,head:.9},
-  varenin:{stance:'behind',does:['both','offer','chest','dismiss'],every:[1.2,2.8],size:1.1,left:.3,head:1.25},
+  varenin:{ease:1.1,stance:'behind',does:['both','offer','chest','dismiss'],every:[1.2,2.8],size:1.1,left:.3,head:1.25},
   carr:{stance:'clasp',does:['turn','offer'],every:[2.8,5.2],size:.75,left:0,head:.75,stride:.72},
-  marlowe:{stance:'clasp',does:['dismiss','offer','pinch','both'],every:[1.2,2.8],size:1.05,left:.3,head:1.3,stride:.78},
-  pike:{stance:'clasp',does:['both','turn','chest'],every:[2.0,4.2],size:.85,left:.3,head:1.1,walks:'clasp',stride:.58},
-  honoria:{stance:'clasp',does:['dismiss','pinch','turn'],every:[2.4,5.0],size:.80,left:0,head:.95,stride:.52},
+  marlowe:{ease:1.2,stance:'clasp',does:['dismiss','offer','pinch','both'],every:[1.2,2.8],size:1.05,left:.3,head:1.3,stride:.78},
+  pike:{ease:0.8,stance:'clasp',does:['both','turn','chest'],every:[2.0,4.2],size:.85,left:.3,head:1.1,walks:'clasp',stride:.58},
+  honoria:{ease:0.6,stance:'clasp',does:['dismiss','pinch','turn'],every:[2.4,5.0],size:.80,left:0,head:.95,stride:.52},
   clementine:{stance:'clasp',does:['offer','both','turn'],every:[1.6,3.4],size:.90,left:.2,head:1.2,stride:.76},
-  daisy:{stance:'clasp',does:['turn','chest'],every:[2.6,5.0],size:.65,left:0,head:1.1,walks:'clasp',stride:.66},
-  garrick:{stance:'behind',does:['pinch','turn','offer'],every:[2.8,5.4],size:.80,left:0,head:.8},
-  finch:{stance:'behind',does:['turn'],every:[5,9],size:.55,left:0,head:.5},
-  rudd:{stance:'easy',does:['offer','turn','dismiss'],every:[2.0,4.2],size:.95,left:.2,head:1.05}
+  daisy:{ease:0.8,stance:'clasp',does:['turn','chest'],every:[2.6,5.0],size:.65,left:0,head:1.1,walks:'clasp',stride:.66},
+  garrick:{ease:0.9,stance:'behind',does:['pinch','turn','offer'],every:[2.8,5.4],size:.80,left:0,head:.8},
+  finch:{ease:0.3,stance:'behind',does:['turn'],every:[5,9],size:.55,left:0,head:.5},
+  rudd:{ease:1.1,stance:'easy',does:['offer','turn','dismiss'],every:[2.0,4.2],size:.95,left:.2,head:1.05}
 };
 // A sheet of paper held before the chest, tilted up to be read: its middle, and the way it faces.
 const PAGE=[0,1.160,.306],TILT=-.80;
@@ -86,11 +86,11 @@ const S=new Proxy({},{get:(o,k)=>o[k]??=(/^[qQ]/.test(k)?new T.Quaternion():V())
 // ---- One leg: the ankle is placed and the knee follows -------------------------------------------------------
 class Leg{
   constructor(s,bones,rest){this.i=SIDE[s];this.s=s;this.bones=bones;const {T:h,S:k,A:a}=this.i;this.h=rest[h].clone();this.k0=rest[k].clone().sub(this.h);this.a0=rest[a].clone();this.s0=rest[a].clone().sub(rest[k]);this.a=this.k0.length();this.b=this.s0.length();}
-  solve(root,x,y,z,pitch,yaw=0){ // ankle target relative to the figure; root: how far the hips have moved
-    const {a,b,bones,i}=this,A=S.W.set(x,y,z).sub(root),d=S.d.copy(A).sub(this.h),D=Math.min(d.length(),(a+b)*.9985);d.normalize();const q=clamp((a*a+D*D-b*b)/(2*a*D),-1,1),pole=S.pole.set(this.s*.10,0,1);pole.addScaledVector(d,-pole.dot(d)).normalize();
+  solve(root,x,y,z,pitch,yaw=0,back=null){ // ankle target relative to the figure; root: how far the hips have moved; back: undoes their tilt
+    const {a,b,bones,i}=this,A=S.W.set(x,y,z).sub(root);if(back)A.applyQuaternion(back);const d=S.d.copy(A).sub(this.h),D=Math.min(d.length(),(a+b)*.9985);d.normalize();const q=clamp((a*a+D*D-b*b)/(2*a*D),-1,1),pole=S.pole.set(this.s*.10,0,1);pole.addScaledVector(d,-pole.dot(d)).normalize();
     const U1=S.U1.copy(d).multiplyScalar(a*q).addScaledVector(pole,a*Math.sqrt(1-q*q)),L1=S.L1.copy(d).multiplyScalar(D).sub(U1);
     const QU=S.QU.setFromUnitVectors(S.n0.copy(this.k0).normalize(),S.n1.copy(U1).normalize()),QL=S.QL.setFromUnitVectors(S.n0.copy(this.s0).normalize(),S.n1.copy(L1).normalize());
-    bones[i.T].quaternion.copy(QU);bones[i.S].quaternion.copy(QU).invert().multiply(QL);bones[i.A].quaternion.copy(QL).invert().multiply(S.q1.setFromEuler(S_E.set(pitch,yaw,0,'YXZ')));
+    bones[i.T].quaternion.copy(QU);bones[i.S].quaternion.copy(QU).invert().multiply(QL);bones[i.A].quaternion.copy(QL).invert().multiply(S.q1.setFromEuler(S_E.set(pitch,yaw,0,'YXZ')));if(back)bones[i.A].quaternion.copy(QL).invert().multiply(back).multiply(S.q1);
   }
 }
 const S_E=new T.Euler();
@@ -100,7 +100,10 @@ const CALM={ask:0,hard:0,warm:0};
 export function createMotion(id,bones,data,{height,girth=0,stoop=0,seed=1}){
   const rest=bones.map(b=>{const v=V();for(let o=b;o?.isBone;o=o.parent)v.add(o.position);return v;}),man=MANNER[id],arm={1:new Arm(1,bones,data,rest),[-1]:new Arm(-1,bones,data,rest)},leg={1:new Leg(1,bones,rest),[-1]:new Leg(-1,bones,rest)};
   let r=Math.floor(seed*7919)%2147483647;const rnd=(a=0,b=1)=>a+(b-a)*((r=(r*16807)%2147483647)/2147483647),scale=height/1.77;
-  const h={yaw:0,pitch:0,roll:0,body:0,eyeY:0,eyeP:0,lean:0,ask:0,hard:0,warm:0,beat:0,beatV:0,free:0};let gaze={y:0,p:0},fix={y:0,p:0,at:0},away={y:0,p:0,until:0,next:2},headAt=0,seenY=0,seenP=0,shift=0,shiftAt=rnd(2,7),steps=0,phase=0,span=0,nodAt=-9,nodWas=0,nodSize=0,avg=0,rise=0,lastBeat=0,since=0,stance=null,play=null,next=0,last=-1,blinkAt=rnd(1,4),browAt=-9,browTo=0,heardAt=0,agreeAt=0,was=false;
+  const h={yaw:0,pitch:0,roll:0,body:0,eyeY:0,eyeP:0,lean:0,ask:0,hard:0,warm:0,beat:0,beatV:0,free:0};let gaze={y:0,p:0},fix={y:0,p:0,at:0},away={y:0,p:0,until:0,next:2},headAt=0,seenY=0,seenP=0,shift=0,settled=0,settleAt=0,shiftAt=0,steps=0,phase=0,span=0,nodAt=-9,nodWas=0,nodSize=0,avg=0,rise=0,lastBeat=0,since=0,stance=null,play=null,next=0,last=-1,blinkAt=rnd(1,4),browAt=-9,browTo=0,heardAt=0,agreeAt=0,was=false;
+  // Nobody stands square for long: the weight is on one leg, the other foot rests a little ahead with its knee loose.
+  const ease=man.ease??1,gown=man.stride<.9,feet={1:{v:0,from:0,to:0,t0:0},[-1]:{v:0,from:0,to:0,t0:0}},tilt=new T.Quaternion(),back=new T.Quaternion(),PIVOT=V(0,(rest[9].y+rest[11].y)/2,0),post=V(),base=Math.min(Math.abs(rest[43].x),Math.max(.085,Math.abs(rest[9].x)*.98));
+  const settle=(t,to,now)=>{shift=to;settleAt=now?t:t+.45;for(const s of [1,-1]){const f=feet[s],want=Math.max(0,-s*to);f.from=now?want:f.v;f.to=want;f.t0=now?-9:want>f.v?t+1.0:t;if(now)f.v=want;}if(now){settled=to;h.lean=to;h.leanV=0;}};
   const root=V(),steer=(g,t,s,dur)=>arm[s].go(g,t,dur);
   const sized=(p,k)=>{const o=Float64Array.from(p);for(let i=0;i<3;i++)o[i]=ANCHOR[i]+(p[i]-ANCHOR[i])*k;return o;},above=p=>{const o=Float64Array.from(p);o[1]=Math.max(1.285,p[1]+.16);o[2]=p[2]+.02;return o;},ANCHOR=[.17,1.08,.235],MADE=Object.fromEntries(Object.entries(G).map(([k,v])=>[k,v.map(p=>sized(p,man.size))]));
   const OVER=Object.fromEntries(Object.entries(MADE).map(([k,v])=>[k,v.map(above)]));
@@ -112,7 +115,7 @@ export function createMotion(id,bones,data,{height,girth=0,stoop=0,seed=1}){
   return {
     get steps(){return steps;},rest,arm,
     page(){const A=arm[1],p=POSES.hold[1],q=turnTo(new T.Quaternion(),A.aim,A.palm,V(p[6],p[7],p[8]),V(p[9],p[10],p[11])).invert(),face=new T.Quaternion().setFromEuler(new T.Euler(TILT,Math.PI,0,'YXZ'));return {position:V(PAGE[0]-p[0],PAGE[1]-p[1],PAGE[2]-p[2]-girth).applyQuaternion(q),quaternion:q.multiply(face)};},
-    reset(){stance=null;play=null;for(const s of [1,-1])arm[s].to=null;h.yaw=h.pitch=h.body=h.roll=0;span=0;shift=h.lean=0;},
+    reset(){stance=null;play=null;for(const s of [1,-1])arm[s].to=null;h.yaw=h.pitch=h.body=h.roll=0;span=0;shiftAt=0;},
     update(t,dt,{level,speaking,pose,moving,turned,yaw,pitch,nod,sit,table,mood,heard=0,smiling=0}){
       // Speech: the loud syllables lead the hands and the head.
       rise+=(level-rise)*(1-Math.exp(-dt*22));avg+=(level-avg)*(1-Math.exp(-dt*1.6));let stress=false;if(speaking&&rise>avg+.10&&rise>.22&&t-lastBeat>.42){lastBeat=t;stress=true;}
@@ -128,12 +131,16 @@ export function createMotion(id,bones,data,{height,girth=0,stoop=0,seed=1}){
       // Walking: each foot is down for 62% of its cycle and does not slide while it is.
       const long=man.stride??1.04,tread=long<.7?.45:1,C0=long*Math.sqrt(clamp(moving,0,1.4)),live=smooth(0,.35,moving);span+=(C0-span)*(1-Math.exp(-dt*9));const was_=Math.floor(phase*2);if(moving>.01)phase+=moving*.78*dt/scale/Math.max(.30,span);else if(turned>.12)phase+=dt*1.05;if(Math.floor(phase*2)!==was_&&(moving>.05||turned>.12))steps++;
       const swingLift=Math.max(live,smooth(.12,.7,turned)*.55),up=sit?.43/scale:0;h.sit=sit?1:0;
-      if(t>shiftAt){shiftAt=t+rnd(5,12);shift=shift>0?-rnd(.4,1):rnd(.4,1);}spring(h,'lean',(sit||moving>.05)?0:shift,1.5,dt);
-      const bob=live*.014*Math.cos(phase*4*Math.PI),drop=live*.024;root.set(h.lean*.017+live*.012*Math.sin(phase*2*Math.PI),sit?0:bob-drop-.004,sit?0:.012*live);bones[0].position.copy(root);
-      for(const s of [1,-1]){const L=leg[s],u=((phase+(s>0?.5:0))%1+1)%1,a=span*.31,D=.62;let z=0,y=0,p=0;
-        if(sit){L.solve(root,L.a0.x+s*.02,L.a0.y+up,L.h.z+L.a*.985+(s>0?.035:-.015),0);continue;}
+      if(!shiftAt){shiftAt=t+rnd(3,11);settle(t,(rnd()<.5?-1:1)*rnd(.65,1),true);}else if(t>shiftAt&&!sit&&moving<.05){shiftAt=t+rnd(7,17);settle(t,shift>0?-rnd(.6,1):rnd(.6,1));}
+      if(t>=settleAt)settled=shift;spring(h,'lean',(sit||moving>.05)?0:settled,3.2,dt);const still=sit?0:1-live,c=h.lean*ease*still,big=Math.abs(c);
+      const bob=live*.014*Math.cos(phase*4*Math.PI),drop=live*.024;root.set(c*.034+live*.012*Math.sin(phase*2*Math.PI),sit?0:bob-drop-.004-.007*big,sit?0:.012*live);
+      // The hip over the standing leg rises and goes out; the back curves the other way above it.
+      tilt.setFromEuler(S_E.set(0,c*.075,c*.062,'YXZ'));back.copy(tilt).invert();post.copy(PIVOT).applyQuaternion(tilt).sub(PIVOT).negate().add(root);bones[0].position.copy(post);bones[0].quaternion.copy(tilt);
+      for(const s of [1,-1]){const L=leg[s],u=((phase+(s>0?.5:0))%1+1)%1,a=span*.31,D=.62;let z=0,y=0,p=0;const F=feet[s],e=jerk(clamp((t-F.t0)/.62));F.v=F.from+(F.to-F.from)*e;const f=F.v*ease*still;
+        if(sit){L.solve(post,L.a0.x+s*.02,L.a0.y+up,L.h.z+L.a*.985+(s>0?.035:-.015),0);continue;}
         if(u<D){z=a-span*u;p=u<.10?-.24*(1-u/.10):.50*smooth(.40,D,u);}else{const w=(u-D)/(1-D);z=-a+2*a*(w*w*(3-2*w));y=.040*Math.sin(Math.PI*w);p=.50*(1-smooth(0,.55,w))-.24*smooth(.55,1,w);}
-        p*=live*tread;y=y*swingLift*tread+Math.max(0,Math.sin(p))*.135+Math.max(0,-Math.sin(p))*.05;L.solve(root,L.a0.x*(1-.12*live),L.a0.y+y,L.a0.z+z*live,p,s*.06);}
+        p*=live*tread;y=y*swingLift*tread+Math.max(0,Math.sin(p))*.135+Math.max(0,-Math.sin(p))*.05;y+=.075*Math.abs(F.to-F.from)*ease*still*e*(1-e);
+        L.solve(post,s*(base+(Math.abs(L.a0.x)-base)*Math.max(live,1-ease)*.9+f*(gown?.006:.030))*(1-.12*live),L.a0.y+y,L.a0.z+z*live+f*(gown?.060:.085)-(1-F.v)*.012*ease*still,p,s*(gown?.06+.05*ease*still+f*.22:.06*live+f*.10),back);}
       // Eyes go first, the head follows, the shoulders last.
       if(t>fix.at){fix.at=t+rnd(.5,2.2);fix.y=rnd(-.028,.028);fix.p=rnd(-.012,.030);}
       if(t>away.next){if(t>away.until&&away.y){away.y=away.p=0;away.next=t+(speaking?rnd(1.6,4.2):rnd(4,9));}else if(stance==='hold'){away.y=.001;away.p=.44;away.until=away.next=t+rnd(1.2,2.6);}else{away.y=rnd(.16,.34)*(rnd()<.5?-1:1);away.p=rnd(-.06,.14);away.until=away.next=t+(speaking?rnd(.7,1.7):rnd(.4,.9));}}
@@ -142,14 +149,15 @@ export function createMotion(id,bones,data,{height,girth=0,stoop=0,seed=1}){
       if(heard>.12)heardAt=t;if(!speaking&&heardAt>0&&t-heardAt>.22&&t>agreeAt){heardAt=0;agreeAt=t+rnd(3.5,8);if(rnd()<.65){nodAt=t+.1;nodSize=rnd(.25,.5);}}
       if(nod>nodWas+.08){nodAt=t;nodSize=nod;}nodWas=nod;const n=t-nodAt,nodding=n>0&&n<1.15?nodSize*.13*(1-Math.cos(n/1.15*4*Math.PI))*.5*(1-n/1.5):0;
       {const k=170,c=17;h.beatV=h.beatV+(-k*h.beat-c*h.beatV)*dt;h.beat+=h.beatV*dt;}
-      const Y=spring(h,'yaw',seenY*.72+.022*calm(1),6.2,dt),X=spring(h,'pitch',seenP*.74+.012*calm(.8),6.2,dt),Z=spring(h,'roll',.018*calm(.6)*man.head+(speaking?.022*man.head*Math.sin(t*.9+seed*4):.012)-h.lean*.012,3,dt),Q=spring(h,'body',seenY*.22+.012*calm(.5),2.6,dt);
+      const Y=spring(h,'yaw',seenY*.72+.022*calm(1),6.2,dt),X=spring(h,'pitch',seenP*.74+.012*calm(.8),6.2,dt),Z=spring(h,'roll',.018*calm(.6)*man.head+(speaking?.022*man.head*Math.sin(t*.9+seed*4):.012)+c*.030,3,dt),Q=spring(h,'body',seenY*.22+.012*calm(.5),2.6,dt);
       bones[2].rotation.set(X+h.beat+nodding-stoop*.7,Y,Z,'YXZ');
-      const stride=live*Math.sin(phase*2*Math.PI);bones[1].rotation.set(stoop+.006*breathe+(sit?.05:0)+live*.025+h.beat*.12,Q+stride*.055,h.lean*.020-live*.012*Math.cos(phase*2*Math.PI),'YXZ');
+      const stride=live*Math.sin(phase*2*Math.PI);bones[1].rotation.set(stoop+.006*breathe+(sit?.05:0)+live*.025+h.beat*.12,Q+stride*.055-c*.085,-c*.098-live*.012*Math.cos(phase*2*Math.PI),'YXZ');
       h.eyeY+=(clamp(gaze.y-Y-Q,-.40,.40)-h.eyeY)*(1-Math.exp(-dt*45));h.eyeP+=(clamp(gaze.p-X-h.beat-nodding,-.20,.26)-h.eyeP)*(1-Math.exp(-dt*45));for(const i of [45,46])bones[i].rotation.set(h.eyeP,h.eyeY,0,'YXZ');
       h.free+=((stance==='easy'?1:0)-h.free)*(1-Math.exp(-dt*7)); // arms swing only when they hang
       for(const s of [1,-1]){const A=arm[s];A.step(t);{const k=210,c=20;A.kickV+=(-k*A.kick-c*A.kickV)*dt;A.kick+=A.kickV*dt;}
         const sw=-s*stride*h.free; // against the legs
-        A.off.set(s*.0016*calm(1.3+.2*s),.0022*breathe+.0014*calm(1.7),.0020*calm(1.1-.3*s));if(stance==='table')A.off.y+=(table-.753)/scale;if(sw)A.off.add(S.v.set(-s*.012*Math.abs(sw),Math.max(0,sw)*.050+Math.max(0,-sw)*.018,sw*(sw>0?.150:.105)));
+        A.off.set(s*.0016*calm(1.3+.2*s),.0022*breathe+.0014*calm(1.7),.0020*calm(1.1-.3*s));if(stance==='table')A.off.y+=(table-.753)/scale;else if(gown&&stance==='lap')A.off.y+=.082; // on the skirt, not under it
+        if(sw)A.off.add(S.v.set(-s*.012*Math.abs(sw),Math.max(0,sw)*.050+Math.max(0,-sw)*.018,sw*(sw>0?.150:.105)));
         A.solve(t,seed*9+s,girth);}
       // Blinks: quick to close, slower to open.
       if(t>blinkAt+.24){blinkAt=t+(rnd()<.14?.32:rnd(1.8,5.6));}const b=t-blinkAt,lid=b>0&&b<.24?(b<.075?smooth(0,.075,b):1-smooth(.095,.24,b)):0;

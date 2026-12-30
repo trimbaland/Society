@@ -38,7 +38,7 @@ function express(m,geometry,state,extra,kind=''){
     s.vertexShader=keys.map(k=>`attribute vec3 m_${k};uniform float u_${k};`).join('\n')+'\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+keys.map(k=>`transformed+=m_${k}*u_${k};`).join('\n'));
     if(m.vertexColors)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=pow(max(vColor,vec3(0.0)),vec3(2.2));');
     extra?.(s);};
-  m.customProgramCacheKey=()=>'woman-3-'+keys.join('')+kind+(extra?.key??'');return m;
+  m.customProgramCacheKey=()=>'woman-4-'+keys.join('')+kind+(extra?.key??'');return m;
 }
 // Bare arms, necks and shoulders have no picture of their own: a small tile laid from three sides gives them pores,
 // a slight mottle and freckles, so they belong to the painted face above.
@@ -124,7 +124,7 @@ export const eyesOf=id=>cache.get(id).data.lids; // the middle of the right eye 
 export const skeletonOf=id=>cache.get(id).data.bones;
 export function mountHead(id,skeleton,group,state){const {data,maps}=cache.get(id),put=putter(id,data,skeleton,group);headParts(id,put,state,maps);
   put('cuffs',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.82,envMapIntensity:.30,skinning:true}),g,state));}
-const pearl=state=>{const m=new T.MeshStandardMaterial({color:'#efe7da',roughness:.24,envMapIntensity:.55});m.onBeforeCompile=s=>lightFigure(s,state.light);m.customProgramCacheKey=()=>'pearl';return m;};
+const pearl=state=>{const m=new T.MeshStandardMaterial({color:'#efe7da',roughness:.24,envMapIntensity:.55});m.onBeforeCompile=s=>lightFigure(s,state.light);m.customProgramCacheKey=()=>'pearl-2';return m;};
 export function dressWoman(id,_,state){
   const {data,maps}=cache.get(id),st=STYLE[id],group=new T.Group(),bones=data.bones.map(b=>{const o=new T.Bone();o.name=b.name;o.position.fromArray(b.at);if(b.parent>=0)o.position.sub(new T.Vector3().fromArray(data.bones[b.parent].at));return o;});
   data.bones.forEach((b,i)=>{if(b.parent>=0)bones[b.parent].add(bones[i]);});group.add(bones[0]);group.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);
@@ -141,5 +141,12 @@ export function dressWoman(id,_,state){
   put('plain',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:cut==='hale'?.86:cut==='margaret'?.70:.58,envMapIntensity:.5,side:T.DoubleSide,skinning:true}),g,state,sleeve));
   for(const bone of [1,2]){const list=data.pearls.filter(p=>p[4]===bone);if(!list.length)continue;const o=new T.InstancedMesh(new T.SphereGeometry(1,7,4),pearl(state),list.length),q=new T.Matrix4(),at=data.bones[bone].at;list.forEach(([x,y,z,r],i)=>o.setMatrixAt(i,q.makeScale(r,r,r).setPosition(x-at[0],y-at[1],z-at[2])));o.frustumCulled=false;bones[bone].add(o);}
   const wear=day=>{const old=gown.map,w=weave(id,day);gown.map=gown.bumpMap=dressMap(id,st,data.dress,day);old.dispose();wm.value=w.map;ws.value=w.scale;};
-  return {group,bones,skeleton,data,wear};
+  // Seated, a skirt lies along the thighs and falls from the knees; standing, it hangs from the hips.
+  const hip=data.bones[9].at[1],knee=data.bones[10].at[1],soft=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},skirts=[];
+  group.traverse(o=>{if(!o.isSkinnedMesh||!/-(dress|plain)$/.test(o.name))return;const g=o.geometry,p=g.getAttribute('position'),j=g.getAttribute('skinIndex'),w=g.getAttribute('skinWeight'),J=j.array.slice(),W=new Float32Array(p.count*4);
+    for(let i=0;i<p.count;i++){const y=p.getY(i);let leg=0,arm=0;for(let k=0;k<4;k++){const b=j.array[i*4+k],v=w.array[i*4+k]/(w.normalized?255:1);W[i*4+k]=v;if(b===10||b===12||b>42)leg+=v;else if(b>2&&b<9||b>12)arm+=v;}if(leg>.02||arm>.02||y>hip+.07)continue;
+      const on=soft(hip+.07,hip-.07,y),fall=soft(knee+.05,knee-.05,y),r=soft(-.10,.10,p.getX(i));if(y>knee+.06){J.set([0,9,11,1],i*4);W.set([1-on,on*(1-r),on*r,0],i*4);}else{J.set([9,11,10,12],i*4);W.set([(1-fall)*(1-r),(1-fall)*r,fall*(1-r),fall*r],i*4);}}
+    skirts.push([g,[j,w],[new T.BufferAttribute(J,4),new T.BufferAttribute(W,4)]]);});
+  let seated=false;const seat=on=>{if(on===seated)return;seated=on;for(const [g,up,down] of skirts){const [j,w]=on?down:up;g.setAttribute('skinIndex',j);g.setAttribute('skinWeight',w);}};
+  return {group,bones,skeleton,data,wear,seat};
 }

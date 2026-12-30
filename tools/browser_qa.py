@@ -43,7 +43,7 @@ try:
         baked=page.evaluate('societyQA.getStaticBake()');report['static_bake']=baked
         check('Vertex irradiance applied to merged static furnishings',baked and baked['vertices']>30000 and baked['groups']<baked['originalDraws'])
         check('Scene caption does not obstruct the 3D view',page.evaluate("document.querySelector('#view').getBoundingClientRect().bottom <= document.querySelector('#scene-caption').getBoundingClientRect().top"))
-        check('Room stays under provisional desktop geometry ceiling',metrics['calls']<=115 and metrics['triangles']<=120000) # 95,000 before Thomas had real hands and a moving face (0.15.1)
+        check('Room stays under provisional desktop geometry ceiling',metrics['calls']<=115 and metrics['triangles']<=120000) # 95,000 before Thomas had real hands and a moving face (0.19.1)
         check('Sealed letter and Thomas at start',page.evaluate('societyQA.getStaging()')=={'envelope':True,'openLetter':False,'thomas':True})
         page.locator('#view canvas').screenshot(path=str(OUT/'library-doorway.jpg'),type='jpeg',quality=92)
         page.screenshot(path=str(OUT/'library-desktop.png'),full_page=True)

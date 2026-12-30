@@ -15,6 +15,6 @@ export function createAmbience(){
   function start(){const c=audioContext();if(!c)return;c.resume?.();if(!out){out=c.createGain();out.gain.value=on?.4:0;out.connect(c.destination);const m=mode;mode='';if(m)set(m);}}
   function tone(f0,f1,t,len,gain){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+len*.2);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02);}
   function chirp(){if(!out)return;const b=2300+Math.random()*1500,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)tone(b,b*(1.15+Math.random()*.3),ctx.currentTime+i*.14,.10,.014);}
-  function set(next){if(next===mode)return;mode=next;clearTimeout(timer);if(!out||!/terrace/.test(next))return;const go=()=>{timer=setTimeout(()=>{if(!document.hidden)chirp();go();},1800+Math.random()*4200);};go();}
+  function set(next){if(next===mode)return;mode=next;clearTimeout(timer);if(!out||!/terrace|conservatory|walled|lake/.test(next))return;const go=()=>{timer=setTimeout(()=>{if(!document.hidden)chirp();go();},1800+Math.random()*4200);};go();}
   return {start,set,step(){if(out)tone(105,52,ctx.currentTime,.10,.16);},paper(){},tap(){if(out)tone(520,500,ctx.currentTime,.07,.05);},toggle(){on=!on;if(out)out.gain.value=on?.4:0;return on;},get on(){return on;}};
 }

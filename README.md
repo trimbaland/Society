@@ -23,7 +23,7 @@ An original, single-player social intrigue game prototype set in an English mano
 ## v0.16.0 — a second story: The Valuation
 - The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
 - In The Valuation you are Nell Farrow, sent by a London auctioneer to put a figure on the house. Five chapters, 27 scenes, 213 spoken lines and four endings, in the same rooms with the same household.
-- Every line is voiced by Kokoro, a free, open speech model run offline (`tools/build_voices.py`), so nothing is sent to a paid service. The Invitation keeps its cast recording.
+- Every line is voiced by Ming-3.0-tts, a free, open speech model run offline (`tools/build_voices_ming.py`), so nothing is sent to a paid service. The Invitation keeps its cast recording.
 - Not yet tried on a real phone or Quest, and the voices have been checked by machine, not by ear.
 
 ## v0.15.0 — the whole game in the headset

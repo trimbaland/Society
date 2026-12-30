@@ -4,6 +4,6 @@ export const CAST=Object.freeze({
     margaret:{id:'SnONAtavs5NAyREX85gC',name:'Georgia K'},lord:{id:'fjnwTZkKtQOJaYzGLa6n',name:'William'},
     james:{id:'V8As32pFPYIJy7WVR5Li',name:'Oliver V'},vivienne:{id:'JaagUurP1dmW3WscoJ79',name:'Dahlia'},
     hale:{id:'kjru4e3T9JvEN2MRfe3n',name:'Michelle C'},thomas:{id:'ZEK7K6sbDyrX9tqZ0uqH',name:'Will'},
-    narrator:{id:'lzN0TG5HpXCab5p781l4',name:'Hugo'}}), // The Invitation only. The Valuation is spoken by a free model: tools/build_voices.py
+    narrator:{id:'lzN0TG5HpXCab5p781l4',name:'Hugo'}}), // The Invitation only. The Valuation is spoken by a free model: tools/build_voices_ming.py
   recorded:Object.freeze({})
 });

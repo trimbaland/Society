@@ -5,11 +5,12 @@ import {lightFigure} from './figure-light.js';
 const T=globalThis.THREE,cache=new Map(),bytes=s=>new Uint8Array(bytesFrom(s));
 export const HOUSE=['margaret','vivienne','hale','james','lord','thomas']; // loaded with the game; anyone else when a scene first needs them
 const FILE={thomas:'thomas-head'}; // thomas.js is the scan whose body the men share
-const SHEETS={house:'fabrics',visitors:'cloth-visitors',day:'cloth-day'},sheets=new Map(),cloths={};
+const SHEETS={house:'fabrics',visitors:'cloth-visitors',more:'cloth-more',day:'cloth-day'},sheets=new Map(),cloths={};
 const prepareCloth=k=>{if(!sheets.has(k))sheets.set(k,import(`../assets/characters/${SHEETS[k]}.js`).then(async({FABRICS})=>{const o=await textures(FABRICS);for(const t of Object.values(o))t.wrapS=t.wrapT=T.RepeatWrapping;Object.assign(cloths,o);}).catch(e=>{sheets.delete(k);throw e;}));return sheets.get(k);};
 const people=new Map(),person=id=>{if(!people.has(id))people.set(id,import(`../assets/characters/${FILE[id]??id}.js`).then(async({DATA})=>{cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}).catch(e=>{people.delete(id);throw e;}));return people.get(id);};
-export const ready=id=>cache.has(id)&&(HOUSE.includes(id)||'peacock' in cloths);
-export const preparePeople=(ids=HOUSE)=>Promise.all([prepareCloth('house'),prepareCloth('day'),...(ids.some(id=>!HOUSE.includes(id))?[prepareCloth('visitors')]:[]),...ids.map(person)]);
+const MORE=['honoria','clementine','garrick','finch','daisy','rudd'],sheetOf=id=>HOUSE.includes(id)?'house':MORE.includes(id)?'more':'visitors';
+export const ready=id=>cache.has(id)&&WEAVE[id][0] in cloths;
+export const preparePeople=(ids=HOUSE)=>Promise.all([...new Set(['house','day',...ids.map(sheetOf)])].map(prepareCloth).concat(ids.map(person)));
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
 async function textures(m){const o={};for(const k of Object.keys(m)){const t=new T.Texture(await load(m[k]));t.encoding=k==='relief'?T.LinearEncoding:T.sRGBEncoding;t.anisotropy=8;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;o[k]=t;}return o;}
 const canvas=(w,h,draw,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=srgb?T.sRGBEncoding:T.LinearEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};
@@ -44,7 +45,8 @@ const SKIN=`
 `;
 // Swatch and repeats per metre, in the evening and, for those who change, by day. Servants keep to one livery.
 const WEAVE={thomas:['crepe',7],james:['herringbone',9],lord:['barathea',9],margaret:['velvet',4],vivienne:['fans',5.2],hale:['crepe',7],
-  dunmore:['crepe',7],lovell:['peacock',5],varenin:['scarlet',6],marlowe:['beads',5.5],carr:['paisley',4.2],pike:['sprig',4.5]};
+  dunmore:['crepe',7],lovell:['peacock',5],varenin:['scarlet',6],marlowe:['beads',5.5],carr:['paisley',4.2],pike:['sprig',4.5],
+  honoria:['damask',3.4],clementine:['aqua',4.5],garrick:['camel',5],finch:['stripe',5.5],daisy:['ticking',4.5],rudd:['livery',6]};
 const DAY={james:['tweed',5],lord:['flannel',4.5],margaret:['lilac',3.6],vivienne:['jade',4.6]};
 export const changes=id=>id in DAY;
 export const swatch=(k,n)=>({map:cloths[k],scale:n});
@@ -60,7 +62,7 @@ function dressMap(id,look,d,day){
     const line=(a,b,n)=>Array.from({length:n+1},(_,i)=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);
     if(id==='vivienne'&&!day)lay('fans',W/8,H/9);
     else if(look.cut==='vivienne')even(main,look.round??8);
-    else if(id==='margaret'&&day)even(main,6);
+    else if(id==='margaret'&&day||id==='honoria')even(main,look.round??6);
     else if(look.cut==='margaret'){ // plum velvet, an embroidered panel to the waist and a deep embroidered border
       lay('velvet',W/5,H/6);g.save();g.beginPath();g.moveTo(mid-W*.085,0);g.lineTo(mid+W*.085,0);g.lineTo(mid+W*.026,Y(d.seam));g.lineTo(mid-W*.026,Y(d.seam));g.fill();g.clip();lay('embroidery',W*.25,H*.19,0,Y(d.seam),mid-W*.29);g.restore();
       for(const s of [-1,1])for(const o of [0,12])beads(line([mid+s*(W*.085+o),0],[mid+s*(W*.026+o),Y(d.seam)],110),o?2:3.4);
@@ -69,14 +71,15 @@ function dressMap(id,look,d,day){
       if(id==='hale')lay('crepe',W/8,H/9);else even(main,look.round??8);for(const s of [-1,1])for(let k=0;k<5;k++){const x=mid+s*(34+k*20);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x,0,1.6,Y(d.seam));g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x+1.6,0,2.4,Y(d.seam));}
       for(let y=Y(1.44);y<Y(d.seam+.03);y+=54){g.save();g.translate(mid,y);g.scale(1,1.45);g.fillStyle='rgba(0,0,0,.7)';g.beginPath();g.arc(1,2,8,0,7);g.fill();g.fillStyle=look.button;g.beginPath();g.arc(0,0,7.2,0,7);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(-2,-2.4,1.8,0,7);g.fill();g.restore();}
       if(look.apron){ // white linen: a bib to the breast, and a skirt that goes most of the way round
-        const cloth=(x,y,w,h)=>{g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x-5,y,w+10,h+8);g.fillStyle='#ece8de';g.fillRect(x,y,w,h);g.fillStyle='rgba(120,110,95,.10)';for(let k=0;k<h;k+=5)g.fillRect(x,y+k,w,1.4);for(let k=0;k<w;k+=5)g.fillRect(x+k,y,1.2,h);g.strokeStyle='rgba(120,110,95,.45)';g.lineWidth=2;g.strokeRect(x+12,y+12,w-24,h-24);};
+        const cloth=(x,y,w,h)=>{g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x-5,y,w+10,h+8);g.fillStyle='#ece8de';g.fillRect(x,y,w,h);if(look.apron==='eyelet'){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const im=swatch('eyelet');for(let v=y;v<y+h;v+=170)for(let u=x;u<x+w;u+=150)g.drawImage(im,u,v,150.6,170.6);g.restore();}g.fillStyle='rgba(120,110,95,.10)';for(let k=0;k<h;k+=5)g.fillRect(x,y+k,w,1.4);for(let k=0;k<w;k+=5)g.fillRect(x+k,y,1.2,h);g.strokeStyle='rgba(120,110,95,.45)';g.lineWidth=2;g.strokeRect(x+12,y+12,w-24,h-24);};
         cloth(mid-W*.085,Y(1.33),W*.17,Y(d.seam)-Y(1.33));cloth(mid-W*.17,Y(d.seam),W*.34,Y(d.hem+.09)-Y(d.seam));}
     }
   });
 }
 export const STYLE={
   margaret:{cut:'margaret',trim:'#b79b67'},vivienne:{cut:'vivienne',trim:'#d7bf84'},hale:{cut:'hale',trim:'#ece7dc',hair:'#33271f',tip:'#6e5d50',sheen:.58,button:'#2c2c33'},
-  marlowe:{cut:'vivienne',trim:'#e8c48a',round:9},carr:{cut:'hale',trim:'#efe6d6',hair:'#32140b',tip:'#8c4a2c',sheen:.5,button:'#c9a35c',round:7},pike:{cut:'hale',trim:'#f1ede2',hair:'#4b3020',tip:'#a8784f',sheen:.66,button:'#f1ede2',round:9,apron:true}
+  marlowe:{cut:'vivienne',trim:'#e8c48a',round:9},carr:{cut:'hale',trim:'#efe6d6',hair:'#32140b',tip:'#8c4a2c',sheen:.5,button:'#c9a35c',round:7},pike:{cut:'hale',trim:'#f1ede2',hair:'#4b3020',tip:'#a8784f',sheen:.66,button:'#f1ede2',round:9,apron:true},
+  honoria:{cut:'margaret',trim:'#d9d6cf',round:7},clementine:{cut:'vivienne',trim:'#e6e2d6',round:8},daisy:{cut:'hale',trim:'#f3f0e8',hair:'#2f1d10',tip:'#8a6038',sheen:.5,button:'#f3f0e8',round:8,apron:'eyelet'}
 };
 const putter=(id,data,skeleton,group)=>(name,make)=>{const g=unpack(data.parts[name]),m=new T.SkinnedMesh(g,make(g));m.name=id+'-'+name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;group.add(m);return m;};
 const skin=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight',SKIN+'gl_FragColor = vec4( outgoingLight');};skin.key='skin';
@@ -85,7 +88,7 @@ function headParts(id,put,state,maps){
   put('skin',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.56,envMapIntensity:.40,skinning:true}),g,state,skin));
   put('hands',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.40,skinning:true}),g,state,skin));
   put('eyes',g=>express(new T.MeshStandardMaterial({map:maps.eye,roughness:.06,envMapIntensity:1.0,skinning:true}),g,state));
-  put('lashes',g=>express(new T.MeshStandardMaterial({color:['vivienne','marlowe'].includes(id)?'#0c0806':'#241c18',roughness:.8,side:T.DoubleSide,envMapIntensity:.1,skinning:true}),g,state));
+  put('lashes',g=>express(new T.MeshStandardMaterial({color:['vivienne','marlowe','clementine'].includes(id)?'#0c0806':'#241c18',roughness:.8,side:T.DoubleSide,envMapIntensity:.1,skinning:true}),g,state));
 }
 export const skeletonOf=id=>cache.get(id).data.bones;
 export function mountHead(id,skeleton,group,state){const {data,maps}=cache.get(id),put=putter(id,data,skeleton,group);headParts(id,put,state,maps);

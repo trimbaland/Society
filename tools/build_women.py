@@ -34,10 +34,10 @@ class Ropes:
     def __init__(s):s.p=[];s.uv=[];s.i=[];s.n=0
     def grid(s,P,U,V,E,flip=False):
         r,c=P.shape[:2];s.p.append(P.reshape(-1,3));s.uv.append(np.stack([np.broadcast_to(U,(r,c)),np.broadcast_to(V,(r,c))],2).reshape(-1,2));a=np.arange(r*c).reshape(r,c);q=np.stack([a[:-1,:-1],a[1:,:-1],a[:-1,1:],a[:-1,1:],a[1:,:-1],a[1:,1:]],2).reshape(-1,3);s.i.append((q[:,::-1] if flip else q)+s.n);s.n+=r*c
-def face_part(b,t,yl):
+def face_part(b,t,yl,cut=None):
     """The whole head as one skin: long edges rounded, its map closed at the back."""
     p=b['p'];n=normals(p,T['body']);A,N,t=finer(dict(p=p,w=b['w'],**{'m_'+k:v for k,v in b['m'].items()}),n,t,lambda E:(np.linalg.norm(p[E[:,0]]-p[E[:,1]],axis=1)>.0052)&(p[E][:,:,1].min(1)>yl))
-    t,i,u=seam(t,faceuv(A['p']));return dict(p=A['p'][i],t=t,uv=u,w=A['w'][i],m={k[2:]:v[i] for k,v in A.items() if k[:2]=='m_'},n0=N[i])
+    t,i,u=seam(t,faceuv(A['p'],cut));return dict(p=A['p'][i],t=t,uv=u,w=A['w'][i],m={k[2:]:v[i] for k,v in A.items() if k[:2]=='m_'},n0=N[i])
 def eyeball(P,b):
     """Each eye turns about its own centre."""
     w=np.zeros((len(P),NB))
@@ -112,7 +112,7 @@ def make(k):
     vis&=(w[:,LEGS].sum(1)<.3);t=t[vis[t].all(1)];cav=cavity(p,ly);inm=cav[t].sum(1)>1;mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],t[inm]]);t=t[~inm]
     onface=(p[:,1]>1.395)&(arm<.45);A_=onface[t].all(1)
     face=t[A_];rest=np.vstack([t[~A_],mouth])
-    parts['face']=face_part(b,face,1.44);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));vc[14992:15128]=(140,131,117);vc[13380:13606]=(150,70,68)
+    parts['face']=face_part(b,face,1.44,q['cut']);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));vc[14992:15128]=(140,131,117);vc[13380:13606]=(150,70,68)
     hc=hand_colour(q,b);h_=(hands(w)>.002)[:,None];vc=np.where(h_,hc,vc);G_=(hands(w)>.35)[rest].all(1);parts['hands']=hand_part(q,b,rest[G_]);parts['skin']=dict(p=p,t=rest[~G_],w=w,m=b['m'],c=vc)
     etex=eye_parts(q,b,parts);hp,hi=p,face
     if k in BUN: # the coil at the nape or crown, where the portrait has it

@@ -59,10 +59,17 @@ _like('carr','hale',seed=32,age=.12,weight=-.05,ideal=.7,old=0,skin=(222,180,158
     d=both({'eyes/*bag-incr':0,'mouth/mouth-laugh-lines-in':0,'eyes/*corner2-down':0,'cheek/*volume-decr':0}))
 _like('pike','hale',seed=33,age=.5,weight=.85,ideal=0,skin=(218,164,144),iris=(118,108,66),cloth='#5d86b4',trim='#f1ede2',shoe='#241d1a',stocking='#1d1a1b',coil=-50,brow=dict(WHO['hale']['brow'],c=(120,82,58)),dress=dict(hem=.16),
     d=both({'neck/neck-scale-horiz-decr':0,'neck/neck-double-decr':0,'cheek/*volume-decr':0,'cheek/*inner-decr':0,'chin/chin-width-decr':0,'head/head-scale-horiz-decr':0}))
-for k_,(long_,thin,small,old) in dict(marlowe=(.45,.60,.25,0),carr=(.40,.45,.20,0),pike=(0,0,0,.5)).items():
+_like('honoria','margaret',seed=37,age=1.,weight=-.12,ideal=.5,skin=(222,184,164),iris=(108,134,158),cloth='#8d8e92',trim='#d9d6cf',shoe='#26262a',silver=1.05,brow=dict(WHO['margaret']['brow'],c=(170,160,148)),dress=dict(hem=.06),d=both({'neck/neck-scale-horiz-decr':.55}))
+_like('clementine','vivienne',seed=38,skin=(232,192,170),iris=(104,72,36),lips=(176,82,80),cloth='#4f929c',trim='#e6e2d6',shoe='#b9b2a4',nails=(214,150,140),brow=dict(WHO['vivienne']['brow'],c=(84,60,44)),dress=dict(hem=.45,flare=.040))
+_like('daisy','hale',seed=39,age=.0,weight=.0,ideal=.7,skin=(232,188,168),iris=(96,130,166),cloth='#8c9bb4',trim='#f3f0e8',shoe='#1f1b1a',stocking='#1d1a1b',brow=dict(WHO['hale']['brow'],c=(104,72,50)),dress=dict(hem=.24,flare=.070),
+    d=both({'eyes/*bag-incr':0,'mouth/mouth-laugh-lines-in':0,'eyes/*corner2-down':0,'cheek/*volume-decr':0,'cheek/*inner-decr':0}))
+for k_,(long_,thin,small,old) in dict(marlowe=(.45,.60,.25,0),carr=(.40,.45,.20,0),pike=(0,0,0,.5),honoria=(.40,.60,.20,1.),clementine=(.45,.65,.30,0),daisy=(.15,.25,.20,0)).items():
     WHO[k_]['old']=old
     for s_ in 'lr':WHO[k_]['d'].update({f'armslegs/{s_}-hand-fingers-length-incr':long_,f'armslegs/{s_}-hand-fingers-diameter-decr':thin,f'armslegs/{s_}-hand-scale-decr':small})
 def _man(k,like,**o):q=copy.deepcopy(MEN[like]);q.update(face=k,**o);MEN[k]=q
 _man('lovell','thomas',file='lovell',age=.10,seed=34,skin=(208,158,134),iris=(98,126,150),brow=dict(MEN['thomas']['brow'],c=(40,32,28)))
 _man('varenin','james',age=.35,seed=35,old=.3,skin=(214,166,146),iris=(120,130,108),brow=dict(MEN['james']['brow'],c=(110,72,44)))
 _man('dunmore','lord',age=.5,weight=.6,seed=36,old=.5,silver=1.,skin=(222,166,146),iris=(112,126,134),brow=dict(MEN['lord']['brow'],c=(150,118,84)));MEN['dunmore']['d']['neck/neck-scale-horiz-decr']=0;MEN['dunmore']['d']['neck/neck-double-incr']=.6
+_man('garrick','james',age=.35,weight=.15,seed=40,old=.35,skin=(206,148,118),iris=(104,88,52),brow=dict(MEN['james']['brow'],c=(58,42,32)))
+_man('finch','lord',age=.7,weight=-.25,seed=41,old=.75,silver=1.,skin=(208,158,132),iris=(122,132,134),brow=dict(MEN['lord']['brow'],c=(52,42,36)))
+_man('rudd','thomas',file='rudd',age=.05,seed=42,skin=(210,150,118),iris=(118,128,92),brow=dict(MEN['thomas']['brow'],c=(96,68,44)))

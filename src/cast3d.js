@@ -24,7 +24,13 @@ export const LOOKS={
   dunmore:{sex:'m',height:1.72,hair:'#8a7b68',coat:'#24262b',trousers:'#35363b',tie:'#0e0e10',skin:[1,1,1],head:true,girth:.075,belly:.125,vest:['brocade',7]},
   marlowe:{sex:'f',height:1.66},
   carr:{sex:'f',height:1.69},
-  pike:{sex:'f',height:1.61,girth:.07}
+  pike:{sex:'f',height:1.61,girth:.07},
+  honoria:{sex:'f',height:1.65},
+  clementine:{sex:'f',height:1.67},
+  daisy:{sex:'f',height:1.60},
+  garrick:{sex:'m',height:1.81,hair:'#3a2c22',coat:'#7a5a3a',trousers:'#3b3026',tie:'#4a2f20',skin:[1,1,1],head:true},
+  finch:{sex:'m',height:1.80,hair:'#6a665f',coat:'#1d1f22',trousers:'#2a2b2f',tie:'#0e0e10',skin:[1,1,1],head:true,stoop:.03},
+  rudd:{sex:'m',height:1.82,hair:'#7a5836',coat:'#123a24',trousers:'#14201a',tie:'#0e0e10',skin:[1,1,1],head:true}
 };
 let source=null;
 function image(uri){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=uri;});}

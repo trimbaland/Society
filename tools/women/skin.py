@@ -4,8 +4,9 @@ from body import *;from wrap import seam
 TH=np.pi;Y0,Y1=1.36,1.84;YK=1.64;Z0=-.005;N=2048
 def high(p): # height, then distance over the crown, so the top of the head is not squeezed
     y=p[:,1];e=np.arctan2(y-YK,np.hypot(p[:,0],p[:,2]+.02));return np.where(y<YK,y,YK+.115*np.maximum(e,0))
-def uv(p):
-    a=np.arctan2(p[:,0],p[:,2]-Z0)/(2*TH)+.5;return np.c_[a,np.clip((high(p)-Y0)/(Y1-Y0),.002,.998)]
+axis=lambda y,cut:Z0-(.05*smooth(1.545,1.485,y) if cut=='margaret' else 0) # her throat sits further back than the others', so the map turns about a line behind it
+def uv(p,cut=None):
+    a=np.arctan2(p[:,0],p[:,2]-axis(p[:,1],cut))/(2*TH)+.5;return np.c_[a,np.clip((high(p)-Y0)/(Y1-Y0),.002,.998)]
 g=lambda x,c,w:np.exp(-((x-c)/w)**2)
 def noise(rng,n,s,oct=1):
     o=0
@@ -15,10 +16,10 @@ def noise(rng,n,s,oct=1):
 shade_=lambda a:(.50+.50*a)[...,None]**np.array([.75,1.05,1.12])
 p_arm=lambda b:b['w'][:,3:9].sum(1)
 def paint(q,b,ao):
-    p=b['p'];rng=np.random.default_rng(q['seed']);age=q['age'];body=T['body'];nrm=normals(p,body);U=uv(p);use=np.where(p[body][:,:,1].min(1)>Y0-.02)[0]
+    p=b['p'];rng=np.random.default_rng(q['seed']);age=q['age'];body=T['body'];nrm=normals(p,body);U=uv(p,q.get('cut'));use=np.where(p[body][:,:,1].min(1)>Y0-.02)[0]
     lipw=np.linalg.norm(target('mouth/mouth-upperlip-volume-incr'),axis=1);lipl=np.linalg.norm(target('mouth/mouth-lowerlip-volume-incr'),axis=1)
     lip=np.maximum(lipw/lipw.max(),lipl/lipl.max())
-    r=np.hypot(p[:,0],p[:,2]-Z0);tt,src,U2=seam(body[use],U);at_=np.c_[p,nrm,lip,ao[:len(p)]][src];o,z,i=raster(tt,np.c_[U2[:,0]*N,(1-U2[:,1])*N,r[src]],at_,N,N)
+    r=np.hypot(p[:,0],p[:,2]-axis(p[:,1],q.get('cut')));tt,src,U2=seam(body[use],U);at_=np.c_[p,nrm,lip,ao[:len(p)]][src];o,z,i=raster(tt,np.c_[U2[:,0]*N,(1-U2[:,1])*N,r[src]],at_,N,N)
     lft=tt[U2[tt][:,:,0].max(1)>1];o2,z2,i2=raster(lft,np.c_[(U2[:,0]-1)*N,(1-U2[:,1])*N,r[src]],at_,N,N);k=(i2>=0)&(z2>z);o[k]=o2[k];i[k]=0
     ok=(i>=0).astype(np.uint8)
     if (ok==0).any(): # fill the unmapped margin from the nearest painted texel
@@ -52,7 +53,7 @@ def paint(q,b,ao):
     # Fine lines.
     bump=np.zeros((N,N),np.float32);line=np.zeros((N,N),np.float32)
     def px(X,Yy):
-        zf=np.interp(abs(X),[0,.03,.05,.065,.072],[.085,.075,.055,.02,-.01]);t=np.arctan2(X,zf-Z0)/(2*TH)+.5;return (t*N*16,(1-(Yy-Y0)/(Y1-Y0))*N*16)
+        zf=np.interp(abs(X),[0,.03,.05,.065,.072],[.085,.075,.055,.02,-.01]);t=np.arctan2(X,zf-axis(Yy,q.get('cut')))/(2*TH)+.5;return (t*N*16,(1-(Yy-Y0)/(Y1-Y0))*N*16)
     def stroke(im,pts,w,v):cv2.polylines(im,[np.array([px(*t) for t in pts],np.int32)],False,float(v),max(1,int(w)),cv2.LINE_AA,4)
     if age>.05:
         for s in (-1,1):
@@ -81,7 +82,7 @@ def paint(q,b,ao):
     base=np.float32(q['skin'])*np.float32([.985,.965,.95]);th_=np.abs((np.arange(N)+.5)/N-.5)[None,:]*2*TH;fade=np.maximum(smooth(1.455,1.410,y),smooth(1.40,1.72,th_)*(y<ey+.02))[...,None].astype(np.float32);c=c*(1-fade)+base*fade;bump*=1-fade[...,0]
     if b.get('head'): # a real portrait instead of paint
         c2,b2=b['head'].paint(q,b,o);k=smooth(1.395,1.445,y);edge=(k*RIM*cv2.GaussianBlur(smooth(0,1,b['head'].conf).astype(np.float32),(0,0),14))[...,None].astype(np.float32);base=np.float32(q['skin'])*np.float32([.985,.965,.95]);c=c2*edge+base*(1-edge);bump=b2*edge[...,0]
-        dn=.022 if q['face'] in ('vivienne','marlowe') else 0;back=smooth(1.75,2.3,th_)*smooth(-.075-dn,-.095-dn,y-ey);c=c*(1-back[...,None])+base*back[...,None];c=c.astype(np.float32)
+        dn=.022 if q['face'] in ('vivienne','marlowe','clementine') else 0;back=smooth(1.75,2.3,th_)*smooth(-.075-dn,-.095-dn,y-ey);c=c*(1-back[...,None])+base*back[...,None];c=c.astype(np.float32)
         A=.55+.45*A
     occ=np.clip(A,0,1);c*=shade_(occ).astype(np.float32)
     col=np.clip(cv2.resize(c.astype(np.float32),(2048,1536),interpolation=cv2.INTER_AREA),0,255).astype(np.uint8)

@@ -1,4 +1,4 @@
-"""Cut the owner's two later fabric sheets into repeating swatches: assets/characters/cloth-visitors.js and cloth-day.js.
+"""Cut the owner's three later fabric sheets into repeating swatches: assets/characters/cloth-visitors.js, cloth-day.js and cloth-more.js.
 Each cell's own repeat is found by sliding the cloth over itself, so that a printed pattern joins without a ghost."""
 import base64,json,pathlib,cv2,numpy as np
 R=pathlib.Path(__file__).resolve().parents[1]
@@ -19,3 +19,4 @@ def pack(sheet,names,out):
 if __name__=='__main__':
     pack('colour-fabrics',['brocade','peacock','scarlet','paisley','beads','sprig'],'cloth-visitors')
     pack('day-fabrics',['tweed','flannel','linen','lilac','jade','ticking'],'cloth-day')
+    pack('more-fabrics',['damask','aqua','camel','stripe','eyelet','livery'],'cloth-more')

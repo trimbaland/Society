@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../vendor/three.min.js';
 const T=globalThis.THREE,{createMotion,MANNER,stanceOf,POSES}=await import('../src/motion3d.js');
-const FILE={thomas:'thomas-head'},TALL={thomas:1.77,james:1.83,lord:1.75,margaret:1.68,vivienne:1.70,hale:1.64,lovell:1.84,varenin:1.79,dunmore:1.72,marlowe:1.66,carr:1.69,pike:1.61},IDS=Object.keys(TALL);
+const FILE={thomas:'thomas-head'},TALL={thomas:1.77,james:1.83,lord:1.75,margaret:1.68,vivienne:1.70,hale:1.64,lovell:1.84,varenin:1.79,dunmore:1.72,marlowe:1.66,carr:1.69,pike:1.61,honoria:1.65,clementine:1.67,daisy:1.60,garrick:1.81,finch:1.80,rudd:1.82},IDS=Object.keys(TALL);
 async function figure(id){
   const {DATA}=await import(`../assets/characters/${FILE[id]??id}.js`),data=DATA.bones,bones=data.map(b=>{const o=new T.Bone();o.position.fromArray(b.at);if(b.parent>=0)o.position.sub(new T.Vector3().fromArray(data[b.parent].at));return o;});
   data.forEach((b,i)=>{if(b.parent>=0)bones[b.parent].add(bones[i]);});const motion=createMotion(id,bones,data,{height:TALL[id],seed:2.3}),at=i=>{bones[0].updateMatrixWorld(true);return new T.Vector3().setFromMatrixPosition(bones[i].matrixWorld);};
@@ -19,7 +19,7 @@ for(const id of IDS)test(id+' moves smoothly: speaking, listening, walking, sitt
   assert.ok(fast<3.2,'fastest joint '+fast.toFixed(2)+' m/s');if(MANNER[id].does.length)assert.ok(moved>.25,'gestures while speaking');
 });
 for(const id of IDS)test(id+' keeps each foot planted while it carries weight',async()=>{
-  const f=await figure(id),k=TALL[id]/1.77,v=['margaret','vivienne','hale','marlowe','carr','pike'].includes(id)?.62:.78;let x=0,worst=0;const prev={},down={};
+  const f=await figure(id),k=TALL[id]/1.77,v=['margaret','vivienne','hale','marlowe','carr','pike','honoria','clementine','daisy'].includes(id)?.62:.78;let x=0,worst=0;const prev={},down={};
   for(let i=0;i<600;i++){f.step({moving:v/.78});x+=v/60/k;if(i<120)continue;
     for(const n of ['leftFoot','rightFoot']){const p=f.at(f.name(n)),g=[p.x,p.y,p.z+x],q=prev[n];const flat=p.y<f.data[f.name(n)].at[1]+.004;if(q&&flat&&down[n])worst=Math.max(worst,Math.abs(g[2]-q[2])*60);prev[n]=g;down[n]=flat;}}
   assert.ok(worst<.12,'slide '+worst.toFixed(3)+' m/s against a walk of '+v);

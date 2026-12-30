@@ -4,7 +4,7 @@ An original, single-player social intrigue game prototype set in an English mano
 
 ## v0.18.0 — twelve visitors for any story, and clothes for daytime
 - Twelve new people can be used in any story: Mr Dunmore the art dealer, Hugh Lovell the barrister, Dr Helen Carr the physician, Count Nikolai Varenin, Kitty Marlowe the columnist, Mrs Pike the cook, Great-Aunt Honoria, Clementine Ashbourne the niece, Inspector Garrick, Mr Finch the butler, Daisy Webb the housemaid and Jack Rudd the chauffeur. `story/people.js` keeps their names, colours, habits and wants. **None of the three stories stages them yet.**
-- Lord Ashbourne, Lady Margaret, James and Vivienne now wear flannel, lilac, tweed and jade by day, and evening dress only at night.
+- Lord Ashbourne, Lady Margaret, James and Vivienne now wear flannel, lilac, tweed and jade by day, and evening dress only at night. By day the two men wear lounge suits with long ties.
 - Inspector Garrick wears a three-piece lounge suit and long tie, and Jack Rudd a double-breasted chauffeur's tunic, in place of the evening tailcoat.
 - The insides of the men's sleeves no longer shine white. The backs of heads no longer show pale patches, and trousers no longer show pale flecks.
 - A visitor's face and clothes load only when a scene needs them. Not yet tried on a real phone or Quest, and the visitors have no voices yet.

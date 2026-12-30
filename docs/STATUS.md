@@ -1,3 +1,12 @@
+# Development checkpoint 0.17.0 — a third story, The Entertainment (30 December 2026)
+Olivant Tremble, who sells parlour murders by post, stages one at Ashbourne. `story/entertainment.js` is the story; its scenes begin `ent_` in `staging3d.js`. New props in `props3d.js`: `eighth` (the envelope), `plan` (the game's floor plan) and `clock` (the hall clock, back from the stables). `pack.letter.heading` names the paper the player reads.
+
+Voices: none recorded yet. It uses the device's own speech where there is one, and captions otherwise, until the free voice is chosen. To record it, add its clips to `CLIPS` in `voices.js`; `THOUGHTS` already names `olivant` for the narrator.
+
+Clue rule: the family can be told only with proof (the trunk or the peppermint tin) and knowledge of the 1911 letter. Each can still be asked for on the last morning, but only one of them. `tests/entertainment.test.js` holds this.
+
+Simulated phone and headset only: up to 129 draws and 362,000 triangles per eye. Not run on a phone or Quest.
+
 # Development checkpoint 0.16.0 — a second story, The Valuation (30 December 2026)
 `story/index.js` lists the stories; `state.mode` names the one being played (`story`, `valuation`, or `slice`, the library excerpt), and `packOf(state)` finds its content. Scene ids are unique across stories, so staging stays one table. Existing saves of the first story still load. To add a story: write a pack like `story/valuation.js`, list it, stage its scenes in `staging3d.js`.
 

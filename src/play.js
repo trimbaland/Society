@@ -23,7 +23,9 @@ let vr=null;const inVR=()=>Boolean(vr?.active);
 let brought=[];const FACES={hall_day:1.55,hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
 let tale='story',state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
-const pack=()=>packOf(state),letters=new Map(),letterFor=p=>{if(!letters.has(p.id))letters.set(p.id,letterMap(p.letter.quote));return letters.get(p.id);};
+const pack=()=>packOf(state),letters=new Map(),letterFor=p=>{if(!letters.has(p.id)){const m=letterMap(p.letter.quote);if(p.letter.heading)retitle(m,p.letter.heading);letters.set(p.id,m);}return letters.get(p.id);};
+// Another heading on the same paper: the paper's own colour goes over the old one. (decor.js is an input of the solved light, so it is left alone.)
+const retitle=(m,heading)=>{const c=m.image,g=c.getContext('2d');const q=g.createLinearGradient(0,0,c.width,c.height);q.addColorStop(0,'#f3e7cb');q.addColorStop(1,'#cdb68c');g.fillStyle=q;g.fillRect(110,52,c.width-220,40);g.fillStyle='#56402c';g.font='italic 31px Georgia';g.textAlign='center';g.fillText(heading,c.width/2,80);m.needsUpdate=true;};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
 const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const m=await import(`../assets/materials/bakes/${id}.js`),[light,floorLight]=await Promise.all([image(m.BAKE.light),image(m.BAKE.floorLight)]);bakes.set(id,light&&floorLight?{...m.BAKE,light,floorLight}:null);}catch(e){console.warn(e);bakes.set(id,null);}};
 function getSet(id){
@@ -195,7 +197,7 @@ function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.cl
   const up=()=>{if(d&&d.m<8&&line)line.done();d=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{d=null;});
   addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const v={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.09],ArrowDown:[0,-.09]}[e.key];if(v){look.ty+=v[0];look.tp=Math.max(-.8,Math.min(.8,look.tp+v[1]));e.preventDefault();}if((e.key===' '||e.key==='Enter')&&line&&e.target===document.body)line.done();if(phase==='choose'&&/^[1-4]$/.test(e.key))options.querySelectorAll('.opt')[e.key-1]?.click();});}
 // Which story the title offers. Its saved place, if any, is picked up again.
-const otherTale=()=>Object.keys(STORIES).find(k=>k!==tale);let taleShown=()=>{};
+const otherTale=()=>{const k=Object.keys(STORIES);return k[(k.indexOf(tale)+1)%k.length];};let taleShown=()=>{};
 function showTale(){
   const p=STORIES[tale],going=state.revision>0;$('season').textContent=p.season;$('tagline').textContent=p.tagline;$('begin').textContent=going?p.resume:'Begin';$('fresh').hidden=!going;
   for(const b of $('tales').children)b.setAttribute('aria-pressed',String(b.dataset.tale===tale));taleShown();

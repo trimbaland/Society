@@ -19,12 +19,12 @@ function home(){
   performer.leave();notify();saveFailed=false;state=null;mode=null;root.replaceChildren();$('journal-button').hidden=true;$('reset-save').hidden=true;
   const hero=el('section','hero'),copy=el('div','hero-copy'),visual=el('figure','hero-visual');
   const slice=loadState('slice').state;
-  add(copy,el('p','eyebrow','Two stories, 1924'),el('h1',null,'Ashbourne Manor'));
+  add(copy,el('p','eyebrow','Three stories, 1924'),el('h1',null,'Ashbourne Manor'));
   for(const [id,p] of Object.entries(STORIES)){const saved=loadState(id).state,row=el('div','start-actions');add(row,button(saved.revision?p.resume:id==='story'?'Begin the weekend':'Begin '+p.name,'primary',()=>start(id)));add(copy,el('p','eyebrow tale',p.season),el('h2',null,p.name),el('p','tagline',p.tagline),el('p',null,p.about),row);}
   const actions=el('div','start-actions');
   add(actions,button(slice.revision?'Continue the library excerpt':'Play the library excerpt','secondary',()=>start('slice')));
   const xr=el('a','secondary','Explore the 3D library');xr.href='./library.html';actions.append(xr);copy.append(actions);
-  const a=el('p','small',portable?'Portable offline review. Keep both HTML files together for the 3D view. File-origin saves vary by browser.':'Two short stories of five chapters each. Neither needs the other. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
+  const a=el('p','small',portable?'Portable offline review. Keep both HTML files together for the 3D view. File-origin saves vary by browser.':'Three short stories of five chapters each. None needs the others. The 3D room is an early material-and-form study, not final artwork.');copy.append(a);
   add(visual,el('figcaption',null,'A letter, an invitation and a choice.'));
   add(hero,copy,visual);root.append(hero);
 }
@@ -51,7 +51,7 @@ function render(){
   const person=PEOPLE[n.speaker],sr=el('div','speaker-row'),initial=el('div','initial',person.name.split(' ').map(x=>x[0]).slice(0,2).join(''));
   initial.setAttribute('aria-hidden','true');const ident=el('div');add(ident,el('div','speaker',person.name),el('div','speaker-role',person.role));add(sr,initial,ident);scene.append(sr);
   if(state.node===pack.letter.node){
-    const paper=el('blockquote','evidence-paper');add(paper,el('p','eyebrow','Private & confidential'),el('p','paper-quote',pack.letter.quote),el('p','small',pack.letter.note));scene.append(paper);
+    const paper=el('blockquote','evidence-paper');add(paper,el('p','eyebrow',pack.letter.heading??'Private & confidential'),el('p','paper-quote',pack.letter.quote),el('p','small',pack.letter.note));scene.append(paper);
   }else scene.append(el('p','line',n.line));
   if(finished){
     if(endingOf(state))scene.append(el('p','ending-title',endingOf(state).subtitle));

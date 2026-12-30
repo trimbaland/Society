@@ -2,6 +2,11 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.17.0 — a third story: The Entertainment
+- The title screen now offers three stories. In **The Entertainment** you are Olivant Tremble, who has come to stage a parlour murder over Hallowe'en weekend, 1924, in a house that they have never visited and know by heart. Seven parts were posted. Eight have arrived.
+- Five chapters, 29 scenes including four endings, in the same rooms with the same household, on a phone, a computer or in VR.
+- Not voiced yet: the device's own speech reads the lines where it can, and captions carry them otherwise. Not yet tried on a real phone or Quest.
+
 ## v0.16.0 — a second story: The Valuation
 - The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
 - In The Valuation you are Nell Farrow, sent by a London auctioneer to put a figure on the house. Five chapters, 27 scenes, 213 spoken lines and four endings, in the same rooms with the same household.
@@ -139,7 +144,7 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 
 ## Architecture
 
-- story/index.js — the list of stories; story/valuation.js is the second one, and story/valuation-voices.js (generated) says where each of its clips starts.
+- story/index.js — the list of stories; story/valuation.js and story/entertainment.js are the second and third, and story/valuation-voices.js (generated) says where each of its clips starts.
 - story/content.js — the first story: original authored dialogue, nodes, choices, requirements, effects and ending definitions.
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.

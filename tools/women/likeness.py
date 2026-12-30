@@ -64,7 +64,7 @@ HAIR.update({
 })
 BUN={'hale':1592,'pike':(1605,155,112),'carr':(1615,575,115),'daisy':(1640,533,100)} # everything behind this line, or a circle
 # How far back the brow and eye reach in the side view: the front view already supplies them.
-BROW={'thomas':(1182,362,448),'james':(1155,342,436),'lord':(1140,328,432),'margaret':(1136,380,476),'hale':(1122,344,450),'vivienne':(1136,368,470),'varenin':(1200,330,425),'marlowe':(1195,345,465),'pike':(1135,360,485),'carr':(1135,335,445),'lovell':(1190,355,455),'dunmore':(1190,290,375),'honoria':(1135,355,470),'clementine':(1170,335,470),'garrick':(1195,355,470),'finch':(1200,312,450),'daisy':(1145,345,465),'rudd':(1200,350,455)}
+BROW={'thomas':(1182,362,448),'james':(1155,342,436),'lord':(1140,328,432),'margaret':(1136,380,476),'hale':(1122,344,450),'vivienne':(1136,368,470),'varenin':(1200,330,425),'marlowe':(1195,345,465),'pike':(1135,360,485),'carr':(1135,335,445),'lovell':(1190,355,455),'dunmore':(1200,290,412),'honoria':(1135,355,470),'clementine':(1170,335,470),'garrick':(1195,355,470),'finch':(1200,312,450),'daisy':(1145,345,465),'rudd':(1200,350,455)}
 for k_,d_ in DROP.items():
     F_,E_=FACE[k_];FACE[k_]=(F_,{n:(x,y+d_) for n,(x,y) in E_.items()});HAIR[k_]=(HAIR[k_][0],[(x,y+d_) for x,y in HAIR[k_][1]]);BROW[k_]=(BROW[k_][0],BROW[k_][1]+d_,BROW[k_][2]+d_)
 for k_ in ('pike','carr','daisy'):BUN[k_]=(BUN[k_][0],BUN[k_][1]+DROP[k_],BUN[k_][2])
@@ -162,7 +162,7 @@ class Head:
             a,i,t,e=[np.array(s.F['eye'+m+c],float) for m in ('Out','In','Top','Bot')];u=np.linspace(0,1,24);up=np.c_[a[0]+(i[0]-a[0])*u,a[1]+(i[1]-a[1])*u-((a[1]+i[1])/2-t[1])*np.sin(np.pi*u)**.75];dn=np.c_[i[0]+(a[0]-i[0])*u,i[1]+(a[1]-i[1])*u+(e[1]-(a[1]+i[1])/2)*np.sin(np.pi*u)**.75]
             cv2.fillPoly(hole,[np.vstack([up,dn]).round().astype(np.int32)],1)
         x0=im[:,:864].clip(0,255).astype(np.uint8);im[:,:864]=cv2.inpaint(x0,cv2.dilate(hole[:,:864],np.ones((3,3))),5,cv2.INPAINT_TELEA)
-        bx,b0,b1=BROW[s.k];h=np.zeros((1152,864),np.uint8);h[b0:b1,60:bx-864]=1;h&=s.mask[:,864:].astype(np.uint8);sm=lambda a:cv2.resize(a,(216,288),interpolation=cv2.INTER_AREA);a_=im[:,864:].copy();g_=a_.clip(0,255).astype(np.uint8);m=cv2.dilate((sm(h.astype(np.float32))>0).astype(np.uint8),np.ones((3,3)))
+        bx,b0,b1=BROW[s.k];h=np.zeros((1152,864),np.uint8);h[b0:b1,60:bx-864]=1;h&=s.mask[:,864:].astype(np.uint8);sm=lambda a:cv2.resize(a,(216,288),interpolation=cv2.INTER_AREA);a_=im[:,864:].copy();g_=a_.clip(0,255).astype(np.uint8);hide=h.copy();hide[b0-25:b1+25]|=1-cv2.erode(s.mask[b0-25:b1+25,864:].astype(np.uint8),np.ones((9,9)));m=cv2.dilate((sm(hide.astype(np.float32))>0).astype(np.uint8),np.ones((3,3))) # nor may the backdrop bleed in
         fl=cv2.GaussianBlur(cv2.resize(cv2.inpaint(sm(g_),m,3,cv2.INPAINT_NS),(864,1152),interpolation=cv2.INTER_CUBIC).astype(np.float32),(0,0),5);gr=np.roll(a_-cv2.GaussianBlur(a_,(0,0),4),-(b1-b0)-40,axis=0);w=cv2.GaussianBlur(h.astype(np.float32),(0,0),6)[...,None];w=np.clip(w*1.6,0,1);im[:,864:]=a_*(1-w)+(fl+gr)*w
         # Beyond the outline, carry on with the nearest hair or skin instead of the grey backdrop.
         for a0,a1 in ((0,864),(864,1728)):
@@ -182,5 +182,6 @@ class Head:
         c=(lf*T2+ls*(1-T2))+((cf-lf)*t+(cs-ls)*(1-t))
         if s.k in HAIR and q.get('silver'): # white hair is colder and brighter than skin; warm lamps would hide it
             sd=s.sd.astype(np.float32);t2=t[...,0];w=smooth(-.002,.006,take(sd,fu)*t2+take(sd,su)*(1-t2))[...,None];c=c*(1-w)+(c@np.float32([.3,.59,.11]))[...,None]*np.float32([.99,1.,1.01] if s.k=='lord' else [1.02,1.,.96])*q['silver']*w
+        if s.k in HAIR:t2=t[...,0];sd=s.sd.astype(np.float32);s.hairy=cv2.GaussianBlur(smooth(-.0005,.0045,take(sd,fu)*t2+take(sd,su)*(1-t2)).astype(np.float32),(0,0),1.5)
         c=np.clip(c,0,255)*np.float32(q.get('lift',1.06));L=c@np.float32([.3,.59,.11]);d=L-cv2.GaussianBlur(L,(0,0),5);bump=np.clip(d/14,-1.6,1.6)
         return c,bump

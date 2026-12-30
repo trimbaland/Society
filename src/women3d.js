@@ -27,22 +27,51 @@ function unpack(P){
   if(P.col){const c=bytes(P.col),o=new Float32Array(n*3);for(let i=0;i<o.length;i++)o[i]=c[i]/255;g.setAttribute('color',new T.BufferAttribute(o,3));}
   if(P.edge)g.setAttribute('edge',new T.BufferAttribute(new Uint8Array(bytes(P.edge)),1,true));
   g.setAttribute('skinIndex',new T.BufferAttribute(Uint16Array.from(bytes(P.ji)),4));g.setAttribute('skinWeight',new T.BufferAttribute(Float32Array.from(bytes(P.jw),x=>x/255),4));
-  for(const [k,[mx,s]] of Object.entries(P.morph??{})){const a=i8(s),o=new Float32Array(n*3);for(let i=0;i<o.length;i++)o[i]=a[i]/127*mx;g.setAttribute('m_'+k,new T.BufferAttribute(o,3));}
+  for(const [k,[mx,s,at]] of Object.entries(P.morph??{})){const a=i8(s),b=bytes(at),on=new Uint16Array(b.buffer,b.byteOffset,b.length/2),o=new Float32Array(n*3);for(let i=0;i<a.length;i++)o[on[i/3|0]*3+i%3]=a[i]/127*mx;g.setAttribute('m_'+k,new T.BufferAttribute(o,3));}
   const b=bytes(P.idx);g.setIndex(new T.BufferAttribute(new Uint16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),1));return g;
 }
 // Expression shapes are added before skinning; vertex colours were painted in sRGB.
-function express(m,geometry,state,extra){
-  const keys=['talk','smile','blink','brow'].filter(k=>geometry.getAttribute('m_'+k));
-  m.onBeforeCompile=s=>{for(const k of keys)s.uniforms['u_'+k]=state[k];lightFigure(s,state.light);
+export const SHAPES=['talk','smile','blink','brow','round','wide','press','lift','frown']; // jaw and mood, then lips and brows for speech
+function express(m,geometry,state,extra,kind=''){
+  const keys=SHAPES.filter(k=>geometry.getAttribute('m_'+k));
+  m.onBeforeCompile=s=>{for(const k of keys)s.uniforms['u_'+k]=state[k];lightFigure(s,state.light,kind);
     s.vertexShader=keys.map(k=>`attribute vec3 m_${k};uniform float u_${k};`).join('\n')+'\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+keys.map(k=>`transformed+=m_${k}*u_${k};`).join('\n'));
     if(m.vertexColors)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=pow(max(vColor,vec3(0.0)),vec3(2.2));');
     extra?.(s);};
-  m.customProgramCacheKey=()=>'woman-2-'+keys.join('')+(extra?.key??'');return m;
+  m.customProgramCacheKey=()=>'woman-3-'+keys.join('')+kind+(extra?.key??'');return m;
 }
+// Bare arms, necks and shoulders have no picture of their own: a small tile laid from three sides gives them pores,
+// a slight mottle and freckles, so they belong to the painted face above.
+let poreMap=null;
+const pores=()=>poreMap??=canvas(256,256,(g,w,h)=>{const r=rnd(41);g.fillStyle='rgb(128,128,0)';g.fillRect(0,0,w,h);
+  const dot=(x,y,q,c)=>{for(const dx of [-w,0,w])for(const dy of [-h,0,h]){const G=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,q);G.addColorStop(0,c);G.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));g.fillStyle=G;g.fillRect(x+dx-q,y+dy-q,q*2,q*2);}};
+  for(let i=0;i<90;i++){const v=r()<.5?70:186;dot(r()*w,r()*h,14+r()*34,`rgba(${v},128,0,.30)`);}for(let i=0;i<2600;i++)dot(r()*w,r()*h,1+r()*1.6,`rgba(128,${r()<.7?60:190},0,.55)`);
+  g.globalCompositeOperation='lighter';for(let i=0;i<16;i++)dot(r()*w,r()*h,1.2+r()*2,'rgba(0,0,230,.8)');g.globalCompositeOperation='source-over';},false);
+const skinOf=(hair,down)=>{const f=s=>{
+  if(hair){s.uniforms.uComb={value:down?1:0};s.vertexShader='uniform float uComb;varying vec3 vFlow;\n'+s.vertexShader.replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\nvec3 comb=uComb>.5?vec3(0.0,-1.0,-.35):vec3(0.0,mix(-.35,.35,smoothstep(1.64,1.70,position.y)),-1.0);vFlow=normalMatrix*(skinMatrix*vec4(comb,0.0)).xyz;');}
+  else{s.uniforms.uPores={value:pores()};s.vertexShader='varying vec3 vRest,vRestN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;vRestN=normal;');}
+  s.fragmentShader=(hair?'varying vec3 vFlow;\n':'uniform sampler2D uPores;varying vec3 vRest,vRestN;\n')+s.fragmentShader.replace('#include <roughnessmap_fragment>',hair?
+    '#include <roughnessmap_fragment>\nfloat hairy=texture2D(roughnessMap,vUv).b;roughnessFactor=mix(roughnessFactor*.80,.72,hairy);':
+    `#include <roughnessmap_fragment>
+     float hairy=0.0;{vec3 w=pow(abs(normalize(vRestN)),vec3(4.0));w/=w.x+w.y+w.z;vec3 q=vRest*7.0,t=texture2D(uPores,q.zy).rgb*w.x+texture2D(uPores,q.xz).rgb*w.y+texture2D(uPores,q.xy).rgb*w.z;
+     diffuseColor.rgb*=1.0+(t.r-.5)*vec3(.10,.24,.26)+(t.g-.5)*.10;diffuseColor.rgb*=1.0-t.b*vec3(.10,.22,.30);roughnessFactor*=1.0+(t.g-.5)*.5;roughnessFactor=mix(.95,roughnessFactor,smoothstep(.012,.07,diffuseColor.r));}`).replace('gl_FragColor = vec4( outgoingLight',SKIN+'gl_FragColor = vec4( outgoingLight');};
+  f.key=hair?'skin-hair':'skin';return f;};
 const SKIN=`
-  float graze=pow(1.0-saturate(dot(normalize(vViewPosition),normal)),3.0); // light through the soft edge of the skin
-  outgoingLight*=mix(vec3(1.0),vec3(1.16,.96,.90),graze*.8);
+  {float edge=pow(1.0-saturate(dot(normalize(vViewPosition),normal)),3.0)*.8*(1.0-hairy);outgoingLight*=mix(vec3(1.0),vec3(1.12,.97,.92),edge);} // light through the soft edge of the skin
 `;
+// An eye sits in a socket: the lids shade its upper part and corners, the white turns away into shadow, and the iris,
+// a shallow bowl behind the clear front, is lit on the side away from the light. `uLids` is the opening, about the eye's middle.
+const eyeOf=data=>{const [x,y,z,...o]=data.lids,f=s=>{Object.assign(s.uniforms,{uEyeAt:{value:new T.Vector3(x,y,z)},uLids:{value:new T.Vector4(...o.slice(0,4))},uRise:{value:new T.Vector2(o[4],o[5])},uGaze:f.gaze});
+  s.vertexShader='uniform vec3 uEyeAt;uniform vec2 uGaze;varying vec3 vEye,vGlobe;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    {float sd=position.x>0.0?1.0:-1.0;vec3 e=position-uEyeAt*vec3(sd,1.0,1.0);vGlobe=e;float cp=cos(uGaze.y),sp=sin(uGaze.y),cy=cos(uGaze.x),sy=sin(uGaze.x);e=vec3(e.x,cp*e.y-sp*e.z,sp*e.y+cp*e.z);e=vec3(cy*e.x+sy*e.z,e.y,cy*e.z-sy*e.x);vEye=e*vec3(sd,1.0,1.0);}`);
+  s.fragmentShader='uniform vec4 uLids;uniform vec2 uRise;uniform float u_blink;varying vec3 vEye,vGlobe;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    {float u=(vEye.x-uLids.x)/(uLids.y-uLids.x),line=mix(uLids.z,uLids.w,u),arch=4.0*max(0.0,u*(1.0-u)),up=line+uRise.x*arch,lo=line-uRise.y*arch;up=mix(up,lo,u_blink);
+     float lid=smoothstep(-.0010,.0040,up-vEye.y),low=smoothstep(-.0012,.0015,vEye.y-lo),ends=smoothstep(-.02,.20,u)*smoothstep(1.02,.84,u),shade=mix(.52,1.0,lid)*mix(.75,1.0,low)*mix(.62,1.0,ends);
+     vec3 warm=mix(vec3(1.0,.80,.74),vec3(1.0),min(1.0,shade*1.25));reflectedLight.directDiffuse*=shade*warm;reflectedLight.indirectDiffuse*=shade*warm;reflectedLight.indirectSpecular*=shade*shade;reflectedLight.directSpecular*=lid;
+     float r=length(vGlobe.xy);if(vGlobe.z>0.0&&r<.0062){vec3 L=normalize((viewMatrix*vec4(uDom,0.0)).xyz);vec2 at=vGlobe.xy/.0062;float bowl=dot(at,L.xy);reflectedLight.directDiffuse*=1.0-.55*bowl;reflectedLight.indirectDiffuse*=1.06-.30*at.y;}
+     float glint=pow(saturate(dot(reflect(-geometry.viewDir,geometry.normal),vec3(-.33,.46,.825))),800.0);reflectedLight.directSpecular+=glint*lid*(uCube[2]+uCube[4]+uCube[5]+uCube[0]+uCube[1])*.65;} // the window or lamp that every living eye catches
+    `);};
+  f.key='eye';return f;};
 // Swatch and repeats per metre, in the evening and, for those who change, by day. Servants keep to one livery.
 const WEAVE={thomas:['crepe',7],james:['herringbone',9],lord:['barathea',9],margaret:['velvet',4],vivienne:['fans',5.2],hale:['crepe',7],
   dunmore:['crepe',7],lovell:['peacock',5],varenin:['scarlet',6],marlowe:['beads',5.5],carr:['paisley',4.2],pike:['sprig',4.5],
@@ -82,14 +111,16 @@ export const STYLE={
   honoria:{cut:'margaret',trim:'#d9d6cf',round:7},clementine:{cut:'vivienne',trim:'#e6e2d6',round:8},daisy:{cut:'hale',trim:'#f3f0e8',hair:'#2f1d10',tip:'#8a6038',sheen:.5,button:'#f3f0e8',round:8,apron:'eyelet'}
 };
 const putter=(id,data,skeleton,group)=>(name,make)=>{const g=unpack(data.parts[name]),m=new T.SkinnedMesh(g,make(g));m.name=id+'-'+name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;group.add(m);return m;};
-const skin=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight',SKIN+'gl_FragColor = vec4( outgoingLight');};skin.key='skin';
 function headParts(id,put,state,maps){
-  put('face',g=>express(new T.MeshStandardMaterial({map:maps.face,bumpMap:maps.relief,bumpScale:.0011,roughnessMap:maps.relief,roughness:1.0,metalness:0,envMapIntensity:.45,skinning:true}),g,state,skin));
-  put('skin',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.56,envMapIntensity:.40,skinning:true}),g,state,skin));
-  put('hands',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.40,skinning:true}),g,state,skin));
-  put('eyes',g=>express(new T.MeshStandardMaterial({map:maps.eye,roughness:.06,envMapIntensity:1.0,skinning:true}),g,state));
-  put('lashes',g=>express(new T.MeshStandardMaterial({color:['vivienne','marlowe','clementine'].includes(id)?'#0c0806':'#241c18',roughness:.8,side:T.DoubleSide,envMapIntensity:.1,skinning:true}),g,state));
+  const eye=eyeOf(cache.get(id).data);eye.gaze=state.gaze;
+  put('face',g=>express(new T.MeshStandardMaterial({map:maps.face,bumpMap:maps.relief,bumpScale:.0013,roughnessMap:maps.relief,roughness:1.0,metalness:0,envMapIntensity:.6,skinning:true}),g,state,skinOf(true,BOB.has(id)),'face'));
+  put('skin',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.50,envMapIntensity:.55,skinning:true}),g,state,skinOf(false),'skin'));
+  put('hands',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.52,envMapIntensity:.55,skinning:true}),g,state,skinOf(false),'skin'));
+  put('eyes',g=>express(new T.MeshStandardMaterial({map:maps.eye,roughness:.07,envMapIntensity:1.0,skinning:true}),g,state,eye));
+  put('lashes',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide,envMapIntensity:.2,skinning:true}),g,state)); // and single hairs, each in its own colour
 }
+const BOB=new Set(['vivienne','marlowe','clementine']); // hair that falls; everyone else's is combed back
+export const eyesOf=id=>cache.get(id).data.lids; // the middle of the right eye comes first
 export const skeletonOf=id=>cache.get(id).data.bones;
 export function mountHead(id,skeleton,group,state){const {data,maps}=cache.get(id),put=putter(id,data,skeleton,group);headParts(id,put,state,maps);
   put('cuffs',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.82,envMapIntensity:.30,skinning:true}),g,state));}
@@ -100,8 +131,8 @@ export function dressWoman(id,_,state){
   const put=putter(id,data,skeleton,group,state);headParts(id,put,state,maps);
   const comb=s=>{const c=h=>new T.Color(h).convertSRGBToLinear();s.uniforms.uDeep={value:c(st.hair)};s.uniforms.uTip={value:c(st.tip)};
     s.vertexShader='attribute float edge;varying float vEdge;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvEdge=edge;');
-    s.fragmentShader='varying float vEdge;uniform vec3 uDeep,uTip;\n'+s.fragmentShader.replace('#include <map_fragment>','vec3 strand=texture2D(map,vUv).rgb;if(vEdge<strand.b*.96-.02)discard;float tone=smoothstep(.12,.92,strand.r);diffuseColor.rgb=mix(uDeep*.62,uTip,tone*tone*.62)*(.72+.45*strand.g);');};comb.key='hair';
-  if(data.parts.hair)put('hair',g=>express(new T.MeshStandardMaterial({map:strands(),vertexColors:true,bumpMap:strands(),bumpScale:.0016,roughness:st.sheen,envMapIntensity:.55,side:T.DoubleSide,skinning:true}),g,state,comb));
+    s.fragmentShader='varying float vEdge;uniform vec3 uDeep,uTip;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>','vec3 vFlow;{vec3 a=dFdx(vViewPosition),b=dFdy(vViewPosition);vec2 u=dFdx(vUv),v=dFdy(vUv);vFlow=normalize((b*u.x-a*v.x)*sign(u.x*v.y-u.y*v.x)+1e-9);}float hairy=1.0;\n#include <lights_fragment_begin>').replace('#include <map_fragment>','vec3 strand=texture2D(map,vUv).rgb;if(vEdge<strand.b*.96-.02)discard;float tone=smoothstep(.12,.92,strand.r);diffuseColor.rgb=mix(uDeep*.62,uTip,tone*tone*.62)*(.72+.45*strand.g);');};comb.key='hair';
+  if(data.parts.hair)put('hair',g=>express(new T.MeshStandardMaterial({map:strands(),vertexColors:true,bumpMap:strands(),bumpScale:.0016,roughness:st.sheen,envMapIntensity:.55,side:T.DoubleSide,skinning:true}),g,state,comb,'hair'));
   const cut=st.cut,silk=cut==='vivienne'?.58:cut==='margaret'?.70:.88,gown=new T.MeshStandardMaterial({map:dressMap(id,st,data.dress),bumpScale:cut==='hale'?.0008:.0022,vertexColors:true,roughness:silk,envMapIntensity:.55,side:T.DoubleSide,skinning:true});gown.bumpMap=gown.map;
   put('dress',g=>express(gown,g,state));
   const w0=weave(id),wm={value:w0.map},ws={value:w0.scale},sleeve=s=>{s.uniforms.uWeave=wm;s.uniforms.uWeaveScale=ws;

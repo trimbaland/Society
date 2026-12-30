@@ -19,3 +19,7 @@ Fictional characters, not likenesses of real people.
 - v0.11.1 adds `thomas.jpg`, made the same way from our prompt and supplied the same day; its head is `assets/characters/thomas-head.js`. The scan above is still the men's body and still plays Thomas in the library study.
 - `tools/women/likeness.py` reshapes the CC0 MakeHuman head to hand-marked points on both views and projects the portrait onto it. James and Lord Ashbourne wear these heads on Thomas's body; their coat colour and weave come from the fabric sheet (`tools/pack_fabrics.py`).
 - v0.13.0: the hands of all six people, including the men, come from the CC0 MakeHuman base mesh, shaped and coloured by `tools/build_women.py`. The hands of the original Thomas scan are hidden in the story scenes; the scan file is unchanged.
+
+# Six visitors and two fabric sheets (v0.18.0)
+- Mr Dunmore, Hugh Lovell, Dr Helen Carr, Count Nikolai Varenin, Kitty Marlowe and Mrs Pike: six AI-generated portrait sheets (front and side view) of invented people, made to our prompts and supplied by the project owner on 30 December 2026, with two sheets of six fabrics each. Originals: `assets/art-source/commission/{dunmore,lovell,carr,varenin,marlowe,pike,colour-fabrics,day-fabrics}.jpg`. No real person is depicted. Check the generating service's terms before commercial release.
+- Heads, hands, women's bodies and dresses are built from the same CC0 MakeHuman base mesh as the household, by the same tools. The men wear these heads on Thomas's scanned suit.

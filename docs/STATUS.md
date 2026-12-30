@@ -1,3 +1,12 @@
+# Development checkpoint 0.18.0 — reusable visitors and daytime clothes (30 December 2026)
+To put a visitor in a story: add `lovell:VISITORS.lovell` (from `story/people.js`) to the pack's `PEOPLE`, then stage the same id in `staging3d.js`. The scene loads their data itself (`household()` in `src/play.js`). They are not precached by `sw.js`; it keeps them after the first use, so a story that uses one should add that person's file and `cloth-visitors.js` to `FILES` to work offline from the start. Each still needs a voice.
+
+To make another person: a front-and-side sheet at 1728 by 1152 in `assets/art-source/commission`, points marked in `tools/women/likeness.py`, a build in `tools/women/who.py`, `tools/build_women.py`, then `STYLE`/`WEAVE` in `women3d.js`, `LOOKS` in `cast3d.js` and `MANNER` in `motion3d.js`. `tests/people.test.js` checks nothing is missed. Cloth is cut by `tools/pack_wardrobe.py`. `ashbourne.view(set,eye,at,cast)` shows anyone in any room.
+
+Clothes follow the room: a set whose name ends in `_day` means day clothes, for those listed in `DAY` in `women3d.js`. Thomas and Mrs Hale keep their livery. Linen and ticking are packed but nobody wears them yet.
+
+Known limits: the men still share one scanned suit, so the Count and Lovell differ from James in cloth and head only; Mr Dunmore's stoutness is a reshaping of that suit. Six visitors together come to about 502,000 triangles in the hall, over the 350,000 headset estimate, so keep three or fewer of them in one view. Existing heads were rebuilt to clear pale patches at the back; their shapes did not change. Software renders only: no phone or headset has run this.
+
 # Development checkpoint 0.17.0 — a third story, The Entertainment (30 December 2026)
 Olivant Tremble, who sells parlour murders by post, stages one at Ashbourne. `story/entertainment.js` is the story; its scenes begin `ent_` in `staging3d.js`. New props in `props3d.js`: `eighth` (the envelope), `plan` (the game's floor plan) and `clock` (the hall clock, back from the stables). `pack.letter.heading` names the paper the player reads.
 

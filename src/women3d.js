@@ -1,12 +1,15 @@
-// Lady Margaret, Vivienne Lang and Mrs Hale, and the heads of James and Lord Ashbourne: real anatomy (CC0
+// The women, and the heads of the men, both the household and the visitors in story/people.js: real anatomy (CC0
 // MakeHuman base) shaped to the owner's commissioned portraits by tools/build_women.py. This file turns the packed data into skinned meshes.
 import {bytesFrom} from './models.js';
 import {lightFigure} from './figure-light.js';
 const T=globalThis.THREE,cache=new Map(),bytes=s=>new Uint8Array(bytesFrom(s));
-const PEOPLE=['margaret','vivienne','hale','james','lord','thomas'],FILE={thomas:'thomas-head'}; // thomas.js is the scan whose body the men share
-let cloths=null;
-async function prepareCloth(){if(cloths)return;const {FABRICS}=await import('../assets/characters/fabrics.js'),o=await textures(FABRICS);for(const t of Object.values(o))t.wrapS=t.wrapT=T.RepeatWrapping;cloths=o;}
-export const preparePeople=()=>Promise.all([prepareCloth(),...PEOPLE.map(async id=>{if(!cache.has(id)){const {DATA}=await import(`../assets/characters/${FILE[id]??id}.js`);cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}return cache.get(id);})]);
+export const HOUSE=['margaret','vivienne','hale','james','lord','thomas']; // loaded with the game; anyone else when a scene first needs them
+const FILE={thomas:'thomas-head'}; // thomas.js is the scan whose body the men share
+const SHEETS={house:'fabrics',visitors:'cloth-visitors',day:'cloth-day'},sheets=new Map(),cloths={};
+const prepareCloth=k=>{if(!sheets.has(k))sheets.set(k,import(`../assets/characters/${SHEETS[k]}.js`).then(async({FABRICS})=>{const o=await textures(FABRICS);for(const t of Object.values(o))t.wrapS=t.wrapT=T.RepeatWrapping;Object.assign(cloths,o);}).catch(e=>{sheets.delete(k);throw e;}));return sheets.get(k);};
+const people=new Map(),person=id=>{if(!people.has(id))people.set(id,import(`../assets/characters/${FILE[id]??id}.js`).then(async({DATA})=>{cache.set(id,{data:DATA,maps:await textures(DATA.maps)});}).catch(e=>{people.delete(id);throw e;}));return people.get(id);};
+export const ready=id=>cache.has(id)&&(HOUSE.includes(id)||'peacock' in cloths);
+export const preparePeople=(ids=HOUSE)=>Promise.all([prepareCloth('house'),prepareCloth('day'),...(ids.some(id=>!HOUSE.includes(id))?[prepareCloth('visitors')]:[]),...ids.map(person)]);
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
 async function textures(m){const o={};for(const k of Object.keys(m)){const t=new T.Texture(await load(m[k]));t.encoding=k==='relief'?T.LinearEncoding:T.sRGBEncoding;t.anisotropy=8;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;o[k]=t;}return o;}
 const canvas=(w,h,draw,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=srgb?T.sRGBEncoding:T.LinearEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};
@@ -39,29 +42,41 @@ const SKIN=`
   float graze=pow(1.0-saturate(dot(normalize(vViewPosition),normal)),3.0); // light through the soft edge of the skin
   outgoingLight*=mix(vec3(1.0),vec3(1.16,.96,.90),graze*.8);
 `;
-const WEAVE={thomas:['crepe',7],james:['herringbone',9],lord:['barathea',9],margaret:['velvet',4],vivienne:['fans',5.2],hale:['crepe',7]}; // swatch, repeats per metre
-export const weave=id=>{const [k,n]=WEAVE[id];return {map:cloths[k],scale:n};};
+// Swatch and repeats per metre, in the evening and, for those who change, by day. Servants keep to one livery.
+const WEAVE={thomas:['crepe',7],james:['herringbone',9],lord:['barathea',9],margaret:['velvet',4],vivienne:['fans',5.2],hale:['crepe',7],
+  dunmore:['crepe',7],lovell:['peacock',5],varenin:['scarlet',6],marlowe:['beads',5.5],carr:['paisley',4.2],pike:['sprig',4.5]};
+const DAY={james:['tweed',5],lord:['flannel',4.5],margaret:['lilac',3.6],vivienne:['jade',4.6]};
+export const changes=id=>id in DAY;
+export const swatch=(k,n)=>({map:cloths[k],scale:n});
+export const weave=(id,day=false)=>{const [k,n]=day&&DAY[id]||WEAVE[id];return {map:cloths[k],scale:n};};
 // Cloth without its own map (sleeves, coats) takes the weave from three sides, in the figure's rest pose.
 export const WEAVE_GLSL=`uniform sampler2D uWeave;uniform float uWeaveScale;
-  vec3 weave(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.0));w/=w.x+w.y+w.z;p*=uWeaveScale;return pow(texture2D(uWeave,p.zy).rgb*w.x+texture2D(uWeave,p.xz).rgb*w.y+texture2D(uWeave,p.xy).rgb*w.z,vec3(2.2));}\n`;
-function dressMap(id,look,d){
-  const swatch=k=>cloths[k].image;return canvas(2048,2048,(g,W,H)=>{const Y=y=>(d.top-y)/(d.top-d.bottom)*H,mid=W/4,gold=look.trim;
+  vec3 weave(sampler2D cloth,float repeats,vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.0));w/=w.x+w.y+w.z;p*=repeats;return pow(texture2D(cloth,p.zy).rgb*w.x+texture2D(cloth,p.xz).rgb*w.y+texture2D(cloth,p.xy).rgb*w.z,vec3(2.2));}\n`;
+function dressMap(id,look,d,day){
+  const swatch=k=>cloths[k].image,main=(day&&DAY[id]||WEAVE[id])[0];return canvas(2048,2048,(g,W,H)=>{const Y=y=>(d.top-y)/(d.top-d.bottom)*H,mid=W/4,gold=look.trim;
     const lay=(k,w,h,y0=0,y1=H,x0=0)=>{const im=swatch(k);for(let y=y0;y<y1;y+=h)for(let x=x0;x<W;x+=w)g.drawImage(im,x,y,w+.6,h+.6);};
+    const even=(k,n)=>{const im=swatch(k),w=W/n,round=1.15;lay(k,w,w*im.height/im.width*(W/H)*round*H/W);}; // whole repeats round the figure, in proportion
     const beads=(pts,q)=>{for(const [x,y] of pts){g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(x+1,y+2,q,0,7);g.fill();g.fillStyle=gold;g.beginPath();g.arc(x,y,q,0,7);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(x-q*.3,y-q*.35,q*.35,0,7);g.fill();}};
     const line=(a,b,n)=>Array.from({length:n+1},(_,i)=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);
-    if(id==='vivienne')lay('fans',W/8,H/9);
-    else if(id==='margaret'){ // plum velvet, an embroidered panel to the waist and a deep embroidered border
+    if(id==='vivienne'&&!day)lay('fans',W/8,H/9);
+    else if(look.cut==='vivienne')even(main,look.round??8);
+    else if(id==='margaret'&&day)even(main,6);
+    else if(look.cut==='margaret'){ // plum velvet, an embroidered panel to the waist and a deep embroidered border
       lay('velvet',W/5,H/6);g.save();g.beginPath();g.moveTo(mid-W*.085,0);g.lineTo(mid+W*.085,0);g.lineTo(mid+W*.026,Y(d.seam));g.lineTo(mid-W*.026,Y(d.seam));g.fill();g.clip();lay('embroidery',W*.25,H*.19,0,Y(d.seam),mid-W*.29);g.restore();
       for(const s of [-1,1])for(const o of [0,12])beads(line([mid+s*(W*.085+o),0],[mid+s*(W*.026+o),Y(d.seam)],110),o?2:3.4);
       const y=Y(.40);g.save();g.beginPath();g.rect(0,y,W,H-y);g.clip();lay('embroidery',W/7,H*.155,y);g.restore();beads(line([0,y],[W,y],230),3.2);
-    }else{ // a plain working dress: pin tucks and jet buttons
-      lay('crepe',W/8,H/9);for(const s of [-1,1])for(let k=0;k<5;k++){const x=mid+s*(34+k*20);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x,0,1.6,Y(d.seam));g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x+1.6,0,2.4,Y(d.seam));}
-      for(let y=Y(1.44);y<Y(d.seam+.03);y+=54){g.save();g.translate(mid,y);g.scale(1,1.45);g.fillStyle='rgba(0,0,0,.7)';g.beginPath();g.arc(1,2,8,0,7);g.fill();g.fillStyle='#2c2c33';g.beginPath();g.arc(0,0,7.2,0,7);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(-2,-2.4,1.8,0,7);g.fill();g.restore();}
+    }else{ // a plain working dress: pin tucks and buttons
+      if(id==='hale')lay('crepe',W/8,H/9);else even(main,look.round??8);for(const s of [-1,1])for(let k=0;k<5;k++){const x=mid+s*(34+k*20);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x,0,1.6,Y(d.seam));g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x+1.6,0,2.4,Y(d.seam));}
+      for(let y=Y(1.44);y<Y(d.seam+.03);y+=54){g.save();g.translate(mid,y);g.scale(1,1.45);g.fillStyle='rgba(0,0,0,.7)';g.beginPath();g.arc(1,2,8,0,7);g.fill();g.fillStyle=look.button;g.beginPath();g.arc(0,0,7.2,0,7);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(-2,-2.4,1.8,0,7);g.fill();g.restore();}
+      if(look.apron){ // white linen: a bib to the breast, and a skirt that goes most of the way round
+        const cloth=(x,y,w,h)=>{g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x-5,y,w+10,h+8);g.fillStyle='#ece8de';g.fillRect(x,y,w,h);g.fillStyle='rgba(120,110,95,.10)';for(let k=0;k<h;k+=5)g.fillRect(x,y+k,w,1.4);for(let k=0;k<w;k+=5)g.fillRect(x+k,y,1.2,h);g.strokeStyle='rgba(120,110,95,.45)';g.lineWidth=2;g.strokeRect(x+12,y+12,w-24,h-24);};
+        cloth(mid-W*.085,Y(1.33),W*.17,Y(d.seam)-Y(1.33));cloth(mid-W*.17,Y(d.seam),W*.34,Y(d.hem+.09)-Y(d.seam));}
     }
   });
 }
 export const STYLE={
-  margaret:{trim:'#b79b67'},vivienne:{trim:'#d7bf84'},hale:{trim:'#ece7dc',hair:'#33271f',tip:'#6e5d50',sheen:.58}
+  margaret:{cut:'margaret',trim:'#b79b67'},vivienne:{cut:'vivienne',trim:'#d7bf84'},hale:{cut:'hale',trim:'#ece7dc',hair:'#33271f',tip:'#6e5d50',sheen:.58,button:'#2c2c33'},
+  marlowe:{cut:'vivienne',trim:'#e8c48a',round:9},carr:{cut:'hale',trim:'#efe6d6',hair:'#32140b',tip:'#8c4a2c',sheen:.5,button:'#c9a35c',round:7},pike:{cut:'hale',trim:'#f1ede2',hair:'#4b3020',tip:'#a8784f',sheen:.66,button:'#f1ede2',round:9,apron:true}
 };
 const putter=(id,data,skeleton,group)=>(name,make)=>{const g=unpack(data.parts[name]),m=new T.SkinnedMesh(g,make(g));m.name=id+'-'+name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;group.add(m);return m;};
 const skin=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight',SKIN+'gl_FragColor = vec4( outgoingLight');};skin.key='skin';
@@ -70,7 +85,7 @@ function headParts(id,put,state,maps){
   put('skin',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.56,envMapIntensity:.40,skinning:true}),g,state,skin));
   put('hands',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:.58,envMapIntensity:.40,skinning:true}),g,state,skin));
   put('eyes',g=>express(new T.MeshStandardMaterial({map:maps.eye,roughness:.06,envMapIntensity:1.0,skinning:true}),g,state));
-  put('lashes',g=>express(new T.MeshStandardMaterial({color:id==='vivienne'?'#0c0806':'#241c18',roughness:.8,side:T.DoubleSide,envMapIntensity:.1,skinning:true}),g,state));
+  put('lashes',g=>express(new T.MeshStandardMaterial({color:['vivienne','marlowe'].includes(id)?'#0c0806':'#241c18',roughness:.8,side:T.DoubleSide,envMapIntensity:.1,skinning:true}),g,state));
 }
 export const skeletonOf=id=>cache.get(id).data.bones;
 export function mountHead(id,skeleton,group,state){const {data,maps}=cache.get(id),put=putter(id,data,skeleton,group);headParts(id,put,state,maps);
@@ -84,12 +99,13 @@ export function dressWoman(id,_,state){
     s.vertexShader='attribute float edge;varying float vEdge;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvEdge=edge;');
     s.fragmentShader='varying float vEdge;uniform vec3 uDeep,uTip;\n'+s.fragmentShader.replace('#include <map_fragment>','vec3 strand=texture2D(map,vUv).rgb;if(vEdge<strand.b*.96-.02)discard;float tone=smoothstep(.12,.92,strand.r);diffuseColor.rgb=mix(uDeep*.62,uTip,tone*tone*.62)*(.72+.45*strand.g);');};comb.key='hair';
   if(data.parts.hair)put('hair',g=>express(new T.MeshStandardMaterial({map:strands(),vertexColors:true,bumpMap:strands(),bumpScale:.0016,roughness:st.sheen,envMapIntensity:.55,side:T.DoubleSide,skinning:true}),g,state,comb));
-  const dress=dressMap(id,st,data.dress),silk=id==='vivienne'?.58:id==='margaret'?.70:.88;
-  put('dress',g=>express(new T.MeshStandardMaterial({map:dress,bumpMap:dress,bumpScale:id==='hale'?.0008:.0022,vertexColors:true,roughness:silk,envMapIntensity:.55,side:T.DoubleSide,skinning:true}),g,state));
-  const {map:wm,scale:ws}=weave(id),sleeve=s=>{s.uniforms.uWeave={value:wm};s.uniforms.uWeaveScale={value:ws};
+  const cut=st.cut,silk=cut==='vivienne'?.58:cut==='margaret'?.70:.88,gown=new T.MeshStandardMaterial({map:dressMap(id,st,data.dress),bumpScale:cut==='hale'?.0008:.0022,vertexColors:true,roughness:silk,envMapIntensity:.55,side:T.DoubleSide,skinning:true});gown.bumpMap=gown.map;
+  put('dress',g=>express(gown,g,state));
+  const w0=weave(id),wm={value:w0.map},ws={value:w0.scale},sleeve=s=>{s.uniforms.uWeave=wm;s.uniforms.uWeaveScale=ws;
     s.vertexShader='attribute float edge;varying float vEdge;varying vec3 vRest,vRestN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEdge=edge;vRest=position;vRestN=normal;');
-    s.fragmentShader='varying float vEdge;varying vec3 vRest,vRestN;\n'+WEAVE_GLSL+s.fragmentShader.replace('#include <roughnessmap_fragment>','if(vEdge>.5)diffuseColor.rgb*=weave(vRest,vRestN);\n#include <roughnessmap_fragment>');};sleeve.key='weave';
-  put('plain',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:id==='hale'?.86:id==='margaret'?.70:.58,envMapIntensity:.5,side:T.DoubleSide,skinning:true}),g,state,sleeve));
+    s.fragmentShader='varying float vEdge;varying vec3 vRest,vRestN;\n'+WEAVE_GLSL+s.fragmentShader.replace('#include <roughnessmap_fragment>','if(vEdge>.5)diffuseColor.rgb*=weave(uWeave,uWeaveScale,vRest,vRestN);\n#include <roughnessmap_fragment>');};sleeve.key='weave';
+  put('plain',g=>express(new T.MeshStandardMaterial({vertexColors:true,roughness:cut==='hale'?.86:cut==='margaret'?.70:.58,envMapIntensity:.5,side:T.DoubleSide,skinning:true}),g,state,sleeve));
   for(const bone of [1,2]){const list=data.pearls.filter(p=>p[4]===bone);if(!list.length)continue;const o=new T.InstancedMesh(new T.SphereGeometry(1,7,4),pearl(state),list.length),q=new T.Matrix4(),at=data.bones[bone].at;list.forEach(([x,y,z,r],i)=>o.setMatrixAt(i,q.makeScale(r,r,r).setPosition(x-at[0],y-at[1],z-at[2])));o.frustumCulled=false;bones[bone].add(o);}
-  return {group,bones,skeleton,data};
+  const wear=day=>{const old=gown.map,w=weave(id,day);gown.map=gown.bumpMap=dressMap(id,st,data.dress,day);old.dispose();wm.value=w.map;ws.value=w.scale;};
+  return {group,bones,skeleton,data,wear};
 }

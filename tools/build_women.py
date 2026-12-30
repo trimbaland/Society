@@ -6,7 +6,7 @@ import base64,io,json,pathlib,sys
 ROOT=pathlib.Path(__file__).resolve().parents[1];sys.path.insert(0,str(pathlib.Path(__file__).parent/'women'))
 import cv2,numpy as np
 from PIL import Image
-from body import *;from skin import paint,eyes,lashes,shade_,uv as faceuv;from dress import dress,clip,weld_sub,sample,relax;from hair import hair,rope,unit;from who import WHO,MEN;from wrap import finer,seam
+from body import *;from skin import paint,eyes,lashes,shade_,uv as faceuv;from dress import dress,clip,weld_sub,sample,relax;from hair import hair,rope,unit;from who import WHO,MEN;from likeness import BUN;from wrap import finer,seam
 HEAD,SPINE=2,1
 hexc=lambda h:np.array([int(h[i:i+2],16) for i in (1,3,5)],float)
 b64=lambda a:base64.b64encode(a.tobytes()).decode()
@@ -103,24 +103,25 @@ def man(k):
     mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],inner]);vc=np.tile(np.float64([140,131,117]),(len(p),1))*.72;vc[13380:13606]=np.array([150,70,68])*.72;parts['skin']=dict(p=p,t=mouth,w=w,m=b['m'],c=vc)
     parts.update(ph);q['hairline']=None;etex=eye_parts(q,b,parts);finish(k,q,b,parts,etex,[],{},collar=lambda P:smooth(-.012,.012,P[:,1]-plane(P))*.6+.4)
 def make(k):
-    q=WHO[k];b=build(q);p=b['p'];w=b['w'];ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;q['hairline']=None;hl_=q['hairline_rows'](ey);cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);ly=p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
+    q=WHO[k];cut=q['cut'];b=build(q);p=b['p'];w=b['w'];ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;q['hairline']=None;hl_=q['hairline_rows'](ey);cp=np.linalg.norm(target(UNITS+'mouth-corner-puller'),axis=1);ly=p[np.argmax(cp*(np.arange(len(cp))<13380)),1]
     d=dress(q,b);S=q['dress'];parts={};arm=arms(w);ang,yy,C=d['profile'];cz=d['cz'];on=lambda a,y:sample(ang,yy,C,a%(2*np.pi-1e-9),y)
     # Skin that can be seen.
     t=T['body'];al=np.clip((1.42-p[:,1])/(1.42-.95),0,1)
-    if k=='vivienne':vis=(arm>.12)|(p[:,1]>1.27)
-    else:vis=((arm>.5)&(al>S['cuff']-.13))|((arm<.5)&(p[:,1]>(1.375 if k=='margaret' else 1.44)))
+    if cut=='vivienne':vis=(arm>.12)|(p[:,1]>1.27)
+    else:vis=((arm>.5)&(al>S['cuff']-.13))|((arm<.5)&(p[:,1]>(1.375 if cut=='margaret' else 1.44)))
     vis&=(w[:,LEGS].sum(1)<.3);t=t[vis[t].all(1)];cav=cavity(p,ly);inm=cav[t].sum(1)>1;mouth=np.vstack([T['helper-upper-teeth'],T['helper-lower-teeth'],T['helper-tongue'],t[inm]]);t=t[~inm]
     onface=(p[:,1]>1.395)&(arm<.45);A_=onface[t].all(1)
     face=t[A_];rest=np.vstack([t[~A_],mouth])
     parts['face']=face_part(b,face,1.44);sk=np.array(q['skin'],float)*np.array([.985,.965,.95]);vc=np.tile(sk,(len(p),1));vc[14992:15128]=(140,131,117);vc[13380:13606]=(150,70,68)
     hc=hand_colour(q,b);h_=(hands(w)>.002)[:,None];vc=np.where(h_,hc,vc);G_=(hands(w)>.35)[rest].all(1);parts['hands']=hand_part(q,b,rest[G_]);parts['skin']=dict(p=p,t=rest[~G_],w=w,m=b['m'],c=vc)
     etex=eye_parts(q,b,parts);hp,hi=p,face
-    if k=='hale': # the coil at the nape, where the portrait has it
+    if k in BUN: # the coil at the nape or crown, where the portrait has it
         from hair import Out
         c,R_=b['head'].bun();o=Out()
         for r,z,rad,ph in ((R_*.60,.010,R_*.44,0),(R_*.36,-.006,R_*.40,2.5),(R_*.06,-.014,R_*.36,4)):
             a=np.linspace(0,2*np.pi*1.08,60);rope(o,c+np.stack([np.cos(a+ph)*r,np.sin(a+ph)*r,np.linspace(z,z-.004,60)],1),rad*np.sin(np.linspace(.4,np.pi-.4,60))**.3,14,twist=26,u0=ph*.3)
-        P_,U_,E_,I_=o.done();parts['hair']=dict(p=P_,t=I_,uv=U_,w=one(len(P_),HEAD),e=E_)
+        P_,U_,E_,I_=o.done();a=np.radians(q.get('coil',0));P_=c+(P_-c)@np.array([[1,0,0],[0,np.cos(a),np.sin(a)],[0,-np.sin(a),np.cos(a)]])
+        parts['hair']=dict(p=P_,t=I_,uv=U_,w=one(len(P_),HEAD),e=E_)
     # Dress: patterned body, plain sleeves.
     bt,bd=d['bodice']
     if S.get('armhole') is None: # part the sleeves from the body along a clean seam
@@ -139,33 +140,33 @@ def make(k):
     cloth=hexc(q['cloth']);trim=hexc(q['trim']);X=[];
     def add(P_,t_,col,w_,e=0.):X.append((P_,t_,np.tile(col,(len(P_),1)) if np.ndim(col)==1 else col,w_,np.full(len(P_),e)))
     if slv.any():
-        cut=S['cuff']-(.085 if k=='margaret' else .062);ta,da=clip(bt[slv],bd,cut-bd['al']);add(da['p'],ta,cloth*.87,da['w'],1.)
-        tc,dc=clip(bt[slv],bd,bd['al']-cut);nc=normals(dc['p'],tc);add(dc['p']+nc*(.0030 if k=='hale' else .0016),tc,trim*(1 if k=='hale' else .85),dc['w'])
+        cut=S['cuff']-(.085 if cut=='margaret' else .062);ta,da=clip(bt[slv],bd,cut-bd['al']);add(da['p'],ta,cloth*.87,da['w'],1.)
+        tc,dc=clip(bt[slv],bd,bd['al']-cut);nc=normals(dc['p'],tc);add(dc['p']+nc*(.0030 if cut=='hale' else .0016),tc,trim*(1 if cut=='hale' else .85),dc['w'])
     from scipy.spatial import cKDTree
     kd=cKDTree(B);near=lambda P_:bd['w'][kd.query(P_)[1]]
-    if d['sash']:sp,si=d['sash'];sy=sp[:,1];ws=np.zeros((len(sp),NB));ws[:,1]=smooth(.86,1.10,sy);ws[:,0]=1-ws[:,1];add(sp,si,cloth*.70 if k=='vivienne' else cloth*.62 if k=='margaret' else np.array([12,12,13.]),ws)
-    neck=[L for L in loops(bt,B,lambda x:x[1]>1.25) if k=='vivienne' or abs(B[L][:,0].mean())<.05];cuffs=[] if S.get('armhole') is not None else loops(bt,B,lambda x:x[1]<1.06 and abs(x[0])>.24)
+    if d['sash']:sp,si=d['sash'];sy=sp[:,1];ws=np.zeros((len(sp),NB));ws[:,1]=smooth(.86,1.10,sy);ws[:,0]=1-ws[:,1];add(sp,si,cloth*.70 if cut=='vivienne' else cloth*.62 if cut=='margaret' else np.array([12,12,13.]),ws)
+    neck=[L for L in loops(bt,B,lambda x:x[1]>1.25) if cut=='vivienne' or abs(B[L][:,0].mean())<.05];cuffs=[] if S.get('armhole') is not None else loops(bt,B,lambda x:x[1]<1.06 and abs(x[0])>.24)
     for L in neck:
         Q=even(B[L],84,1.2);r=Ropes()
-        if k=='hale' : # a starched stand collar
+        if cut=='hale' : # a starched stand collar
             c=Q.mean(0);inw=unit((c-Q)*[1,0,1]);nk=np.stack([Q+inw*.0015,Q+inw*.0035+[0,.014,0],Q+inw*.0060+[0,.030,0],Q+inw*.0085+[0,.030,0],Q+inw*.0070+[0,.012,0]]);r.grid(nk,0,0,1)
             add(r.p[0],r.i[0],trim,near(r.p[0]));continue
-        rope(r,Q,.0024 if k=='vivienne' else .0032,5);add(r.p[0],r.i[0],trim,near(r.p[0]))
+        rope(r,Q,.0024 if cut=='vivienne' else .0032,5);add(r.p[0],r.i[0],trim,near(r.p[0]))
     for L in cuffs:
         Q=even(B[L],48,1.);r=Ropes()
-        rope(r,Q,.0030 if k=='hale' else .0034,7)
+        rope(r,Q,.0030 if cut=='hale' else .0034,7)
         w_=np.zeros((len(r.p[0]),NB));w_[:,47 if Q[:,0].mean()<0 else 48]=.75;w_[:,5 if Q[:,0].mean()<0 else 8]=.25;add(r.p[0],r.i[0],trim,w_)
-    if k=='margaret': # hem braid
+    if cut=='margaret': # hem braid
         r=Ropes();a=np.arange(73)/72*2*np.pi
         for h,rr in ((.105,.0022),(.128,.0035)):rad=on(a,np.full(73,h));r2=Ropes();rope(r2,np.c_[np.cos(a)*rad,np.full(73,h),np.sin(a)*rad+cz],rr,4);w_=np.zeros((len(r2.p[0]),NB));w_[:,0]=.86;g_=smooth(-.09,.09,r2.p[0][:,0]);w_[:,9]=.14*(1-g_);w_[:,11]=.14*g_;add(r2.p[0],r2.i[0],trim*.8,w_)
     # Shoes and stockings from the figure's own feet.
-    t0=T['helper-tights'];t0=t0[(w[t0][:,:,SHINS].sum(2)>.55).all(1)];ti,par=weld_sub(t0) if k=='vivienne' else coarse(t0);LP=(p[par[:,0]]+p[par[:,1]])/2;LW=(w[par[:,0]]+w[par[:,1]])/2;LP=relax(LP,ti,1,.4);n=normals(LP,ti)
+    t0=T['helper-tights'];t0=t0[(w[t0][:,:,SHINS].sum(2)>.55).all(1)];ti,par=weld_sub(t0) if cut=='vivienne' else coarse(t0);LP=(p[par[:,0]]+p[par[:,1]])/2;LW=(w[par[:,0]]+w[par[:,1]])/2;LP=relax(LP,ti,1,.4);n=normals(LP,ti)
     for s in (-1,1):
         m_=(LP[ti][:,:,0]*s>0).all(1);tk=ti[m_];Q=LP;foot=Q[np.unique(tk)];foot=foot[foot[:,1]<.09+q['heel']];z0,z1=foot[:,2].min(),foot[:,2].max();u=np.clip((Q[:,2]-z0)/(z1-z0),0,1);gy=q['heel']*(1-smooth(.1,.72,u));line=gy+np.interp(u,[0,.12,.35,.62,.72,1],[.062,.052,.034,.040,.090,.12])
         ts,ds=clip(tk,dict(p=Q+n*.0030,w=LW),line-Q[:,1]);add(ds['p'],ts,hexc(q['shoe']),ds['w'])
-        if k=='vivienne':
+        if cut=='vivienne' or S['hem']>.12:
             tl,dl=clip(tk,dict(p=Q+n*.0008,w=LW),np.minimum(Q[:,1]-line+.004,S['hem']+.05-Q[:,1]));add(dl['p'],tl,hexc(q['stocking']),dl['w'])
-        hx=foot[foot[:,2]<z0+.03][:,0].mean();h=q['heel']+.010;r=Ropes();a=np.arange(13)/12*2*np.pi;lv=np.linspace(0,1,6);rr=np.interp(lv,[0,.2,.75,1],[.0105,.0095,.0165,.021]) if k=='vivienne' else np.interp(lv,[0,1],[.018,.024])
+        hx=foot[foot[:,2]<z0+.03][:,0].mean();h=q['heel']+.010;r=Ropes();a=np.arange(13)/12*2*np.pi;lv=np.linspace(0,1,6);rr=np.interp(lv,[0,.2,.75,1],[.0105,.0095,.0165,.021]) if cut=='vivienne' else np.interp(lv,[0,1],[.018,.024])
         r.grid(np.stack([np.c_[hx+np.cos(a)*R_,np.full(13,h*v),z0+.028-.004*(1-v)+np.sin(a)*R_] for v,R_ in zip(lv,rr)]),0,0,1,flip=True);w_=np.zeros((78,NB));w_[:,43 if s<0 else 44]=1;add(r.p[0],r.i[0],hexc(q['shoe'])*.8,w_)
     n0=0;Pp=[];Tt=[];Cc=[];Wt=[];Ee=[]
     for P_,t_,c_,w_,e_ in X:Ee.append(e_);Pp.append(P_);Tt.append(np.asarray(t_)+n0);Cc.append(c_);Wt.append(w_);n0+=len(P_)
@@ -175,13 +176,13 @@ def make(k):
     def string(path,r,bone):
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))];m=int(L[-1]/(2.02*r))
         for s in np.linspace(0,L[-1],m,endpoint=False):pearls.append([*[float(np.interp(s,L,path[:,i])) for i in range(3)],r,bone])
-    nkv=np.where((np.arange(len(p))<13380)&(arm<(.6 if k=='vivienne' else .05))&(p[:,1]>1.36)&(p[:,1]<1.56))[0];Nd=p[nkv];a=np.linspace(-np.pi,np.pi,241)
+    nkv=np.where((np.arange(len(p))<13380)&(arm<(.6 if cut=='vivienne' else .05))&(p[:,1]>1.36)&(p[:,1]<1.56))[0];Nd=p[nkv];a=np.linspace(-np.pi,np.pi,241)
     def lie(yf,out):
         tr=T['body'];tr=tr[np.isin(tr,nkv).all(1)];uu=np.arctan2(p[:,0],p[:,2]+.035)/(2*np.pi)+.5;tr=tr[np.ptp(uu[tr],axis=1)<.5];_,z_,_=raster(tr,np.c_[uu*240,(p[:,1]-1.36)/.2*200,np.hypot(p[:,0],p[:,2]+.035)],np.ones((len(p),1)),240,200);y_=yf(a);i=np.clip(((a/(2*np.pi)+.5)*240).astype(int),0,239);j=np.clip(((y_-1.36)/.2*200).astype(int),0,199);r_=z_[j,i];ok=r_>0;r_=np.interp(a,a[ok],r_[ok])
         from scipy.ndimage import gaussian_filter1d;r_=gaussian_filter1d(r_,3,mode='wrap')+out;return np.c_[np.sin(a)*r_,y_,np.cos(a)*r_-.035]
-    if k=='margaret':
+    if cut=='margaret':
         for dy,r in ((0,.0042),(-.011,.0046)):string(lie(lambda a:1.478+dy-.018*np.cos(a),r*.9),r,SPINE)
-    if k=='vivienne': # a long rope, falling over the dress
+    if cut=='vivienne': # a long rope, falling over the dress
         ap=np.linspace(0,1,160);half=[]
         for s in (1,):
             xs=.070*(1-ap**3.2);ys=1.425-(1.425-1.075)*np.sin(ap*np.pi/2)**1.0;ys=np.interp(ap,[0,1],[1.43,1.075]);ys=np.interp(ap,[0,1],[1.462,1.085]);xs=np.interp(ap,[0,.12,.3,.6,.85,.95,1],[.064,.066,.064,.054,.034,.018,0]);xs[-1]=0;zs=[]
@@ -191,11 +192,11 @@ def make(k):
             zs=gaussian_filter1d(zs,2.5)+.0040;half=np.c_[xs,ys,zs]
         L_=lie(lambda a:1.503-.010*np.cos(a),.0034);side=L_[(a>=1.30)];e=side[0];u_=np.linspace(0,1,150)[1:];x_=(e[0]+.018*smooth(0,.30,u_))*(1-u_**2.6)**.8;y_=e[1]+(1.085-e[1])*u_;z_=np.array([zb[int(np.clip((v-1.0)*1000,0,519)),int((x+.2)*1000)] for x,v in zip(x_,y_)])+.0040;z_=gaussian_filter1d(np.r_[e[2],z_],4)[1:];hang=np.c_[x_,y_,z_];string(gaussian_filter1d(even_(np.vstack([side[::-1],hang,(hang*[-1,1,1])[::-1],side*[-1,1,1]]),700),10,axis=0,mode='nearest')+[0,0,.0015],.0036,SPINE)
     ear=sum(np.linalg.norm(target(f'ears/{a}-ear-lobe-incr'),axis=1) for a in 'lr')
-    if k!='hale':
+    if cut!='hale':
         for s in (-1,1):
             c=np.where((ear>.3*ear.max())&(p[:,0]*s>0)&(np.arange(len(p))<13380))[0];j=c[np.argmin(p[c,1])];e=p[j]+[s*.0035,-.004,.004]
             pearls.append([*map(float,e),.0048,HEAD])
-            if k=='vivienne':pearls+= [[*map(float,e-[0,.011,0]),.0038,HEAD],[*map(float,e-[0,.021,0]),.0056,HEAD]]
+            if cut=='vivienne':pearls+= [[*map(float,e-[0,.011,0]),.0038,HEAD],[*map(float,e-[0,.021,0]),.0056,HEAD]]
     finish(k,q,b,parts,etex,pearls,dict(dress=dict(top=top,bottom=bot,seam=S['seam'],hem=S['hem'])))
 def finish(k,q,b,parts,etex,pearls,extra,collar=None):
     # Soft shadow from every direction.

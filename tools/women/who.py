@@ -48,3 +48,21 @@ for k_,(long_,thin,small,old) in dict(vivienne=(.55,.75,.25,0),margaret=(.40,.45
     q_=WHO.get(k_) or MEN[k_];q_['old']=old
     for s_ in 'lr':q_['d'].update({f'armslegs/{s_}-hand-fingers-length-incr':long_,f'armslegs/{s_}-hand-fingers-diameter-decr':thin,f'armslegs/{s_}-hand-scale-decr':small})
 WHO['vivienne']['nails']=(150,38,46)
+
+# The visitors, who may turn up in any story. A woman's `cut` is whose dress pattern she wears.
+import copy
+for k_ in ('vivienne','margaret','hale'):WHO[k_]['cut']=k_
+def _like(k,cut,**o):
+    q=copy.deepcopy(WHO[cut]);d=o.pop('d',{});s=o.pop('dress',{});q.update(cut=cut,face=k,**o);q['d'].update(d);q['dress'].update(s);WHO[k]=q
+_like('marlowe','vivienne',seed=31,skin=(226,186,164),iris=(112,132,130),cloth='#c4551c',trim='#e8c48a',shoe='#7a4a2c',nails=(206,84,58),brow=dict(WHO['vivienne']['brow'],c=(112,80,56)),dress=dict(hem=.42,flare=.036),d={'nose/nose-point-up':.2})
+_like('carr','hale',seed=32,age=.12,weight=-.05,ideal=.7,old=0,skin=(222,180,158),iris=(120,130,134),cloth='#8e2f4d',trim='#efe6d6',shoe='#3a211b',stocking='#8d6a56',heel=.03,lids=0,brow=dict(WHO['hale']['brow'],c=(92,58,42)),dress=dict(hem=.30,flare=.060),
+    d=both({'eyes/*bag-incr':0,'mouth/mouth-laugh-lines-in':0,'eyes/*corner2-down':0,'cheek/*volume-decr':0}))
+_like('pike','hale',seed=33,age=.5,weight=.85,ideal=0,skin=(218,164,144),iris=(118,108,66),cloth='#5d86b4',trim='#f1ede2',shoe='#241d1a',stocking='#1d1a1b',coil=-50,brow=dict(WHO['hale']['brow'],c=(120,82,58)),dress=dict(hem=.16),
+    d=both({'neck/neck-scale-horiz-decr':0,'neck/neck-double-decr':0,'cheek/*volume-decr':0,'cheek/*inner-decr':0,'chin/chin-width-decr':0,'head/head-scale-horiz-decr':0}))
+for k_,(long_,thin,small,old) in dict(marlowe=(.45,.60,.25,0),carr=(.40,.45,.20,0),pike=(0,0,0,.5)).items():
+    WHO[k_]['old']=old
+    for s_ in 'lr':WHO[k_]['d'].update({f'armslegs/{s_}-hand-fingers-length-incr':long_,f'armslegs/{s_}-hand-fingers-diameter-decr':thin,f'armslegs/{s_}-hand-scale-decr':small})
+def _man(k,like,**o):q=copy.deepcopy(MEN[like]);q.update(face=k,**o);MEN[k]=q
+_man('lovell','thomas',file='lovell',age=.10,seed=34,skin=(208,158,134),iris=(98,126,150),brow=dict(MEN['thomas']['brow'],c=(40,32,28)))
+_man('varenin','james',age=.35,seed=35,old=.3,skin=(214,166,146),iris=(120,130,108),brow=dict(MEN['james']['brow'],c=(110,72,44)))
+_man('dunmore','lord',age=.5,weight=.6,seed=36,old=.5,silver=1.,skin=(222,166,146),iris=(112,126,134),brow=dict(MEN['lord']['brow'],c=(150,118,84)));MEN['dunmore']['d']['neck/neck-scale-horiz-decr']=0;MEN['dunmore']['d']['neck/neck-double-incr']=.6

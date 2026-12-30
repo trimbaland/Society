@@ -28,6 +28,7 @@ const pack=()=>packOf(state),letters=new Map(),letterFor=p=>{if(!letters.has(p.i
 const retitle=(m,heading)=>{const c=m.image,g=c.getContext('2d');const q=g.createLinearGradient(0,0,c.width,c.height);q.addColorStop(0,'#f3e7cb');q.addColorStop(1,'#cdb68c');g.fillStyle=q;g.fillRect(110,52,c.width-220,40);g.fillStyle='#56402c';g.font='italic 31px Georgia';g.textAlign='center';g.fillText(heading,c.width/2,80);m.needsUpdate=true;};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
 const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const m=await import(`../assets/materials/bakes/${id}.js`),[light,floorLight]=await Promise.all([image(m.BAKE.light),image(m.BAKE.floorLight)]);bakes.set(id,light&&floorLight?{...m.BAKE,light,floorLight}:null);}catch(e){console.warn(e);bakes.set(id,null);}};
+const household=s=>prepareCast([...s.cast,...(s.arrive?[s.arrive]:[])].map(c=>c.id)); // a visitor's face and clothes load with their first scene
 function getSet(id){
   if(sets.has(id)){const s=sets.get(id);sets.delete(id);sets.set(id,s);return s;}
   const s=assembleSet(id,art,bakes.get(id));captureSet(s,renderer);sets.set(id,s);
@@ -47,7 +48,7 @@ function stage(s){
   const next=getSet(s.set),cut=next!==current,before=new Set(present.map(a=>a.id));
   if(cut){for(const a of present)a.actor.parent?.remove(a.actor);current=next;ambience.set(s.set);}
   const wanted=new Set(s.cast.map(c=>c.id));for(const a of present)if(!wanted.has(a.id))a.actor.parent?.remove(a.actor);
-  present=s.cast.map(c=>{const a=actor(c.id);a.actor.traverse(o=>{o.userData.actor=true;});if(a.actor.parent!==current.scene)current.scene.add(a.actor);
+  present=s.cast.map(c=>{const a=actor(c.id);a.wear(s.set.endsWith('_day'));a.actor.traverse(o=>{o.userData.actor=true;});if(a.actor.parent!==current.scene)current.scene.add(a.actor);
     const stay=!cut&&before.has(c.id);a.away=0;a.smileTo=0;a.speaking=false;
     if(c.from&&!reduced){if(!stay)a.place(c.from[0],c.from[1],Math.atan2(c.x-c.from[0],c.z-c.from[1]),c.pose);a.walkTo(c.x,c.z,c.face);}
     else if(c.turn!==undefined&&!reduced){a.place(c.x,c.z,c.turn,c.pose);a.turnTo=c.face;}
@@ -69,7 +70,7 @@ let facing='';
 function focus(id){
   const home=nodeOf(focusState).speaker;if(id==='narrator'){return 0;}
   let a=present.find(q=>q.id===id),c=shot.cast.find(q=>q.id===id),walked=0;
-  if(!a&&shot.arrive?.id===id){c=shot.arrive;a=actor(id);a.actor.traverse(o=>{o.userData.actor=true;});current.scene.add(a.actor);if(reduced)a.place(c.x,c.z,c.face,c.pose);else{a.place(c.from[0],c.from[1],Math.atan2(c.x-c.from[0],c.z-c.from[1]),c.pose);a.walkTo(c.x,c.z,c.face);}present=[...present,a];walked=1100;}
+  if(!a&&shot.arrive?.id===id){c=shot.arrive;a=actor(id);a.wear(shot.set.endsWith('_day'));a.actor.traverse(o=>{o.userData.actor=true;});current.scene.add(a.actor);if(reduced)a.place(c.x,c.z,c.face,c.pose);else{a.place(c.from[0],c.from[1],Math.atan2(c.x-c.from[0],c.z-c.from[1]),c.pose);a.walkTo(c.x,c.z,c.face);}present=[...present,a];walked=1100;}
   if(!a||!c||facing===id)return walked;facing=id;
   if(id===home&&!walked){aim(shot,false,1300);return 0;}
   const [ex,,ez]=shot.eye,d=Math.hypot(c.x-ex,c.z-ez);aim({eye:shot.eye,look:[c.x,(c.pose==='sit'?1.10:1.46)-.03*Math.min(4,d),c.z]},false,1300);return Math.max(walked,reduced?0:380);
@@ -138,8 +139,8 @@ const mainLine=()=>({who:nodeOf(state).speaker,text:nodeOf(state).line,key:state
 async function enter(before){
   const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';voices.prefetch([...beatsBefore(state),mainLine()]);
   if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const c=pack().CHAPTERS.find(c=>c.id===n.chapter);card.append(el('p',null,c.time),el('h2',null,c.title));card.classList.add('on');}
-    await ensure(s.set);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
-  else{clearHud();stage(s);}
+    await Promise.all([ensure(s.set),household(s)]);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
+  else{await household(s);if(my!==token)return;clearHud();stage(s);}
   if(my!==token)return;if(s.place)place(s.place);
   if(s.cast.some(c=>c.turn!==undefined))await wait(900);if(my!==token)return;for(const a of present)if(a.turnTo!==undefined){a.walkTo(a.actor.position.x,a.actor.position.z,a.turnTo);delete a.turnTo;}
   if(s.cast.some(c=>c.from))await wait(change?1500:1000);else await wait(change?700:450);if(my!==token)return;
@@ -223,7 +224,7 @@ async function boot(){
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
 if('serviceWorker' in navigator&&!globalThis.SocietyMic&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(globalThis.SocietyMic)document.documentElement.classList.add('app');
-globalThis.ashbourne={async jump(node){const p=packWith(node);if(p.id!==tale)chooseTale(p.id);token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),drawn:present.filter(a=>a.actor.visible).map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
+globalThis.ashbourne={async jump(node){const p=packWith(node);if(p.id!==tale)chooseTale(p.id);token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await Promise.all([ensure(s.set),household(s)]);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),drawn:present.filter(a=>a.actor.visible).map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
   // Review view: one person, seen from an angle around them.
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
   // Review view: hold an expression, e.g. {talk:1}.
@@ -236,5 +237,5 @@ globalThis.ashbourne={async jump(node){const p=packWith(node);if(p.id!==tale)cho
   walk(id,x,z,face){present.find(a=>a.id===id)?.walkTo(x,z,face);},
   near(n){camera.near=n;camera.updateProjectionMatrix();},
   // Review view: any room from any point.
-  async view(set,eye,at){hud.style.display='none';$('title').classList.remove('on');fade.classList.remove('on');await ensure(set);stage({set,eye,look:at,cast:[]});aim({eye,look:at},true);},look:()=>picture.look,
+  async view(set,eye,at,cast=[]){hud.style.display='none';$('title').classList.remove('on');fade.classList.remove('on');await Promise.all([ensure(set),household({cast})]);stage({set,eye,look:at,cast});aim({eye,look:at},true);},look:()=>picture.look,
   voice:()=>line?.voiced?voices.level():0,setLook(y,p){look.ty=look.yaw=y;look.tp=look.pitch=p;}};

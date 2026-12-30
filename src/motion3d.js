@@ -32,7 +32,13 @@ export const MANNER={
   hale:{stance:'clasp',does:['turn'],every:[3.6,6.6],size:.62,left:0,head:.8,walks:'clasp',stride:.60},
   thomas:{stance:'behind',does:[],every:[9,12],size:.7,left:0,head:.6},
   lord:{stance:'behind',does:['pinch','offer','dismiss'],every:[2.2,4.4],size:.92,left:0,head:.9},
-  james:{stance:'easy',does:['offer','dismiss','both','turn'],every:[1.5,3.6],size:1.0,left:.25,head:1.15}
+  james:{stance:'easy',does:['offer','dismiss','both','turn'],every:[1.5,3.6],size:1.0,left:.25,head:1.15},
+  dunmore:{stance:'clasp',does:['pinch','offer','turn'],every:[1.8,3.8],size:.85,left:0,head:.9},
+  lovell:{stance:'easy',does:['turn','offer','pinch'],every:[2.2,4.4],size:.95,left:0,head:.9},
+  varenin:{stance:'behind',does:['both','offer','chest','dismiss'],every:[1.2,2.8],size:1.1,left:.3,head:1.25},
+  carr:{stance:'clasp',does:['turn','offer'],every:[2.8,5.2],size:.75,left:0,head:.75,stride:.72},
+  marlowe:{stance:'clasp',does:['dismiss','offer','pinch','both'],every:[1.2,2.8],size:1.05,left:.3,head:1.3,stride:.78},
+  pike:{stance:'clasp',does:['both','turn','chest'],every:[2.0,4.2],size:.85,left:.3,head:1.1,walks:'clasp',stride:.58}
 };
 // A sheet of paper held before the chest, tilted up to be read: its middle, and the way it faces.
 const PAGE=[0,1.160,.306],TILT=-.80;

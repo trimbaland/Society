@@ -24,7 +24,8 @@ def paint(q,b,ao):
     if (ok==0).any(): # fill the unmapped margin from the nearest painted texel
         _,lab=cv2.distanceTransformWithLabels(1-ok,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(ok>0);m=np.zeros(lab.max()+1,int);m[lab[yy,xx]]=np.arange(len(yy));k=m[lab];o=o[yy[k],xx[k]]
     rim=np.unique(body[((p[body][:,:,1]<1.40)|(p_arm(b)[body]>.45)).any(1)]);from scipy.spatial import cKDTree
-    rd=cKDTree(p[rim]).query(p)[0];o3=raster(tt,np.c_[U2[:,0]*N,(1-U2[:,1])*N,r[src]],rd[src][:,None],N,N)[0][...,0];RIM=smooth(.004,.040,cv2.GaussianBlur(o3,(0,0),6))
+    y_top=((np.arange(N)+.5)/N)[:,None];rd=cKDTree(p[rim]).query(p)[0];at_=rd[src][:,None];o3,_,i3=raster(tt,np.c_[U2[:,0]*N,(1-U2[:,1])*N,r[src]],at_,N,N);o4,_,i4=raster(lft,np.c_[(U2[:,0]-1)*N,(1-U2[:,1])*N,r[src]],at_,N,N);o3=np.where((i3<0)&(i4>=0),o4[...,0],np.where((i3<0)&(y_top<.5),1,o3[...,0])).astype(np.float32) # hair, not skin, where the back of the head wraps round
+    RIM=smooth(.004,.040,cv2.GaussianBlur(o3,(0,0),6))
     x,y,zz=o[...,0],o[...,1],o[...,2];n=o[...,3:6];lm=o[...,6];A=o[...,7];ax=np.abs(x);front=smooth(.1,.55,n[...,2])*smooth(.02,.045,zz)
     eye=(p[14598:14670].min(0)+p[14598:14670].max(0))/2;ex,ey,ez=np.abs(eye[0]),eye[1],eye[2]
     li=np.where((lip>.35)&(np.arange(len(lip))<13380))[0];ly=(p[li,1].min()+p[li,1].max())/2;lz=p[li,2].max();lx=np.abs(p[li,0]).max()
@@ -80,7 +81,7 @@ def paint(q,b,ao):
     base=np.float32(q['skin'])*np.float32([.985,.965,.95]);th_=np.abs((np.arange(N)+.5)/N-.5)[None,:]*2*TH;fade=np.maximum(smooth(1.455,1.410,y),smooth(1.40,1.72,th_)*(y<ey+.02))[...,None].astype(np.float32);c=c*(1-fade)+base*fade;bump*=1-fade[...,0]
     if b.get('head'): # a real portrait instead of paint
         c2,b2=b['head'].paint(q,b,o);k=smooth(1.395,1.445,y);edge=(k*RIM*cv2.GaussianBlur(smooth(0,1,b['head'].conf).astype(np.float32),(0,0),14))[...,None].astype(np.float32);base=np.float32(q['skin'])*np.float32([.985,.965,.95]);c=c2*edge+base*(1-edge);bump=b2*edge[...,0]
-        dn=.022 if q['face']=='vivienne' else 0;back=smooth(1.75,2.3,th_)*smooth(-.075-dn,-.095-dn,y-ey);c=c*(1-back[...,None])+base*back[...,None];c=c.astype(np.float32)
+        dn=.022 if q['face'] in ('vivienne','marlowe') else 0;back=smooth(1.75,2.3,th_)*smooth(-.075-dn,-.095-dn,y-ey);c=c*(1-back[...,None])+base*back[...,None];c=c.astype(np.float32)
         A=.55+.45*A
     occ=np.clip(A,0,1);c*=shade_(occ).astype(np.float32)
     col=np.clip(cv2.resize(c.astype(np.float32),(2048,1536),interpolation=cv2.INTER_AREA),0,255).astype(np.uint8)

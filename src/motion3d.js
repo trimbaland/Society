@@ -38,7 +38,13 @@ export const MANNER={
   varenin:{stance:'behind',does:['both','offer','chest','dismiss'],every:[1.2,2.8],size:1.1,left:.3,head:1.25},
   carr:{stance:'clasp',does:['turn','offer'],every:[2.8,5.2],size:.75,left:0,head:.75,stride:.72},
   marlowe:{stance:'clasp',does:['dismiss','offer','pinch','both'],every:[1.2,2.8],size:1.05,left:.3,head:1.3,stride:.78},
-  pike:{stance:'clasp',does:['both','turn','chest'],every:[2.0,4.2],size:.85,left:.3,head:1.1,walks:'clasp',stride:.58}
+  pike:{stance:'clasp',does:['both','turn','chest'],every:[2.0,4.2],size:.85,left:.3,head:1.1,walks:'clasp',stride:.58},
+  honoria:{stance:'clasp',does:['dismiss','pinch','turn'],every:[2.4,5.0],size:.80,left:0,head:.95,stride:.52},
+  clementine:{stance:'clasp',does:['offer','both','turn'],every:[1.6,3.4],size:.90,left:.2,head:1.2,stride:.76},
+  daisy:{stance:'clasp',does:['turn','chest'],every:[2.6,5.0],size:.65,left:0,head:1.1,walks:'clasp',stride:.66},
+  garrick:{stance:'behind',does:['pinch','turn','offer'],every:[2.8,5.4],size:.80,left:0,head:.8},
+  finch:{stance:'behind',does:['turn'],every:[5,9],size:.55,left:0,head:.5},
+  rudd:{stance:'easy',does:['offer','turn','dismiss'],every:[2.0,4.2],size:.95,left:.2,head:1.05}
 };
 // A sheet of paper held before the chest, tilted up to be read: its middle, and the way it faces.
 const PAGE=[0,1.160,.306],TILT=-.80;

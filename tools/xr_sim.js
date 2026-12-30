@@ -27,7 +27,7 @@
   for(const c of [globalThis.WebGLRenderingContext,globalThis.WebGL2RenderingContext])if(c)c.prototype.makeXRCompatible=async()=>{};
   class Session extends EventTarget{
     constructor(){super();this.renderState={baseLayer:null,depthNear:.05,depthFar:30};this.visibilityState='visible';this.frameRate=sim.rate;this.supportedFrameRates=sim.hz;this.queue=new Map();this.next=1;this.ended=false;
-      this.sources=['left','right'].map(side=>({handedness:side,targetRayMode:'tracked-pointer',profiles:['generic-hand'],targetRaySpace:{side,ray:true},hand:new Map(names.map(n=>[n,{side,name:n}]))}));}
+      this.sources=['left','right'].map(side=>({handedness:side,targetRayMode:'tracked-pointer',profiles:['generic-hand'],targetRaySpace:{side,ray:true},gamepad:sim.bare?undefined:{buttons:[{pressed:false}],hapticActuators:[]},hand:new Map(names.map(n=>[n,{side,name:n}]))}));}
     get inputSources(){return this.sources.filter(s=>sim.hands[s.handedness]);}
     updateRenderState(v){Object.assign(this.renderState,v);}
     async updateTargetFrameRate(v){this.frameRate=v;}
@@ -62,9 +62,17 @@
     const at=(back,across)=>({x:tip[0]-u[0]*back+rx*across*k,y:tip[1]-u[1]*back,z:tip[2]-u[2]*back+rz*across*k});
     ['index','middle','ring','pinky'].forEach((f,i)=>finger(f).forEach((n,j)=>{h1[n]??=at([.16,.09,.045,.02,0][j]+[0,-.006,0,.018][i]*(j>0),i*.021);}));
     h1.wrist=at(.185,.032);h1['thumb-metacarpal']=at(.15,-.012);h1['thumb-phalanx-proximal']=at(.105,-.035);const m=h1['thumb-phalanx-proximal'],t=h1['thumb-tip'];h1['thumb-phalanx-distal']={x:(m.x+t.x)/2,y:(m.y+t.y)/2,z:(m.z+t.z)/2};
-    const e=p.map((v,i)=>v-from[i]),el=Math.hypot(...e);h1.ray={from:o(from),q:quat(Math.atan2(-e[0],-e[2]),Math.asin(e[1]/el))};
+    const e=p.map((v,i)=>v-from[i]),el=Math.hypot(...e);const angles=[Math.atan2(-e[0],-e[2]),Math.asin(e[1]/el)];h1.ray={from:o(from),angles,q:quat(...angles)};
     return Math.hypot(tip[0]-h.x,tip[1]-h.y,tip[2]-h.z);
   };
-  sim.drop=side=>{sim.hands[side]=null;};
-  sim.pinch=(side,target,near=false)=>{const reach=sim.aim(side,target,.06,near);sim.step(16);sim.aim(side,target,.015,near);sim.step(6);sim.aim(side,target,.06,near);sim.step(2);return reach;};
+  // The headset's own word for a pinch, as a Quest gives it: a button on the hand, and the select events.
+  sim.press=(side,down)=>{const q=sim.session?.sources.find(s=>s.handedness===side);if(!q?.gamepad||q.gamepad.buttons[0].pressed===down)return;q.gamepad.buttons[0].pressed=down;for(const e of down?['selectstart']:['select','selectend'])sim.session?.dispatchEvent(Object.assign(new Event(e),{inputSource:q}));};
+  // A held-out hand trembles, and tips down as the fingers meet. Both in radians.
+  let seed=7;const chance=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff-.5;};sim.tremor=.035;sim.dip=.05;
+  const held=(side,target,gap,near,n,dip)=>{let reach;for(let i=0;i<n&&sim.session;i++){reach=sim.aim(side,target,gap,near);const r=sim.hands[side].ray,e=r.angles;r.q=quat(e[0]+chance()*sim.tremor,e[1]+chance()*sim.tremor-dip);sim.step(1);}return reach;};
+  sim.drop=side=>{sim.press(side,false);sim.hands[side]=null;};
+  sim.pinch=(side,target,near=false)=>{if(near){const reach=sim.aim(side,target,.06,near);sim.step(16);sim.aim(side,target,.015,near);sim.step(6);sim.aim(side,target,.06,near);sim.step(2);return reach;}
+    const reach=held(side,target,.06,near,36,0);held(side,target,.03,near,4,sim.dip);sim.press(side,true);held(side,target,sim.bare?.015:.027,near,7,sim.dip);sim.press(side,false);held(side,target,.06,near,3,sim.dip/2);return reach;};
+  // Put a finger to the card and take it away again.
+  sim.poke=(side,target,eye)=>{const n=eye.map((v,i)=>v-target[i]),l=Math.hypot(...n);for(const d of [.12,.10,.08,.06,.045,.03,.015,0,-.012,-.012,0,.012,.03,.05,.08,.12]){const t=target.map((v,i)=>v+n[i]/l*d);t[1]-=.03;sim.aim(side,t,.06,true);sim.step(2);}};
 })();

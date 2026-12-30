@@ -17,7 +17,7 @@ try:
         def visit(head=1.6,x=0,z=0):
             c=b.new_context(viewport={'width':1400,'height':900},service_workers='block');pg=c.new_page();pg.errors=[]
             pg.on('pageerror',lambda e:pg.errors.append(str(e)));pg.on('console',lambda m:pg.errors.append(m.text) if m.type=='error' else None)
-            pg.add_init_script(path=str(ROOT/'tools/xr_sim.js'));pg.goto(url,wait_until='networkidle')
+            pg.add_init_script(path=str(ROOT/'tools/xr_sim.js'));pg.add_init_script('if(globalThis.xrSim)Object.assign(xrSim,{bare:true,tremor:0,dip:0})');pg.goto(url,wait_until='networkidle')
             pg.wait_for_function('window.societyQA&&societyQA.roomReady()');pg.evaluate(f'Object.assign(xrSim.head,{{y:{head},x:{x},z:{z}}})');enter(pg);return pg
         def enter(pg):
             pg.wait_for_function("document.querySelector('#xr-button').textContent==='Enter hands-only VR'&&!document.querySelector('#xr-button').disabled")

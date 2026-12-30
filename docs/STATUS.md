@@ -1,3 +1,12 @@
+# Development checkpoint 0.16.0 — a second story, The Valuation (30 December 2026)
+`story/index.js` lists the stories; `state.mode` names the one being played (`story`, `valuation`, or `slice`, the library excerpt), and `packOf(state)` finds its content. Scene ids are unique across stories, so staging stays one table. Existing saves of the first story still load. To add a story: write a pack like `story/valuation.js`, list it, stage its scenes in `staging3d.js`.
+
+Voices: `tools/build_voices.py` speaks each line with Kokoro-82M (Apache 2.0) and writes one file of separate clips; `voices.js` decodes only the next few. A test fails if a line's words change without being spoken again. Machine check: transcribing the clips back matched 96 to 98.5 per cent of words for each character, the misses being mostly numerals and names. Nobody has judged the acting by ear. To replace a character with recordings later, only this file and its table change.
+
+The plot rests on the same portrait hanging in the hall, the dining room and the drawing room. Moving or changing `pLady` in `rooms3d.js` would break the story.
+
+Simulated headset only: up to 133 draws and 362,000 triangles per eye (dinner, as before). Not run on a phone or Quest.
+
 # Development checkpoint 0.15.0 — the whole game in the headset (29 Dec)
 `src/vr.js` mirrors the page: it draws the page's caption, choices and tools on a card and presses the page's own buttons, so there is one story path for every device. `src/vr-layout.js` has the sums (viewpoint, card height, speaker direction, resolution steps). `CustomToneMapping` in `src/shine.js` stands in for `createPicture()`, whose passes are not used in a headset; glow and vignette are therefore missing there. Rooms are built only behind the black fade. `src/lighter.js` thins hands from about 11,000 to 5,000 triangles.
 

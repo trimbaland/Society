@@ -8,6 +8,7 @@ export const STAND_INS={ // want: preferred phone voices, best first: British, t
   lord:{sex:'m',lang:'en-GB',pitch:.78,rate:.84,want:['en-gb-x-gbd','en-gb-x-rjs','en-us-x-iom','en-us-x-tpd']},
   james:{sex:'m',lang:'en-GB',pitch:.98,rate:.98,want:['en-gb-x-rjs','en-gb-x-gbb','en-us-x-tpd','en-us-x-iom']},
   thomas:{sex:'m',lang:'en-GB',pitch:1.10,rate:.97,want:['en-gb-x-gbb','en-gb-x-gbd','en-us-x-iol','en-us-x-tpd']},
+  nell:{sex:'f',lang:'en-GB',pitch:1.06,rate:.97,want:['en-gb-x-gba','en-gb-x-gbc','en-us-x-iob','en-us-x-tpf']}, // the thoughts of the second story's guest
   narrator:{sex:'m',lang:'en-GB',pitch:.90,rate:.92,want:['en-gb-x-gbd','en-gb-x-gbb','en-us-x-iom','en-us-x-iol']}
 };
 const id=(who,text)=>{let h=5381;for(const c of who+'|'+text)h=(h*33^c.codePointAt(0))>>>0;return who+'-'+h.toString(36);};

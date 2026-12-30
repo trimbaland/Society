@@ -1,6 +1,6 @@
 // The game: every story node staged as a live 3D scene, with the choices laid over it.
-import {createState,nodeOf,choicesFor,choose,beatsBefore,beatsReply,complete,endingOf,factList,promiseList,leadOf} from './core.js';
-import {PEOPLE,LETTER_QUOTE} from '../story/content.js';
+import {createState,nodeOf,choicesFor,choose,beatsBefore,beatsReply,complete,endingOf,factList,promiseList,leadOf,packOf} from './core.js';
+import {STORIES,packWith} from '../story/index.js';
 import {loadState,saveState,clearState} from './save.js';
 import {prepareEstate} from './estate.js';
 import {createPicture} from './shine.js';
@@ -8,7 +8,7 @@ import {updateFigure} from './figure-light.js';
 import {assembleSet,captureSet} from './rooms3d.js';
 import {textures} from './kit3d.js';
 import {prepareCast,createActor} from './cast3d.js';
-import {SHOTS,TITLE,chapterCards} from './staging3d.js';
+import {SHOTS,TITLE} from './staging3d.js';
 import {prop,lightProp} from './props3d.js';
 import {createAmbience} from './ambience.js';
 import {createListener,matchLine,closestLine} from './speech.js';
@@ -21,8 +21,9 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==u
 const ambience=createAmbience(),voices=createVoices(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 let vr=null;const inVR=()=>Boolean(vr?.active);
 let brought=[];const FACES={hall_day:1.55,hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
-let state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
+let tale='story',state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
+const pack=()=>packOf(state),letters=new Map(),letterFor=p=>{if(!letters.has(p.id))letters.set(p.id,letterMap(p.letter.quote));return letters.get(p.id);};
 const image=src=>new Promise(r=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});
 const bakes=new Map(),ensure=async id=>{if(!bakes.has(id))try{const m=await import(`../assets/materials/bakes/${id}.js`),[light,floorLight]=await Promise.all([image(m.BAKE.light),image(m.BAKE.floorLight)]);bakes.set(id,light&&floorLight?{...m.BAKE,light,floorLight}:null);}catch(e){console.warn(e);bakes.set(id,null);}};
 function getSet(id){
@@ -53,7 +54,7 @@ function stage(s){
   for(const o of brought)o.parent?.remove(o);brought=(s.props??[]).map(n=>{const o=prop(n);current.scene.add(o);lightProp(o,current.probe,FACES[s.set]??current.set.lift??1);return o;});
   for(const a of present)a.hold(null);for(const c of s.cast)if(c.holds){const o=prop(c.holds);present.find(a=>a.id===c.id).hold(o);lightProp({userData:o.userData,getWorldPosition:v=>v.set(c.x,0,c.z)},current.probe,FACES[s.set]??current.set.lift??1);}
   if(current.room?.envelope)current.room.envelope.visible=Boolean(s.envelope);
-  sheet.visible=Boolean(s.letter);if(s.letter){ambience.paper();sheet.userData.t=performance.now();}
+  sheet.visible=Boolean(s.letter);if(s.letter){sheet.material.map=letterFor(pack());ambience.paper();sheet.userData.t=performance.now();}
   aim(s,cut);shot=s;focusState=state;facing=nodeOf(state).speaker;return cut;
 }
 // ---- Interface -----------------------------------------------------------------------------
@@ -75,7 +76,7 @@ let focusState=state;
 async function speak(n){
   const mine=token,clip=await voices.sound(n);if(mine!==token)return;const from=present.find(a=>a.id===n.who)?.actor.position;voices.from=inVR()&&from?{x:from.x,y:shot?.cast.find(c=>c.id===n.who)?.pose==='sit'?1.17:1.55,z:from.z}:null;
   const thought=n.who==='narrator',box=el('div',thought?'said thought':'said');
-  if(!thought)box.append(el('p','who',PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
+  if(!thought)box.append(el('p','who',pack().PEOPLE[n.who].name));const p=el('p','words'),tokens=n.text.split(/(\s+)/);for(const t of tokens)p.append(/\s/.test(t)?t:el('span','w',t));box.append(p);caption.replaceChildren(box);
   const who=present.find(a=>a.id===n.who);for(const a of present)a.speaking=a===who;
   const spans=[...p.querySelectorAll('.w')],times=[];let t=thought?.2:.55;for(const s of spans){times.push(t);const x=s.textContent;t+=.13+.045*x.length+(/[.!?]”?$/.test(x)?.55:/[,;:]$/.test(x)?.24:0);}
   return new Promise(done=>{line={spans,times,end:t,start:performance.now(),who,done:()=>{if(!line)return;voices.stop();for(const s of spans)s.classList.add('on');if(who)who.speaking=false;line=null;done();}};
@@ -134,7 +135,7 @@ async function pick(id){
 const mainLine=()=>({who:nodeOf(state).speaker,text:nodeOf(state).line,key:state.node});
 async function enter(before){
   const my=++token,n=nodeOf(state),s=SHOTS[state.node],newChapter=!before||nodeOf(before).chapter!==n.chapter,change=!current||getSetId(s)!==currentId||newChapter;phase='move';voices.prefetch([...beatsBefore(state),mainLine()]);
-  if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const [when,title]=chapterCards[n.chapter];card.append(el('p',null,when),el('h2',null,title));card.classList.add('on');}
+  if(change){await fadeOut();clearHud();if(my!==token)return;const mustCard=newChapter&&!n.ending;card.replaceChildren();if(mustCard){const c=pack().CHAPTERS.find(c=>c.id===n.chapter);card.append(el('p',null,c.time),el('h2',null,c.title));card.classList.add('on');}
     await ensure(s.set);stage(s);currentId=s.set;warm();if(mustCard)await wait(reduced?500:1900);card.classList.remove('on');await fadeIn();}
   else{clearHud();stage(s);}
   if(my!==token)return;if(s.place)place(s.place);
@@ -142,7 +143,7 @@ async function enter(before){
   if(s.cast.some(c=>c.from))await wait(change?1500:1000);else await wait(change?700:450);if(my!==token)return;
   for(const b of [...beatsBefore(state),mainLine()]){const w=focus(b.who);if(w)await wait(w);if(my!==token)return;phase='speak';await speak(b);if(my!==token)return;await wait(reduced?0:220);if(my!==token)return;}
   if(complete(state)){phase='end';const e=endingOf(state),box=el('div','ending');box.append(el('p','who',e.subtitle),el('h2',null,e.title));caption.prepend(box);options.hidden=false;hud.classList.add('choosing');
-    const again=el('button','opt','Play again');again.type='button';again.onclick=()=>{clearState('story');state=createState();enter(null);};const book=el('button','opt','Review your notebook');book.type='button';book.onclick=openBook;options.replaceChildren(book,again);}
+    const again=el('button','opt','Play again');again.type='button';again.onclick=()=>{clearState(tale);state=createState(tale);enter(null);};const next=otherTale(),more=el('button','opt','Play '+STORIES[next].name);more.type='button';more.onclick=async()=>{more.disabled=true;chooseTale(next);await voices.open(next);await voices.prepare();enter(null);};const book=el('button','opt','Review your notebook');book.type='button';book.onclick=openBook;options.replaceChildren(book,again,more);}
   else offer();
 }
 let currentId='';const getSetId=s=>s.set;
@@ -193,17 +194,25 @@ function controls(cv){let d=null;cv.addEventListener('pointerdown',e=>{d={x:e.cl
   cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.hypot(dx,dy);if(d.m<8)return;const s=camera.fov*Math.PI/180/innerHeight*1.15;look.ty=Math.max(-2.4,Math.min(2.4,look.ty+dx*s));look.tp=Math.max(-.8,Math.min(.8,look.tp+dy*s));});
   const up=()=>{if(d&&d.m<8&&line)line.done();d=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{d=null;});
   addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const v={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.09],ArrowDown:[0,-.09]}[e.key];if(v){look.ty+=v[0];look.tp=Math.max(-.8,Math.min(.8,look.tp+v[1]));e.preventDefault();}if((e.key===' '||e.key==='Enter')&&line&&e.target===document.body)line.done();if(phase==='choose'&&/^[1-4]$/.test(e.key))options.querySelectorAll('.opt')[e.key-1]?.click();});}
+// Which story the title offers. Its saved place, if any, is picked up again.
+const otherTale=()=>Object.keys(STORIES).find(k=>k!==tale);let taleShown=()=>{};
+function showTale(){
+  const p=STORIES[tale],going=state.revision>0;$('season').textContent=p.season;$('tagline').textContent=p.tagline;$('begin').textContent=going?p.resume:'Begin';$('fresh').hidden=!going;
+  for(const b of $('tales').children)b.setAttribute('aria-pressed',String(b.dataset.tale===tale));taleShown();
+}
+function chooseTale(id){tale=id;const saved=loadState(id).state;state=complete(saved)?createState(id):saved;voices.open(id);try{localStorage.setItem('society-tale',id);}catch{}showTale();}
 async function boot(){
   const bar=$('bar'),tick=(p,t)=>{bar.style.width=p+'%';$('load-text').textContent=t;};tick(8,'Opening the house');
   art=await prepareEstate();tick(45,'Dressing the household');await wait(20);await prepareCast();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputEncoding=T.sRGBEncoding;$('stage').append(renderer.domElement);picture=createPicture(renderer);if(!picture.ok){renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;}camera=new T.PerspectiveCamera(44,1,.06,420);resize();addEventListener('resize',resize);controls(renderer.domElement);
-  sheet=new T.Mesh(new T.PlaneGeometry(.31,.19),new T.MeshBasicMaterial({map:letterMap(LETTER_QUOTE),side:T.DoubleSide}));sheet.visible=false;tick(70,'Lighting the lamps');await wait(20);
+  sheet=new T.Mesh(new T.PlaneGeometry(.31,.19),new T.MeshBasicMaterial({map:letterFor(pack()),side:T.DoubleSide}));sheet.visible=false;tick(70,'Lighting the lamps');await wait(20);
   await ensure(TITLE.set);stage(TITLE);currentId=TITLE.set;renderer.compile(current.scene,camera);renderer.setAnimationLoop(frame);tick(100,'');$('loader').classList.add('gone');
-  const saved=loadState('story').state;$('begin').textContent=saved.revision&&!complete(saved)?'Continue the weekend':'Begin';$('fresh').hidden=!(saved.revision&&!complete(saved));phase='title';$('title').classList.add('on');
+  let last='story';try{last=localStorage.getItem('society-tale')??last;}catch{}chooseTale(STORIES[last]?last:'story');phase='title';
+  for(const [id,p] of Object.entries(STORIES)){const b=el('button','tale',p.name);b.type='button';b.dataset.tale=id;b.onclick=()=>chooseTale(id);$('tales').append(b);}showTale();$('title').classList.add('on');
   let starting=false,voicesFound=false;const finding=voices.find().then(()=>{voicesFound=true;},()=>{voicesFound=true;});
-  const go=async s=>{if(starting)return;starting=true;ambience.start();listener.prepare?.();if(!voicesFound)$('begin').textContent='Calling the cast…';await finding;if(voices.ready&&!await voices.prepare())note('The voices could not be played on this device. Captions will carry the story.');ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
-  $('begin').onclick=()=>go(complete(saved)?createState():saved);$('fresh').onclick=()=>{clearState('story');go(createState());};
-  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});const pickVoices=$('voice-file'),voiceUi=()=>{$('add-voices').hidden=voices.ready;$('no-voices').hidden=voices.ready;};
+  const go=async s=>{if(starting)return;starting=true;ambience.start();listener.prepare?.();if(!voicesFound)$('begin').textContent='Calling the cast…';await finding;await voices.open(tale);if(voices.ready&&!await voices.prepare())note('The voices could not be played on this device. Captions will carry the story.');ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
+  $('begin').onclick=()=>go(state);$('fresh').onclick=()=>{clearState(tale);go(createState(tale));};
+  $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});const pickVoices=$('voice-file'),voiceUi=()=>{const ok=voices.ready;$('add-voices').hidden=ok;$('no-voices').hidden=ok;};taleShown=voiceUi;
   $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
   finding.then(voiceUi);offerVR();
   $('sound').onclick=()=>{const on=ambience.toggle();voices.muted=!on;$('sound').textContent=on?'Sound on':'Sound off';};
@@ -212,7 +221,7 @@ async function boot(){
 boot().catch(e=>{console.error(e);$('load-text').textContent='The 3D scene could not start on this device: '+e.message+' ';const a=el('a',null,'Play the text version instead');a.href='./text.html';$('load-text').append(a);});
 if('serviceWorker' in navigator&&!globalThis.SocietyMic&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(globalThis.SocietyMic)document.documentElement.classList.add('app');
-globalThis.ashbourne={async jump(node){token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),drawn:present.filter(a=>a.actor.visible).map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
+globalThis.ashbourne={async jump(node){const p=packWith(node);if(p.id!==tale)chooseTale(p.id);token++;line=null;for(const a of present)a.speaking=false;state={...state,node};const s=SHOTS[node];await ensure(s.set);stage(s);currentId=s.set;$('title').classList.remove('on');fade.classList.remove('on');clearHud();for(const a of present){const c=s.cast.find(q=>q.id===a.id);a.place(c.x,c.z,c.face,c.pose);delete a.turnTo;}},say(){speak(mainLine());if(line)line.start-=3000;},offer,get:()=>({phase,node:state.node,set:currentId,present:present.map(a=>a.id),drawn:present.filter(a=>a.actor.visible).map(a=>a.id),calls:drawn.calls,triangles:drawn.triangles,textures:renderer.info.memory.textures}),skip:()=>line?.done(),
   // Review view: one person, seen from an angle around them.
   portrait(id,angle=0,dist=.62,y=1.6,drop=0){const q=present.find(a=>a.id===id);if(!q)return;const p=q.actor.position,f=q.actor.rotation.y+angle,h=q.height/1.77;hud.style.display='none';aim({eye:[p.x+Math.sin(f)*dist,y*h,p.z+Math.cos(f)*dist],look:[p.x,(y-drop)*h,p.z]},true);},
   // Review view: hold an expression, e.g. {talk:1}.

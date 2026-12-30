@@ -2,6 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.16.0 — a second story: The Valuation
+- The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
+- In The Valuation you are Nell Farrow, sent by a London auctioneer to put a figure on the house. Five chapters, 27 scenes, 213 spoken lines and four endings, in the same rooms with the same household.
+- Every line is voiced by Kokoro, a free, open speech model run offline (`tools/build_voices.py`), so nothing is sent to a paid service. The Invitation keeps its cast recording.
+- Not yet tried on a real phone or Quest, and the voices have been checked by machine, not by ear.
+
 ## v0.15.0 — the whole game in the headset
 - Every scene, choice, voice and ending now plays in VR as well as on a phone or computer: open the game in the Quest browser and choose **Play in VR**. It is the same story, and you can leave and re-enter VR without losing your place.
 - A card below the speaker's face shows what is said and your choices. Point, pinch and let go to choose; a controller works too but is never needed. The notebook, sound, card position and leaving VR are on the same card.
@@ -133,7 +139,8 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 
 ## Architecture
 
-- story/content.js — original authored dialogue, nodes, choices, requirements, effects and ending definitions.
+- story/index.js — the list of stories; story/valuation.js is the second one, and story/valuation-voices.js (generated) says where each of its clips starts.
+- story/content.js — the first story: original authored dialogue, nodes, choices, requirements, effects and ending definitions.
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.
 - src/app.js — accessible phone/desktop client with journal and choices.

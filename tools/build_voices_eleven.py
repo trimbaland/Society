@@ -1,0 +1,49 @@
+"""Speaks the lines of The Invitation that have no recording, with ElevenLabs v4 and the cast voices named in src/cast.js.
+
+Usage:  python3 tools/build_voices_eleven.py check          balance and which cast voices this account may use. Costs nothing.
+        python3 tools/build_voices_eleven.py sample         one line for each character, to .voices/cast-sample.mp3
+        python3 tools/build_voices_eleven.py story          every missing line, then assets/audio and story/invitation-voices.js
+Set LIMIT to the most characters one run may buy (default 1500). This costs money. The account key is never read or kept here:
+it must be added to requests for api.elevenlabs.io outside this program, as a header named xi-api-key.
+Clips are kept in .voices/, so a line is only bought once unless its words or voice change."""
+import hashlib,json,os,pathlib,re,subprocess,sys,urllib.error,urllib.request
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+from build_voices import KEEP,R,mark,plain
+API='https://api.elevenlabs.io/v1/';MODEL='eleven_v4';NAME='Invitation-Voices-3.mp3';LIMIT=int(os.environ.get('LIMIT','1500'));spent=0
+CAST={k:v for k,v in re.findall(r"(\w+):\{id:'(\w+)'",(R/'src/cast.js').read_text())}
+SAMPLE=['thomas_confides.b0','hale','margaret','lord','james','vivienne','narrator'] # a key, or a character: their longest line under 170 characters
+def call(path,body=None):
+    q=urllib.request.Request(API+path,data=json.dumps(body).encode() if body else None,headers={'Content-Type':'application/json'})
+    try:
+        with urllib.request.urlopen(q,timeout=180) as r:return r.read(),dict((k.lower(),v) for k,v in r.headers.items())
+    except urllib.error.HTTPError as e:raise SystemExit(f'ElevenLabs said {e.code}: {e.read()[:400].decode(errors="replace")}')
+def lines():
+    js="""Promise.all([import('./story/index.js'),import('./src/voices.js')]).then(([{PACKS},{CUES}])=>{const v=PACKS.story,o=[];for(const [id,n] of Object.entries(v.NODES)){const x=v.SCRIPT[id];x.before.forEach((b,i)=>o.push([id+'.b'+i,b.who,b.text]));o.push([id,n.speaker,n.line]);for(const [c,l] of Object.entries(x.replies))l.forEach((b,i)=>o.push([`${id}.${c}.${i}`,b.who,b.text]));}console.log(JSON.stringify(o.filter(l=>!CUES[l[0]])));})"""
+    return json.loads(subprocess.run(['node','-e',js],cwd=R,check=True,capture_output=True,text=True).stdout)
+def clip(who,text):return KEEP/('eleven-'+hashlib.sha256(json.dumps([plain(text),CAST[who],MODEL]).encode()).hexdigest()[:16]+'.mp3')
+def speak(key,who,text):
+    global spent
+    f=clip(who,text)
+    if f.exists():return f
+    if spent+len(text)>LIMIT:raise SystemExit(f'Stopped at {spent} characters: LIMIT is {LIMIT}')
+    raw,h=call(f'text-to-speech/{CAST[who]}?output_format=mp3_44100_128',{'text':plain(text),'model_id':MODEL,'language_code':'en'});spent+=len(text)
+    src=f.with_suffix('.raw.mp3');src.write_bytes(raw);tmp=f.with_suffix('.part.mp3');quiet='silenceremove=start_periods=1:start_threshold=-50dB'
+    subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-af',f'{quiet},areverse,{quiet},areverse,loudnorm=I=-18:TP=-2:LRA=9,aresample=44100,apad=pad_dur=0.1','-ac','1','-c:a','libmp3lame','-b:a','64k','-write_xing','0','-id3v2_version','0',tmp],check=True)
+    tmp.rename(f);print(key,who,len(text),'characters; charged',h.get('character-cost','not stated'),flush=True);return f
+def check():
+    s=json.loads(call('user/subscription')[0]);print({k:v for k,v in s.items() if isinstance(v,(str,int,float,bool)) and 'invoice' not in k})
+    for who,v in CAST.items():
+        try:d=json.loads(call('voices/'+v)[0]);print(who,d.get('name'),d.get('category'),d.get('labels'))
+        except SystemExit as e:print(who,v,e)
+def main(mode):
+    if mode=='check':return check()
+    all=lines()
+    if mode=='sample':
+        pick=[next(l for l in all if l[0]==s) if '.' in s else max((l for l in all if l[1]==s and len(l[2])<170),key=lambda l:len(l[2])) for s in SAMPLE]
+        fs=[speak(*l) for l in pick];(KEEP/'cast-sample.mp3').write_bytes(b''.join(f.read_bytes() for f in fs));print(spent,'characters');return
+    tape=b'';at={}
+    for l in all:b=speak(*l).read_bytes();at[l[0]]=[len(tape),len(b),mark(l[1],l[2])];tape+=b
+    (R/'assets/audio'/NAME).write_bytes(tape);rows=',\n'.join(f'  {json.dumps(k)}:{json.dumps(v,separators=(",",":"))}' for k,v in at.items())
+    (R/'story/invitation-voices.js').write_text(f'// Made by tools/build_voices_eleven.py. Do not edit: run it again after changing a line.\nexport const INVITATION_VOICES=Object.freeze({{file:{NAME!r},bytes:{len(tape)},lines:{{\n{rows}\n}}}});\n')
+    print(len(at),'lines',round(len(tape)/1e6,1),'MB;',spent,'characters bought')
+if __name__=='__main__':main(sys.argv[1])

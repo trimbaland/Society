@@ -1,5 +1,17 @@
-# Development checkpoint 0.20.2 — Thomas in the VR library is the Thomas of the story scenes (30 December 2026)
+# Development checkpoint 0.20.3 — Thomas in the VR library is the Thomas of the story scenes (30 December 2026)
 `src/thomas3d.js` puts the 0.19.0 figure in `library.html`, with its hands, movement, skin, eyes and lip shapes. That room keeps its own lamps; a small fixed ambient light and window direction stand in for the solved light. Lips follow the recorded line, so they move in VR, where the recording plays; the flat preview is silent. He turns on his feet past 20 degrees. `supply()` in `women3d.js` hands over one person already in the page, so the library loads nobody else. `createMeter` (`ambience.js`) and `shapeAt` (`lips.js`) are now shared with the story. The doorway view is about 117,200 triangles and 68 calls (was 92,487 and 61); the QA ceiling went from 95,000 to 120,000. Simulated headset only. Next: compare frame rate on a Quest with the earlier test build.
+
+# Development checkpoint 0.20.2 — the house front and its garden (30 December 2026)
+
+Ollie: "the exterior of the house looks very basic. The path is just a thick white line for example."
+
+- `src/grounds3d.js` now holds `terrace` (moved out of `rooms3d.js`), so `terrace_day` changes on the title screen, in the stories and in Look round the house alike.
+- House: `elevation()` cuts the commissioned photograph into stones, listed in pixels of that photograph with a depth in metres (`WING`, `TOWER`, `CENTRE`). A later stone lies over an earlier one; edges, corners and returns follow. The photograph's left half serves both sides, mirrored. To move a window or cornice, change its numbers and rerun `tools/bake_scenes.py`.
+- Path: its shape is `WALK`, shared with the shader (`WALK` in `src/shine.js`), which wears the gravel by distance from the edge. `MOWN` stripes the lawn. Neither adds a texture or a pass.
+- `mason().quad` can name where its light is measured (`at`), read by `tools/export_scenes.mjs`: corners hidden behind the next stone otherwise come out black.
+- Soft shadows under cut-out planting are one mesh, not one each, in every outdoor place.
+- Cost from the title view: 97,000 to 148,000 triangles, 154 to 110 draws. The solved light for this set grew from 214 KB to 587 KB.
+- Not done: topiary, flowers, urns and trees are still cut-out photographs that turn to face you. NOT RUN on a phone or Quest.
 
 # Development checkpoint 0.20.1 — fixes from the first play on a real Quest (30 December 2026)
 

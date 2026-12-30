@@ -2,6 +2,11 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.20.2 — the house front and its garden
+- The walk is worn, raked gravel between stone kerbs, opening into a round about the fountain, with arms to two statues. The lawn is mown in stripes, with grass over the kerbs, and the hedges have leaves.
+- The house front has real depth: mullioned windows set back behind leaded glass that reflects the garden, cornices, pilasters and sills that cast shade, an oriel, a porch with steps, oak doors and lanterns, chimney stacks and creeper.
+- Checked on software renders and a simulated headset only, not a real phone or Quest.
+
 ## v0.20.1 — easier hands, no waiting for voices, sound that wakes
 
 After the first play on a real Quest. Choosing on the card forgives a trembling hand, a finger can press the card directly, a story starts without waiting for its recording, and a pinch wakes the sound if the headset has put it to sleep. Not yet tried again on a Quest.

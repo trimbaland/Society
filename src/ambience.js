@@ -7,6 +7,8 @@ export function audioContext(){
 }
 // Browsers start sound asleep, and some put it back to sleep on the way into a headset. Any press, click or pinch wakes it.
 export function wakeAudio(){if(ctx&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});}
+// Give sleeping sound a moment to wake before a line is spoken into it.
+export const audioAwake=async ms=>{wakeAudio();const end=performance.now()+ms;while(audioAsleep()&&performance.now()<end)await new Promise(r=>setTimeout(r,50));return !audioAsleep();};
 export const audioAsleep=()=>Boolean(ctx&&ctx.state!=='running');
 for(const e of ['pointerdown','pointerup','keydown'])globalThis.document?.addEventListener(e,wakeAudio,{capture:true,passive:true});
 export function createAmbience(){

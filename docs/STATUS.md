@@ -9,6 +9,17 @@ Ollie: "Keep trying to improve the characters". Looked at full length, people st
 - Seated skirts (`seat` in `src/women3d.js`): a second set of skin weights lays the skirt along the thighs and drops it from the knees; before, the legs came through it.
 - Cost in a software browser, before and after: dinner 346,243 to 348,776 triangles with the same 87 draws; arrival 336,617 to 339,039. That is close to the 350,000 limit, so a further guest at that table needs something else made lighter. NOT RUN on a phone or Quest.
 
+# Development checkpoint 0.22.1 — voices arrive with the characters (30 December 2026)
+
+Ollie, on the Quest: a woman walked up and only spoke about 20 seconds later, then the voices came, and later lines had trouble too. What the Quest itself did is unknown, but one stuck request gives the same result here: it was given up after 20 seconds, the lines behind it waited for it, and a line went on without its voice after 8. With every third request swallowed, 0.22.0 showed the first line silent at 14 s, the first voice at 21 s and the third line silent.
+
+- `src/reel.js`: a request with no answer after 2.5 seconds gets a second one beside it, up to four; nobody waits more than 1.2 s for another line's request. The offline copy is read piece by piece from storage, not held in memory, and voice requests skip the browser cache and the service worker.
+- `voices.fetch` brings the lines of every possible next scene onto the device while the player chooses, and a story's first lines before its title. `voices.ready` holds back a scene, or a character walking in, until the line can be heard (at most 9 s, under black at a change of scene).
+- `sw.js` brings in a new version two files at a time, not all at once.
+- In a headset, a line waits up to 6 s, once, for sleeping sound to wake.
+- **How it ran** on the title screen shows, from this device only, late voices, sleeping sound and the share of late pictures in VR.
+- `tools/late_qa.py` plays the opening of each story with every third request swallowed. NOT RUN on a Quest. Many later lines of The Invitation have no recording and stay silent.
+
 # Development checkpoint 0.22.0 — speaking the lines on the Quest (30 December 2026)
 
 Ollie reported that voice recognition did not appear or work on the Quest. Two causes: the headset card never drew the microphone and entering VR switched listening off, and the web version relied on the browser's own speech recognition, which the Quest browser does not appear to have (no Meta page promises it; not checked on the device).

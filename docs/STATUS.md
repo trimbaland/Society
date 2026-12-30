@@ -1,3 +1,12 @@
+# Development checkpoint 0.22.0 — speaking the lines on the Quest (30 December 2026)
+
+Ollie reported that voice recognition did not appear or work on the Quest. Two causes: the headset card never drew the microphone and entering VR switched listening off, and the web version relied on the browser's own speech recognition, which the Quest browser does not appear to have (no Meta page promises it; not checked on the device).
+
+- `src/ear.js` listens with Vosk in a worker (`src/ear-worker.js`, `vendor/vosk/`, `assets/ear/`; credits in `docs/VOICES.md`). It is given only the lines on offer and counts everything else as noise, which lowers a match (`src/speech.js`). It is used where the browser has no recogniser, or where a headset is present. The Android app keeps Whisper.
+- The microphone question is asked on the page, not in VR. On later visits listening starts by itself if the browser still allows the microphone. The card shows the listening state and a Mic on/off button; off releases the microphone.
+- Measured on a desktop processor with computer-made voices, British and American: 86 of 86 lines right, 0 of 8 pieces of household talk taken for a line, also at 48 kHz with added hiss (58 of those lines). Recognition took about an eighth of the length of the speech. A Quest is slower; speed, microphone and echo there are NOT TESTED.
+- `tools/ear_qa.py` (and `--vr`) plays `tools/ear/room.wav` into a pretend microphone: talk first, which must choose nothing, then a line.
+
 # Development checkpoint 0.20.2 — the house front and its garden (30 December 2026)
 
 Ollie: "the exterior of the house looks very basic. The path is just a thick white line for example."

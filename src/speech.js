@@ -12,25 +12,25 @@ function near(a,b){ // One slip in longer words covers most mis-hearings ("honor
   return slips+(a.length-i)+(b.length-j)<=1;
 }
 // Order-aware overlap, weighting words that are distinctive among the choices on screen.
-function overlap(heard,line,weight){
+function overlap(heard,line,weight,noise=0){ // noise: sounds that were no word of any line
   const n=heard.length,m=line.length,d=Array.from({length:n+1},()=>new Float64Array(m+1));
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)d[i][j]=near(heard[i-1],line[j-1])?d[i-1][j-1]+weight(line[j-1]):Math.max(d[i-1][j],d[i][j-1]);
-  const hit=d[n][m],said=heard.reduce((s,w)=>s+weight(w),0),need=line.reduce((s,w)=>s+weight(w),0);
+  const hit=d[n][m],said=heard.reduce((s,w)=>s+weight(w),0)+noise,need=line.reduce((s,w)=>s+weight(w),0);
   return {recall:need?hit/need:0,precision:said?hit/said:0};
 }
-export function matchLine(heardText,choices,{accept=.5,margin=.12}={}){
+export function matchLine(heardText,choices,{accept=.5,margin=.12,noise=0}={}){
   const heard=words(heardText);if(!heard.length||!choices.length)return {id:null,score:0,reason:'silence'};
   const lines=choices.map(c=>words(c.text)),count=new Map();
   for(const l of lines)for(const w of new Set(l))count.set(w,(count.get(w)??0)+1);
   const weight=w=>(FILL.has(w)?.25:1)/(count.get(w)??1);
-  const ranked=choices.map((c,i)=>{const {recall,precision}=overlap(heard,lines[i],weight);return {id:c.id,recall,score:recall+precision?2*recall*precision/(recall+precision):0};}).sort((a,b)=>b.score-a.score);
+  const ranked=choices.map((c,i)=>{const {recall,precision}=overlap(heard,lines[i],weight,noise);return {id:c.id,recall,score:recall+precision?2*recall*precision/(recall+precision):0};}).sort((a,b)=>b.score-a.score);
   const [best,next]=ranked;
   if(best.score<accept)return {id:null,score:best.score,reason:'unclear'};
   if(next&&best.score-next.score<margin)return {id:null,score:best.score,reason:'ambiguous'};
   return {id:best.id,score:best.score,complete:best.recall>=.85};
 }
 // The player pressed the microphone and spoke: they mean one of these lines, so take the nearest.
-export const closestLine=(text,choices)=>matchLine(text,choices,{accept:.16,margin:.02});
+export const closestLine=(text,choices,{noise=0}={})=>matchLine(text,choices,{accept:.16,margin:.02,noise});
 // Whisper sometimes says the same sentence over and over. Keep the first time.
 export function once(text){
   const w=text.split(/\s+/),k=w.map(x=>words(x).join(''));
@@ -53,6 +53,7 @@ function phoneListener(mic,{onText,onState}){
   };
 }
 // Uses the phone app's own listening, then the preview host's dictation, then the browser's recogniser.
+export const hasRecogniser=()=>Boolean(globalThis.SocietyMic?.supported()||typeof globalThis.claude?.use==='function'||globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition);
 export function createListener({onText,onState}){
   if(globalThis.SocietyMic?.supported())return phoneListener(globalThis.SocietyMic,{onText,onState});
   let host=null,browser=null,heard='',active=false;

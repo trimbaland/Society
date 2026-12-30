@@ -57,3 +57,8 @@ test('after pressing the microphone, half a line is enough and the nearest one i
   assert.ok(right/total>=.95&&wrong/total<=.03,`${right} right, ${wrong} wrong of ${total}`);
   for(const n of Object.values(NODES))if(n.choices.length)assert.equal(closestLine('',n.choices).id,null);
 });
+import {spoken,sift} from '../src/ear.js';import {readFileSync as readEar} from 'node:fs';
+test('lines are put to the listener as they are said',()=>{assert.equal(spoken('You needn’t say ‘1911’, Mr Vale; or 1905.'),"you needn't say nineteen eleven mr vale or nineteen oh five");assert.equal(spoken('In 1889.'),'in eighteen eighty nine');});
+test('talk that is mostly not words of any line chooses nothing',()=>{const c=[{id:'a',text:'What the devil is it?'},{id:'b',text:'Say nothing.'}],h=sift('[unk] what the [unk] [unk]');assert.deepEqual(h,{text:'what the',noise:3});assert.equal(matchLine(h.text,c,{noise:h.noise}).id,null);
+  for(const n of Object.values(NODES))for(const x of n.choices)assert.equal(matchLine(x.text,n.choices,{noise:1}).id,x.id,'one stray sound does no harm: '+x.id);});
+test('the listener is only fetched when asked for',()=>{const sw=readEar(new URL('../sw.js',import.meta.url),'utf8'),list=sw.slice(sw.indexOf('FILES='),sw.indexOf('];',sw.indexOf('FILES=')));assert.ok(list.includes('./src/ear.js'));assert.ok(!/vosk|assets\/ear/.test(list));});

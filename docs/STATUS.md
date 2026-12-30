@@ -1,3 +1,10 @@
+# Development checkpoint 0.19.0 — six new places, and a walk round the house (30 December 2026)
+`src/places3d.js` holds the kitchen, billiard room, Blue Room, conservatory, walled garden and lake; their light settings are in `SETS` in `src/rooms3d.js` with the rest. Sets: `kitchen_day`, `billiard_night`, `bedroom_day`, `bedroom_night`, `conservatory_day`, `walled_day`, `lake_day`. All geometry is original; pictures and models are the ones already shipped. The nine earlier sets and their light are unchanged.
+
+To use a place in a story, name its set in a shot in `src/staging3d.js`; standing points that work are in `src/walk.js`. No story scene is set in them yet. `src/walk.js` also holds the doors between places, used by **Look round the house** on the title screen. It never reads or writes a saved story. To look at one with people in it: `ashbourne.view(set, eye, look, cast)`.
+
+Not done: no evening version of the kitchen, conservatory or grounds, no daylight version of the billiard room or dining room, nobody is about while you look round. Reviewed as software renders and with a simulated headset only; no phone or Quest has run it.
+
 # Development checkpoint 0.18.0 — reusable visitors and daytime clothes (30 December 2026)
 To put a visitor in a story: add `lovell:VISITORS.lovell` (from `story/people.js`) to the pack's `PEOPLE`, then stage the same id in `staging3d.js`. The scene loads their data itself (`household()` in `src/play.js`). They are not precached by `sw.js`; it keeps them after the first use, so a story that uses one should add that person's file and `cloth-visitors.js` to `FILES` to work offline from the start. Each still needs a voice.
 

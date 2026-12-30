@@ -1,7 +1,7 @@
 """Solve the light for every new set. Usage: bake_scenes.py [--check] [set ...]"""
 import base64,hashlib,io,json,os,pathlib,subprocess,sys,tempfile
 R=pathlib.Path(__file__).resolve().parents[1];D=R/'assets/materials/bakes'
-I=['src/rooms3d.js','src/kit3d.js','src/estate.js','assets/estate/commission.js','src/decor.js','src/models.js','assets/estate/furniture.js','assets/estate/art.js','tools/export_scenes.mjs','tools/bake_scenes.cpp']+[p.relative_to(R).as_posix() for p in sorted((R/'assets/cc0').glob('*.js'))]
+I=['src/rooms3d.js','src/places3d.js','src/kit3d.js','src/estate.js','assets/estate/commission.js','src/decor.js','src/models.js','assets/estate/furniture.js','assets/estate/art.js','tools/export_scenes.mjs','tools/bake_scenes.cpp']+[p.relative_to(R).as_posix() for p in sorted((R/'assets/cc0').glob('*.js'))]
 h=hashlib.sha256()
 for f in I:h.update(f.encode()+b'\0'+(R/f).read_bytes())
 sig=h.hexdigest()

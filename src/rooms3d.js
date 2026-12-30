@@ -2,10 +2,11 @@
 // Materials and joinery come from kit3d.js; all static light is solved offline (tools/bake_scenes.py).
 import {texture,envelopeMap} from './decor.js';
 import {Kit,lin,wrap,setKey,assemble,captureSet} from './kit3d.js';
+import {kitchen,billiard,bedroom,conservatory,walled,lake} from './places3d.js';
 export {setKey,captureSet};
 const T=globalThis.THREE,PI=Math.PI;
-const rect=(x0,z0,x1,z1,t=.036)=>({at:[x0,z0,x1,z1],floor:[Math.round((x1-x0)/t),Math.round((z1-z0)/t)],probe:[Math.max(2,Math.round(x1-x0)),Math.max(2,Math.round(z1-z0))]});
-function common(k,night){
+export const rect=(x0,z0,x1,z1,t=.036)=>({at:[x0,z0,x1,z1],floor:[Math.round((x1-x0)/t),Math.round((z1-z0)/t)],probe:[Math.max(2,Math.round(x1-x0)),Math.max(2,Math.round(z1-z0))]});
+export function common(k,night){
   k.photo('bluew','bluew',{avg:'#a9b6c9',rough:.14,f0:.06});k.glow('bulb','#ffcf7a',5);k.mats.set('emberBed',{map:wrap(k.img.embers),color:[7,2.6,1.2],glow:true});
   k.mats.set('dial',{map:texture((g,w,h)=>{g.fillStyle='#f3ead2';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.fillStyle='#1c1712';g.font='600 '+w*.115+'px Georgia';g.textAlign='center';g.textBaseline='middle';['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((t,i)=>{g.save();g.rotate(i*PI/6);g.fillText(t,0,-w*.385);g.restore();});g.lineCap='round';g.strokeStyle='#15110d';for(const [a,l,q] of night?[[PI*2*(10.7/12),.20,.030],[PI*2*.70,.31,.020]]:[[PI*2*(10.25/12),.20,.030],[PI*2*.25,.31,.020]]){g.lineWidth=w*q;g.beginPath();g.moveTo(0,0);g.lineTo(Math.sin(a)*w*l,-Math.cos(a)*w*l);g.stroke();}},256,256),color:[1,1,1],bounce:[.7,.65,.5],rough:.25,f0:.05});k.mats.get('dial').map.encoding=T.LinearEncoding;
 }
@@ -177,7 +178,15 @@ export const SETS={
   study_day:{build:study,night:false,sun:[1.5,.74,-.25],sunPower:6,window:1.6,fill:1.0,gain:1.55,shaft:.045},
   drawing_day:{build:drawing,night:false,sun:[1.5,.80,.32],sunPower:6,window:1.0,fill:.8,gain:1.05,shaft:.028},
   drawing_night:{build:drawing,night:true,sun:null,window:.05,fill:.7,gain:1.25},
-  terrace_day:{build:terrace,night:false,sun:[-1.0,.62,-.62],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0}
+  terrace_day:{build:terrace,night:false,sun:[-1.0,.62,-.62],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0},
+  // places3d.js
+  kitchen_day:{build:kitchen,night:false,sun:[1.5,1.0,-.45],sunPower:4.6,window:1.9,fill:1.0,gain:1.3,shaft:.045},
+  billiard_night:{build:billiard,night:true,sun:null,window:.05,fill:1.0,gain:2.0},
+  bedroom_day:{build:bedroom,night:false,sun:[1.5,.70,.35],sunPower:5.5,window:1.4,fill:.9,gain:1.2,shaft:.035},
+  bedroom_night:{build:bedroom,night:true,sun:null,window:.05,fill:.7,gain:1.45},
+  conservatory_day:{build:conservatory,night:false,sun:[-.75,1.0,.95],sunPower:3.2,sky:[.42,.52,.66],window:0,fill:.8,gain:.80,lift:.85,sprite:1.0},
+  walled_day:{build:walled,night:false,sun:[.95,.80,.55],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0},
+  lake_day:{build:lake,night:false,sun:[-1.0,.48,.35],sunPower:3.6,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0}
 };
 export function buildSet(id,art){const s=SETS[id],k=new Kit(art);k.night=s.night;
   k.dyed('rugGreen','rug','#16261d','#b69c66',{avg:'#4d4a33',rough:.95,relief:1.6,floor:true,pile:true});k.photo('rugRed','rug',{tint:[.92,.82,.76],avg:'#5b2320',rough:.95,relief:1.8,floor:true,pile:true});

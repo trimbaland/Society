@@ -9,6 +9,7 @@ import {assembleSet,captureSet} from './rooms3d.js';
 import {textures} from './kit3d.js';
 import {prepareCast,createActor} from './cast3d.js';
 import {SHOTS,TITLE} from './staging3d.js';
+import {PLACES,HOURS,waysFrom,shotAt} from './walk.js';
 import {prop,lightProp} from './props3d.js';
 import {createAmbience} from './ambience.js';
 import {createListener,matchLine,closestLine} from './speech.js';
@@ -62,7 +63,7 @@ function stage(s){
 }
 // ---- Interface -----------------------------------------------------------------------------
 const hud=$('hud'),caption=$('caption'),options=$('options'),fade=$('fade'),card=$('card');
-function clearHud(){caption.replaceChildren();options.replaceChildren();options.hidden=true;hud.classList.remove('choosing');}
+function clearHud(){caption.replaceChildren();options.replaceChildren();options.hidden=true;hud.classList.remove('choosing','walk');}
 async function fadeOut(){fade.classList.add('on');await wait(reduced&&!inVR()?60:620);}
 async function fadeIn(){await wait(90);if(inVR())await vr.settle();fade.classList.remove('on');}
 // Turn to whoever has the line; someone not yet in the room walks in to say it.
@@ -149,6 +150,16 @@ async function enter(before){
     const again=el('button','opt','Play again');again.type='button';again.onclick=()=>{clearState(tale);state=createState(tale);enter(null);};const next=otherTale(),more=el('button','opt','Play '+STORIES[next].name);more.type='button';more.onclick=async()=>{more.disabled=true;chooseTale(next);await voices.open(next);await voices.prepare();enter(null);};const book=el('button','opt','Review your notebook');book.type='button';book.onclick=openBook;options.replaceChildren(book,again,more);}
   else offer();
 }
+// ---- Looking round the house: no story, only doors ------------------------------------------
+async function visit(at){
+  const my=++token,s=shotAt(at),p=PLACES[at.place],same=s.set===currentId;phase='wander';
+  if(!same){await fadeOut();if(my!==token)return;clearHud();await ensure(s.set);if(my!==token)return;}
+  stage(s);currentId=s.set;if(!same)await fadeIn();if(my!==token)return;
+  const box=el('div','said');box.append(el('p','who',p.name+', '+HOURS[at.hour]),el('p','words',p.about));caption.replaceChildren(box);
+  options.replaceChildren();for(const w of [...waysFrom(at),{id:'title',text:'Back to the title'}]){const b=el('button','opt',w.text);b.type='button';b.dataset.choice=w.id;b.onclick=()=>{if(phase!=='wander'||my!==token)return;if(w.at)visit(w.at);else leaveWalk();};options.append(b);}
+  options.hidden=false;hud.classList.add('choosing','walk');
+}
+let leaveWalk=()=>{};
 let currentId='';const getSetId=s=>s.set;
 function place(t){const p=$('place');p.textContent=t;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),3600);}
 function warm(){ // build the likely next room while the player is reading
@@ -215,6 +226,8 @@ async function boot(){
   let starting=false,voicesFound=false;const finding=voices.find().then(()=>{voicesFound=true;},()=>{voicesFound=true;});
   const go=async s=>{if(starting)return;starting=true;ambience.start();listener.prepare?.();if(!voicesFound)$('begin').textContent='Calling the cast…';await finding;await voices.open(tale);if(voices.ready&&!await voices.prepare())note('The voices could not be played on this device. Captions will carry the story.');ambience.set(currentId);state=s;$('title').classList.remove('on');$('title').inert=true;$('tools').hidden=false;enter(null);};
   $('begin').onclick=()=>go(state);$('fresh').onclick=()=>{clearState(tale);go(createState(tale));};
+  $('wander').onclick=()=>{if(starting)return;starting=true;ambience.start();$('title').classList.remove('on');$('title').inert=true;$('open-book').hidden=true;$('tools').hidden=false;visit({place:'hall',hour:'day',spot:0});};
+  leaveWalk=async()=>{const my=++token;phase='move';await fadeOut();clearHud();await ensure(TITLE.set);if(my!==token)return;stage(TITLE);currentId=TITLE.set;$('open-book').hidden=false;$('tools').hidden=true;$('title').inert=false;$('title').classList.add('on');phase='title';starting=false;showTale();await fadeIn();};
   $('open-book').onclick=openBook;$('close-book').onclick=()=>$('book').close();$('book').addEventListener('close',()=>{if(listener.handsFree&&micReady&&earOn&&phase==='choose'&&!complete(state))listen();});const pickVoices=$('voice-file'),voiceUi=()=>{const ok=voices.ready;$('add-voices').hidden=ok;$('no-voices').hidden=ok;};taleShown=voiceUi;
   $('add-voices').onclick=()=>pickVoices.click();pickVoices.onchange=async()=>{const f=pickVoices.files[0];if(!f)return;$('add-voices').textContent='Reading the recording…';try{await voices.add(f);note('Voices added. Every character will now speak.');}catch(e){note(e.message);}$('add-voices').textContent='Add the voices';voiceUi();};
   finding.then(voiceUi);offerVR();
@@ -232,7 +245,7 @@ globalThis.ashbourne={async jump(node){const p=packWith(node);if(p.id!==tale)cho
   // Review view: stop the clock and move it on by hand, with one person speaking or silent.
   clock({who,say,by=0}){review??={t:performance.now()/1000,who:null};if(who!==undefined){review.who=say?present.find(a=>a.id===who):null;for(const a of present)a.speaking=a===review.who;}
     for(let left=by/1000;left>1e-6;left-=1/60){const d=Math.min(left,1/60);review.t+=d;const q=review.t,syl=Math.max(0,Math.sin(q*13+1.5*Math.sin(q*2.3)))*(.35+.65*Math.max(0,Math.sin(q*1.9))**.5);people(q,review.who?syl:0,review.who);}
-    renderer.setAnimationLoop(null);frame(performance.now());},vr:()=>vr?.report()??null,state:()=>JSON.parse(JSON.stringify(state)),
+    renderer.setAnimationLoop(null);frame(performance.now());},visit,vr:()=>vr?.report()??null,state:()=>JSON.parse(JSON.stringify(state)),
   put(id,x,z,face=0,pose){const a=present.find(a=>a.id===id);a?.place(x,z,face,pose??a.pose);},
   walk(id,x,z,face){present.find(a=>a.id===id)?.walkTo(x,z,face);},
   near(n){camera.near=n;camera.updateProjectionMatrix();},

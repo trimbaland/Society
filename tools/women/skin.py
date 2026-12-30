@@ -86,11 +86,23 @@ def paint(q,b,ao):
         dn=.022 if q['face'] in ('vivienne','marlowe','clementine') else 0;back=smooth(1.75,2.3,th_)*smooth(-.075-dn,-.095-dn,y-ey);c=c*(1-back[...,None])+base*back[...,None];c=c.astype(np.float32)
         A=(.55+.45*A)*edge[...,0]+(.30+.70*A)*(1-edge[...,0]) # the portrait brings its own shade; the neck below it does not
         H=getattr(b['head'],'hairy',H);H=np.maximum(H,back)
+        if q.get('temple'):c,bump,H=temples(c,bump,H,(y>ey+.012)&(th_<2.0),q['temple'],rng)
     occ=np.clip(A,0,1);c*=shade_(occ).astype(np.float32)
     col=np.clip(cv2.resize(c.astype(np.float32),(2048,1536),interpolation=cv2.INTER_AREA),0,255).astype(np.uint8)
     b_=cv2.resize(bump.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA);rough=cv2.resize((.62-.20*m-.10*g(x,0,.012)*g(y,ey-.022,.024)*front-.09*g(x,0,.034)*g(y,ey+.040,.022)*front-.06*g(x,0,.016)*g(y,ly-.026,.010)*front+.05*g(ax,ex+.012,.020)*g(y,ey-.045,.020)-.12*rim*near).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
     orm=np.dstack([np.clip(128+b_*52,0,255),np.clip(rough*255,0,255),np.clip(cv2.resize(H.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)*255,0,255)]).astype(np.uint8)
     return col,orm
+def temples(c,bump,H,where,r,rng):
+    """The hairline turns the corner at the temple in a curve, and thins into the skin. New hair is the hair beside it, mirrored across the old edge."""
+    px=N/(Y1-Y0);d=int(2*r*px)|1;skin_=(H<.5).astype(np.uint8);wide=cv2.copyMakeBorder(skin_,0,0,d,d,cv2.BORDER_WRAP);open_=cv2.morphologyEx(wide,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(d,d)))[:,d:-d]
+    new=((skin_>0)&(open_==0)&where).astype(np.uint8);new=cv2.morphologyEx(new,cv2.MORPH_OPEN,np.ones((5,5)));soft=cv2.GaussianBlur(new.astype(np.float32),(0,0),7)
+    solid=(H>.92).astype(np.uint8);dist,lab=cv2.distanceTransformWithLabels(1-solid,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);yy,xx=np.where(solid>0);at=np.zeros(lab.max()+1,int);at[lab[yy,xx]]=np.arange(len(yy));k=at[lab]
+    Y,X=np.mgrid[0:N,0:N];my=np.clip(2*yy[k]-Y,0,N-1);mx=(2*xx[k]-X)%N;good=H[my,mx]>.9;my=np.where(good,my,yy[k]);mx=np.where(good,mx,xx[k]);fill=c[my,mx].astype(np.float32);fb=bump[my,mx]
+    hair_=np.maximum(H,soft);fine=cv2.GaussianBlur(rng.standard_normal((N,N)).astype(np.float32),(0,0),1.3);fine/=fine.std()
+    w=smooth(.30,.70,soft+.10*fine*(4*soft*(1-soft)))*(skin_>0)*where;w=cv2.GaussianBlur(w.astype(np.float32),(0,0),.8)
+    seam_=cv2.GaussianBlur((cv2.dilate(new,np.ones((41,41)))*(H>.45)*(H<.995)*where).astype(np.float32),(0,0),2)*(H>.35);w=np.maximum(w,np.clip(seam_*1.4,0,1).astype(np.float32)) # the pale old edge, now inside the hair
+    H2=np.maximum(H,w);far=cv2.distanceTransform((H2<.5).astype(np.uint8),cv2.DIST_L2,5)/px;thin=np.exp(-far/.0050)*(H2<.5)*np.clip(.60+.35*fine,0,1)*.62*where # scalp seen through the first thin hairs
+    w=np.maximum(w,cv2.GaussianBlur(thin.astype(np.float32),(0,0),.8))[...,None];return (c*(1-w)+fill*w).astype(np.float32),bump*(1-w[...,0])+fb*w[...,0],H2
 def eyes(q,b):
     p=b['p'];L=[l.split() for l in open(D+'eyes/high-poly/high-poly.mhclo')];H={l[0]:l[1:] for l in L if l and l[0].endswith('_scale')};k0=[n for n,l in enumerate(L) if l and l[0]=='verts'][0]
     sc=[abs(p[int(H[a+'_scale'][0]),i]-p[int(H[a+'_scale'][1]),i])/float(H[a+'_scale'][2]) for i,a in enumerate('xyz')];R=np.array([[float(x) for x in l] for l in L[k0+1:] if len(l)>=9])

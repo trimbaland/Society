@@ -93,7 +93,7 @@ def hand_part(q,b,t):
     return dict(p=A['p'][u],w=A['w'][u],c=A['c'][u],n0=N[u],t=iv.reshape(-1,3))
 def man(k):
     """A head to stand in Thomas's collar: aligned to his eyes and neck, tapered inside the linen."""
-    q=MEN[k];b=build(q);p=b['p'];w=b['w'];ph={};man_hands(q,b,p,w,ph);ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;arm=arms(w);body=np.arange(len(p))<13380
+    q=MEN[k];q.setdefault('temple',.042);b=build(q);p=b['p'];w=b['w'];ph={};man_hands(q,b,p,w,ph);ey=(p[14598:14670,1].min()+p[14598:14670,1].max())/2;arm=arms(w);body=np.arange(len(p))<13380
     plane=lambda p:1.497+np.clip(.028-p[:,2],-.02,.13)*.44
     nk=body&(np.abs(p[:,1]-(ey-.115))<.012)&(arm<.02);cz=(p[nk,2].min()+p[nk,2].max())/2;d=np.array([0,1.6465-ey,-.034-cz]);print(k,'shift',d.round(4),'neck half',np.abs(p[nk,0]).max().round(4),((p[nk,2].max()-p[nk,2].min())/2).round(4));p+=d
     h=p[:,1]-plane(p);k_=1-smooth(-.004,.030,h);r=np.hypot(p[:,0]/.0665,(p[:,2]+.034)/.0600);s=1/np.maximum(r,1);k_*=(p[:,1]<1.575)*body;k_=np.where(p[:,2]>.035,k_*smooth(.022,.0,h),k_) # the jaw stays; the neck slips inside the collar
@@ -218,7 +218,7 @@ def finish(k,q,b,parts,etex,pearls,extra,collar=None):
     ao=np.clip(acc/tot,0,1);off=0
     for n_ in names:parts[n_]['ao']=ao[off:off+len(parts[n_]['p'])];off+=len(parts[n_]['p'])
     if collar:parts['face']['ao']=parts['face']['ao']*collar(parts['face']['p'])
-    col,orm=paint(q,b,parts['face']['ao'][:len(p)]);sp,si,sc=strands(b,parts['face'],col,orm,q['face'] in BOB);l=parts['lashes'];m_=len(l['p']);l['t']=np.vstack([l['t'],si+m_]);l['p']=np.vstack([l['p'],sp]);l['c']=np.vstack([l['c'],sc]);l['w']=one(len(l['p']),HEAD);l['m']=dict(blink=np.vstack([l['m']['blink'],np.zeros((len(sp),3))]));l['n']=normals(l['p'],l['t']);
+    col,orm=paint(q,b,parts['face']['ao'][:len(p)]);sp,si,sc=strands(b,parts['face'],col,orm,q['face'] in BOB);l=parts['lashes'];m_=len(l['p']);l['fine']=len(l['t']);l['t']=np.vstack([l['t'],si+m_]);l['p']=np.vstack([l['p'],sp]);l['c']=np.vstack([l['c'],sc]);l['w']=one(len(l['p']),HEAD);l['m']=dict(blink=np.vstack([l['m']['blink'],np.zeros((len(sp),3))]));l['n']=normals(l['p'],l['t']);
     parts['skin']['c']=parts['skin']['c']*shade_(.30+.70*parts['skin']['ao'])
     for n_ in {'hands','cuffs'}&set(parts):parts[n_]['c']=parts[n_]['c']*shade_(.55+.45*parts[n_]['ao'])
     ins=np.zeros(len(p),bool);ins[13380:]=True;parts['skin']['c'][ins]*=.72;cav=cavity(p,lipline(p));cav[np.unique(T['body'][cav[T['body']].sum(1)>1])]=True;parts['skin']['c'][cav]=(58,18,18)
@@ -233,6 +233,7 @@ def finish(k,q,b,parts,etex,pearls,extra,collar=None):
         P_=parts[n_];u_,iv=np.unique(P_['t'],return_inverse=True);iv=iv.reshape(-1,3).astype('<u2');assert len(u_)<65536
         def qz(a):mn=a.min(0);r=np.maximum(a.max(0)-mn,1e-9);return b64(np.round((a-mn)/r*65535).astype('<u2')),np.r_[mn,r].round(7).tolist()
         o=dict(n=len(u_),idx=b64(iv));o['pos'],o['qp']=qz(P_['p'][u_]);o['nrm']=b64(np.round(P_['n'][u_]*127).astype('i1'))
+        if 'fine' in P_:o['fine']=P_['fine']
         if 'uv' in P_:o['uv'],o['qu']=qz(P_['uv'][u_])
         if 'c' in P_:o['col']=b64(np.clip(P_['c'][u_],0,255).astype('u1'))
         if 'e' in P_:o['edge']=b64(np.clip(P_['e'][u_]*255,0,255).astype('u1'))

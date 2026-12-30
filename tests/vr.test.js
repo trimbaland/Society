@@ -21,4 +21,7 @@ test('lighter hands keep seams closed and drop only collapsed triangles',()=>{
   const p=new Float32Array([0,0,0, .001,0,0, .02,0,0, 0,.02,0, .0005,0,0]),j=new Uint16Array(20);j[16]=3;
   const r=lighten(p,null,j,[0,1,2,0,2,3,4,2,3],.006);assert.equal(r.index.length,6);assert.deepEqual([...r.position.slice(12,15)],[0,0,0]);
 });
+test('single hairs come last in the lash mesh, so a headset can leave them out',()=>{
+  for(const f of ['james','margaret','pike','thomas-head']){const t=readFileSync(new URL(`../assets/characters/${f}.js`,import.meta.url),'utf8'),d=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).parts.lashes,n=Buffer.from(d.idx,'base64').length/6;assert.ok(d.fine>200&&n-d.fine>1200,f);}
+});
 test('everything the headset needs works offline',()=>{const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const f of ['vr','vr-layout','lighter','xr-hands','pinch','quest-quality'])assert.ok(sw.includes(`./src/${f}.js`),f);});

@@ -73,6 +73,9 @@ def build(q):
     talk=.36*target(UNITS+'mouth-open')+.10*target(UNITS+'mouth-depression')
     smile=.42*target(UNITS+'mouth-corner-puller')+.16*(target(UNITS+'eye-left-slit')+target(UNITS+'eye-right-slit'))
     blink=(1-q.get('lidrest',.13))*(target(UNITS+'eye-left-closure')+target(UNITS+'eye-right-closure'));brow=target(UNITS+'eyebrows-left-inner-up')+target(UNITS+'eyebrows-right-inner-up')
+    both=lambda n:target(UNITS+n%'left')+target(UNITS+n%'right')
+    # Lips for speech, on top of the jaw: drawn forward (oo, w), drawn back (ee, s), pressed shut (m, b, p). Brows: raised outside, and drawn down.
+    more=dict(round=.85*target(UNITS+'mouth-pursing')+.10*target(UNITS+'mouth-protusion'),wide=.75*target(UNITS+'mouth-retraction')+.35*target(UNITS+'mouth-upward-retraction')+.25*target(UNITS+'mouth-corner-puller'),press=.8*target(UNITS+'mouth-compression'),lift=both('eyebrows-%s-extern-up')+.5*both('eyebrows-%s-up'),frown=.6*both('eyebrows-%s-down')+.25*both('eye-%s-slit'))
     body=v[:13380];lo=body[:,1].min();scale=(1.77-q.get('heel',.02))/(body[:,1].max()-lo)
     ear=sum(np.linalg.norm(target(f'ears/{a}-ear-{k}'),axis=1) for a in 'lr' for k in ('scale-incr','lobe-incr'));ea=smooth(.02,.25,ear/ear.max());sx=np.sign(v[:,0]);at=(.745-.05*(q.get('tuck',.5)>.9))+0*sx;v[:,0]+=ea*(sx*np.minimum(np.abs(v[:,0]),at)-v[:,0])*q.get('tuck',.5)
     M={b:np.eye(4) for b in BN}
@@ -107,7 +110,7 @@ def build(q):
     bones['head']=(head('neck03')+head('head'))/2;bones['spine']=head('spine04')
     org=np.array([0,lo,(bones['head'][2])]);fz=.035
     to=lambda x:(x-org)*scale+np.array([0,q.get('heel',.02),-fz])
-    out={k:np.einsum('vij,vj->vi',R3,d)*scale for k,d in dict(talk=talk,smile=smile,blink=blink,brow=brow).items()}
+    out={k:np.einsum('vij,vj->vi',R3,d)*scale for k,d in dict(talk=talk,smile=smile,blink=blink,brow=brow,**more).items()}
     order=ORDER;par=PARENT
     anchors=[[0,0,0]]+[to(bones[k]).tolist() for k in order[1:]]
     idx={n:i for i,n in enumerate(order)};w13=np.zeros((len(v),NB));extra=flexion(bones,tips)
@@ -132,7 +135,11 @@ def build(q):
     P=to(p);head=None
     if q.get('face'): # shape the head to its portrait
         from likeness import Head
-        head=Head(q['face'],P);P=P+head.warp(P);lo_=np.unique(np.r_[T['helper-lower-teeth'].ravel(),T['helper-tongue'].ravel()]);up_=np.unique(T['helper-upper-teeth']);P[up_]+=[0,.0005,-.0035];P[lo_]+=[0,-.0055,-.0055];P[np.r_[up_,lo_],0]*=.90;q['skin']=tuple(np.array(head.tone())*q.get('lift',1.06)/np.array([.985,.965,.95]))
+        head=Head(q['face'],P);P=P+head.warp(P);lo_=np.unique(np.r_[T['helper-lower-teeth'].ravel(),T['helper-tongue'].ravel()]);up_=np.unique(T['helper-upper-teeth']);P[up_]+=[0,-.0062,.0005];P[lo_]+=[0,-.0055,-.0055];P[np.r_[up_,lo_],0]*=.90;q['skin']=tuple(np.array(head.tone())*q.get('lift',1.06)/np.array([.985,.965,.95]))
+    if q.get('face'): # the base figure has a deep split in the hollow of the throat: ease it
+        t=T['body'];E=np.unique(np.sort(np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1),axis=0);y0=P[14598:14670,1].mean();k=(np.abs(P[:,0])<.045)&(P[:,1]<y0-.125)&(P[:,1]>y0-.27)&(P[:,2]>-.03);k[13380:]=False;k=k[:,None]*(smooth(.045,.020,np.abs(P[:,0]))*smooth(y0-.125,y0-.150,P[:,1])*smooth(y0-.27,y0-.24,P[:,1]))[:,None]
+        for _ in range(14):
+            s_=np.zeros_like(P);c_=np.zeros((len(P),1));np.add.at(s_,E[:,0],P[E[:,1]]);np.add.at(s_,E[:,1],P[E[:,0]]);np.add.at(c_,E.ravel(),1);P=P+.6*k*(s_/np.maximum(c_,1)-P)*(c_>0)
     return dict(tips={k:to(x) for k,x in tips.items()},p=P,head=head,m=out,bones=[dict(name=n,parent=q_,at=[round(c,5) for c in a],**extra.get(n,{})) for n,q_,a in zip(order,par,anchors)],w=w13,scale=scale)
 
 def flexion(B,tips):

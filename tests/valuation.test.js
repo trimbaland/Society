@@ -60,4 +60,4 @@ test('each story keeps its own place',()=>{
   const a=choose(createState(),'polite'),b=go(start(),day);assert.ok(saveState(a,storage)&&saveState(b,storage));assert.deepEqual(loadState('story',storage).state,a);assert.deepEqual(loadState('valuation',storage).state,b);
   assert.throws(()=>decodeSave(encodeSave(b),'story'));assert.throws(()=>decodeSave(encodeSave(b).replace('"valuation"','"story"')));assert.ok(factList(b).every(f=>f.title&&f.body));
 });
-test('both stories work offline',()=>{const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const f of ['story/index.js','story/valuation.js','story/valuation-voices.js','assets/audio/'+VALUATION_VOICES.file])assert.ok(sw.includes(`'./${f}'`),f);assert.deepEqual(Object.keys(STORIES),['story','valuation']);});
+test('the stories work offline',()=>{const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const f of ['story/index.js','story/valuation.js','story/valuation-voices.js','assets/audio/'+VALUATION_VOICES.file])assert.ok(sw.includes(`'./${f}'`),f);assert.deepEqual(Object.keys(STORIES),['story','valuation','entertainment']);});

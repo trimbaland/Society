@@ -1,3 +1,43 @@
+# Development checkpoint 0.19.0 — six new places, and a walk round the house (30 December 2026)
+`src/places3d.js` holds the kitchen, billiard room, Blue Room, conservatory, walled garden and lake; their light settings are in `SETS` in `src/rooms3d.js` with the rest. Sets: `kitchen_day`, `billiard_night`, `bedroom_day`, `bedroom_night`, `conservatory_day`, `walled_day`, `lake_day`. All geometry is original; pictures and models are the ones already shipped. Of the nine earlier sets, only the library and study changed (see the armchair below).
+
+To use a place in a story, name its set in a shot in `src/staging3d.js`; standing points that work are in `src/walk.js`. No story scene is set in them yet. `src/walk.js` also holds the doors between places, used by **Look round the house** on the title screen. It never reads or writes a saved story. To look at one with people in it: `ashbourne.view(set, eye, look, cast)`.
+
+The library and study had an armchair of a 1950s pattern. `clubchair` in `places3d.js`, a buttoned hide club chair on brass castors, replaces all three. The old model (`easychair`) is still packed; to go back, restore the `k.put('easychair', …)` calls in `rooms3d.js` and rerun `tools/bake_scenes.py`.
+
+Not done: no evening version of the kitchen, conservatory or grounds, no daylight version of the billiard room or dining room, nobody is about while you look round. Reviewed as software renders and with a simulated headset only; no phone or Quest has run it.
+
+# Development checkpoint 0.18.0 — reusable visitors and daytime clothes (30 December 2026)
+To put a visitor in a story: add `lovell:VISITORS.lovell` (from `story/people.js`) to the pack's `PEOPLE`, then stage the same id in `staging3d.js`. The scene loads their data itself (`household()` in `src/play.js`). They are not precached by `sw.js`; it keeps them after the first use, so a story that uses one should add that person's file and their cloth sheet (`cloth-visitors.js`, or `cloth-more.js` for those in `MORE` in `women3d.js`) to `FILES` to work offline from the start. Each still needs a voice.
+
+To make another person: a front-and-side sheet at 1728 by 1152 in `assets/art-source/commission`, points marked in `tools/women/likeness.py`, a build in `tools/women/who.py`, `tools/build_women.py`, then `STYLE`/`WEAVE` in `women3d.js`, `LOOKS` in `cast3d.js` and `MANNER` in `motion3d.js`. `tests/people.test.js` checks nothing is missed. Cloth is cut by `tools/pack_wardrobe.py`. `ashbourne.view(set,eye,at,cast)` shows anyone in any room.
+
+Clothes follow the room: a set whose name ends in `_day` means day clothes, for those listed in `DAY` in `women3d.js`. Thomas and Mrs Hale keep their livery. Linen is packed but nobody wears it yet.
+
+`cut:'lounge'` or `cut:'tunic'` in `LOOKS` gives a man another coat: `src/coats.js` measures the scan and lays a new front, skirt and collar over it, in the same cloth, for 5,000 to 6,300 triangles. Garrick and Rudd use it. `dayCut` does the same by day only: James and Lord Ashbourne wear lounge suits in `_day` rooms and tails at night.
+
+How people are drawn and move (same checkpoint). Everything is inside each surface's own shader; there are no extra passes, lights or shadow maps.
+- Skin (`SKIN_LIGHT` in `figure-light.js`): red wraps furthest round the turn into shade, relief is softest in red, two highlights. The blue channel of each face's relief map marks painted hair, which gets a band of light along the strand instead (`HAIR_LIGHT`). Arms and necks take pores and mottle from one small tile (`pores` in `women3d.js`).
+- `uHead`: a ball at the jaw shades and shadows the neck, collar and shoulders, set each frame in `cast3d.js`.
+- Eyes (`eyeOf`): lids shade the globe from the measured opening (`lids` in the data), which stays with the lids while the eye turns. A wet edge on the lower lid is part of the eye mesh, single hairs part of the lash mesh, so neither adds a draw.
+- Speech (`src/lips.js`): the voice opens the jaw, the letters shape the lips (five new shapes in `SHAPES`: round, wide, press, lift, frown). With a recording, `wordTimes` holds words back through its pauses. This is English spelling, not phonemes: good enough at a yard, wrong for some words. `moodOf` reads a question, a hard line or a warm one from the text.
+- Brows rise just before a stressed word; speakers glance away more than listeners; listeners nod in pauses (`motion3d.js`).
+- `ashbourne.clock({who,say:true,words})` then `clock({by:33})` steps anyone through a line for review.
+- Morphs are stored only for the points that move. Rebuild a person with `tools/build_women.py`; other tools must read the third entry, the list of points.
+- Cost against the commit before, same scenes: 2 to 3 per cent more triangles, 1 or 2 more draws, and 1 to 9 per cent more time a frame in a software renderer. That is not a device measurement. In the simulated headset the widest dinner view is about 344,000 triangles per eye (362,000 before), under the 350,000 estimate: `setLighter` now also thins the chandelier's crystals and leaves out the single hairs, which come last in the lash mesh (`fine` in the data says where).
+- Men's hairlines turn the corner at the temple in a curve (`temples` in `tools/women/skin.py`; `temple` in `MEN` sets the radius, 4.2 cm unless given).
+
+Known limits: the other men still share the scanned tailcoat, so the Count and Lovell differ from James in cloth and head only; a recut coat's skirt is left out when he sits, as the tails are; Mr Dunmore's stoutness is a reshaping of that suit. The first six visitors together come to about 502,000 triangles in the hall, over the 350,000 headset estimate, so keep three or fewer of them in one view. Existing heads were rebuilt to clear pale patches at the back; their shapes did not change. Women with Margaret's neckline have the face map turned about a line further back (`axis` in `skin.py`), or shoulder shading lands on the throat. The twelve visitors and the cloth sheets are about 26 MB of files, all in the Android app. Software renders only: no phone or headset has run this.
+
+# Development checkpoint 0.17.0 — a third story, The Entertainment (30 December 2026)
+Olivant Tremble, who sells parlour murders by post, stages one at Ashbourne. `story/entertainment.js` is the story; its scenes begin `ent_` in `staging3d.js`. New props in `props3d.js`: `eighth` (the envelope), `plan` (the game's floor plan) and `clock` (the hall clock, back from the stables). `pack.letter.heading` names the paper the player reads.
+
+Voices: none recorded yet. It uses the device's own speech where there is one, and captions otherwise, until the free voice is chosen. To record it, add its clips to `CLIPS` in `voices.js`; `THOUGHTS` already names `olivant` for the narrator.
+
+Clue rule: the family can be told only with proof (the trunk or the peppermint tin) and knowledge of the 1911 letter. Each can still be asked for on the last morning, but only one of them. `tests/entertainment.test.js` holds this.
+
+Simulated phone and headset only: up to 129 draws and 362,000 triangles per eye. Not run on a phone or Quest.
+
 # Development checkpoint 0.16.0 — a second story, The Valuation (30 December 2026)
 `story/index.js` lists the stories; `state.mode` names the one being played (`story`, `valuation`, or `slice`, the library excerpt), and `packOf(state)` finds its content. Scene ids are unique across stories, so staging stays one table. Existing saves of the first story still load. To add a story: write a pack like `story/valuation.js`, list it, stage its scenes in `staging3d.js`.
 

@@ -2,6 +2,24 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.19.0 — six new places, and a walk round the house
+- New rooms: the **kitchen** below stairs, the **billiard room**, the **Blue Room** (a guest bedroom, by day and by night) and the **conservatory**. New grounds: the **walled garden** with its vinery, and the **lake** with a round temple, landing stage and boat.
+- **Look round the house** on the title screen walks you through all twelve places, new and old, door by door, by daylight or after dark, on a phone, a computer or in VR.
+- The library and study have buttoned leather club chairs in place of an armchair of a 1950s pattern.
+- They are ready for story scenes, but none of the three stories goes there yet.
+
+## v0.18.0 — twelve visitors for any story, and clothes for daytime
+- Twelve new people can be used in any story: Mr Dunmore the art dealer, Hugh Lovell the barrister, Dr Helen Carr the physician, Count Nikolai Varenin, Kitty Marlowe the columnist, Mrs Pike the cook, Great-Aunt Honoria, Clementine Ashbourne the niece, Inspector Garrick, Mr Finch the butler, Daisy Webb the housemaid and Jack Rudd the chauffeur. `story/people.js` keeps their names, colours, habits and wants. **None of the three stories stages them yet.**
+- Lord Ashbourne, Lady Margaret, James and Vivienne now wear flannel, lilac, tweed and jade by day, and evening dress only at night. By day the two men wear lounge suits with long ties.
+- Inspector Garrick wears a three-piece lounge suit and long tie, and Jack Rudd a double-breasted chauffeur's tunic, in place of the evening tailcoat.
+- The insides of the men's sleeves no longer shine white. The backs of heads no longer show pale patches, and trousers no longer show pale flecks.
+- A visitor's face and clothes load only when a scene needs them. Not yet tried on a real phone or Quest, and the visitors have no voices yet.
+
+## v0.17.0 — a third story: The Entertainment
+- The title screen now offers three stories. In **The Entertainment** you are Olivant Tremble, who has come to stage a parlour murder over Hallowe'en weekend, 1924, in a house that they have never visited and know by heart. Seven parts were posted. Eight have arrived.
+- Five chapters, 29 scenes including four endings, in the same rooms with the same household, on a phone, a computer or in VR.
+- Not voiced yet: the device's own speech reads the lines where it can, and captions carry them otherwise. Not yet tried on a real phone or Quest.
+
 ## v0.16.0 — a second story: The Valuation
 - The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
 - In The Valuation you are Nell Farrow, sent by a London auctioneer to put a figure on the house. Five chapters, 27 scenes, 213 spoken lines and four endings, in the same rooms with the same household.
@@ -139,7 +157,7 @@ The QA workflow uploads screenshots and a browser report; these are desktop soft
 
 ## Architecture
 
-- story/index.js — the list of stories; story/valuation.js is the second one, and story/valuation-voices.js (generated) says where each of its clips starts.
+- story/index.js — the list of stories; story/valuation.js and story/entertainment.js are the second and third, and story/valuation-voices.js (generated) says where each of its clips starts.
 - story/content.js — the first story: original authored dialogue, nodes, choices, requirements, effects and ending definitions.
 - src/core.js — deterministic state reducer; save trace, content validation, stale-input protection and portable semantics.
 - src/save.js — local main/backup snapshots; isolated full-story and excerpt saves.

@@ -31,6 +31,28 @@ const BUILD={
     for(const x of [-4,8]){g.beginPath();g.moveTo(x,20);g.lineTo(x+2,38);g.moveTo(x-5,40);g.lineTo(x+2,38);g.lineTo(x+9,41);g.stroke();}g.restore();});},
   // The kitchen-maid, whose owner had it put in writing.
   maid(light){return turned(light,.34,.42,1.50,(g,W,H)=>{g.save();g.translate(W*.5,H*.30);g.rotate(-.03);g.fillStyle='#dccda4';g.fillRect(-215,-92,430,184);g.strokeStyle='rgba(90,60,25,.6)';g.lineWidth=3;g.strokeRect(-205,-82,410,164);g.fillStyle='#2c2118';g.textAlign='center';g.font='italic 62px Georgia,serif';g.fillText('E. Hale',0,-20);g.font='italic 46px Georgia,serif';g.fillText('her property, 1899',0,46);g.restore();});},
+  // The eighth part: a sealed envelope with four words on it.
+  eighth(light){const o=new T.Group();o.add(curled(.215,.150,.008,mat(light,{side:T.DoubleSide,roughness:.9,map:canvas(720,500,(g,w,h)=>{g.fillStyle='#e6dabd';g.fillRect(0,0,w,h);grain(g,w,h,6000,.06);g.strokeStyle='rgba(80,58,28,.35)';g.lineWidth=3;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#231c2c';g.textAlign='center';g.font='italic 64px Georgia,serif';g.fillText('To whoever did it',w/2,h*.54);})})));return o;},
+  // The plan from the lid of the box, with the clock marked in red.
+  plan(light){const o=new T.Group();o.add(curled(.36,.26,.03,mat(light,{side:T.DoubleSide,roughness:.9,map:canvas(1080,780,(g,w,h)=>{g.fillStyle='#e8dcbf';g.fillRect(0,0,w,h);grain(g,w,h,9000,.06);g.strokeStyle='#2a2430';g.fillStyle='#2a2430';g.lineWidth=9;g.textAlign='center';g.font='italic 34px Georgia,serif';
+    for(const [n,x0,y0,a,b] of [['Hall',400,130,290,330],['Library',110,130,290,210],['Study',110,340,290,120],['Dining room',690,130,280,200],['Drawing room',690,330,280,260],['Back stairs',110,460,290,130],['Terrace',400,460,290,130]]){g.strokeRect(x0,y0,a,b);g.fillText(n,x0+a/2,y0+b/2+10);}
+    g.strokeStyle='#e8dcbf';g.lineWidth=13;for(const [a,b,c,d] of [[400,210,400,262],[690,210,690,262],[690,370,690,425],[400,380,400,430],[510,460,580,460]]){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();}
+    g.fillStyle='#96271f';g.fillRect(416,300,34,34);g.font='italic 25px Georgia,serif';g.textAlign='left';g.fillText('clock',458,326);g.fillStyle='#2a2430';g.textAlign='center';g.font='46px Georgia,serif';g.fillText('MURDER AT NINE',w/2,86);g.font='italic 26px Georgia,serif';g.fillText('A Parlour Mystery for Seven Players',w/2,670);})})));return o;},
+  // A longcase clock, back where it stood in 1889. It does not go.
+  clock(light){
+    const o=new T.Group(),grained=canvas(256,1024,(g,w,h)=>{g.fillStyle='#4a2712';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){g.strokeStyle=`rgba(${r()<.5?'24,10,4':'150,86,42'},${.05+.16*r()})`;g.lineWidth=1+r()*3;const x=r()*w;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+18*r(),h*.3,x-18*r(),h*.7,x+8*r(),h);g.stroke();}grain(g,w,h,7000,.08);}),
+      wood=mat(light,{map:grained,roughness:.38}),edge=mat(light,{color:'#331a0c',roughness:.42}),brass=mat(light,{color:'#c39a4c',roughness:.30,metalness:.75}),black=mat(light,{color:'#17120e',roughness:.6}),
+      face=mat(light,{roughness:.5,map:canvas(640,640,(g,w)=>{const q=w/2;g.fillStyle='#b58d45';g.fillRect(0,0,w,w);for(const [x,y] of [[70,70],[570,70],[70,570],[570,570]]){g.strokeStyle='#6d4f1f';g.lineWidth=7;for(const a of [16,32])g.beginPath(),g.arc(x,y,a,0,7),g.stroke();}g.fillStyle='#ece4cd';g.beginPath();g.arc(q,q,292,0,7);g.fill();g.strokeStyle='#4a371a';g.lineWidth=5;g.stroke();
+        g.fillStyle='#1c1712';g.textAlign='center';g.textBaseline='middle';g.font='600 58px Georgia,serif';['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI'].forEach((n,i)=>{g.save();g.translate(q,q);g.rotate(i*Math.PI/6);g.fillText(n,0,-222);g.restore();});for(let i=0;i<60;i++){g.save();g.translate(q,q);g.rotate(i*Math.PI/30);g.fillRect(-1.5,-284,3,i%5?12:20);g.restore();}
+        g.font='italic 25px Georgia,serif';g.fillText('Ashbourne',q,q+92);})});
+    const box=(w,h,d,m,y,z=0,x=0)=>o.add(mesh(new T.BoxGeometry(w,h,d),m,x,y,z));
+    box(.54,.10,.30,edge,.05);box(.48,.42,.26,wood,.31);box(.53,.035,.29,edge,.535);box(.36,.86,.21,wood,.98);box(.52,.045,.29,edge,1.43);box(.47,.47,.25,wood,1.685);box(.55,.05,.31,edge,1.945);box(.44,.07,.25,wood,2.0);
+    box(.27,.70,.012,edge,.98,.108);box(.235,.665,.012,wood,.98,.114);o.add(mesh(new T.CylinderGeometry(.009,.009,.014,14).rotateX(Math.PI/2),brass,.095,.99,.124));
+    box(.385,.385,.012,edge,1.685,.127);o.add(mesh(new T.PlaneGeometry(.345,.345),face,0,1.685,.135),mesh(new T.TorusGeometry(.163,.006,8,48),brass,0,1.685,.138));
+    // Stopped at six, when the boat went.
+    const hand=(len,w,a)=>{const g=new T.BoxGeometry(w,len,.003).translate(0,len*.42,0),q=mesh(g,black,0,1.685,.142);q.rotation.z=-a;o.add(q);};hand(.085,.011,Math.PI);hand(.128,.007,0);o.add(mesh(new T.CylinderGeometry(.009,.009,.010,14).rotateX(Math.PI/2),brass,0,1.685,.144));
+    for(const s of [-1,1]){o.add(mesh(new T.CylinderGeometry(.014,.014,.43,14),edge,s*.222,1.685,.122));for(const y of [1.475,1.895])o.add(mesh(new T.CylinderGeometry(.019,.019,.018,14),brass,s*.222,y,.122));o.add(mesh(new T.SphereGeometry(.026,14,10),brass,s*.19,2.06,.06));}o.add(mesh(new T.SphereGeometry(.032,14,10),brass,0,2.07,.06));
+    o.add(shadow(.85,.62));return o;},
   paper(light){const o=new T.Group(),m=mat(light,{map:sheetMap(17),side:T.DoubleSide,roughness:.9}),s=curled(.155,.215,.03,m);o.add(s);return o;},
   hatbox(light){ // a striped drum, its lid leaning on it, and the papers she has not burned yet
     const o=new T.Group(),card=canvas(1024,256,(g,w,h)=>{g.fillStyle='#d9cfb6';g.fillRect(0,0,w,h);for(let i=0;i<48;i++){g.fillStyle=i%2?'#5b3a55':'#e2d8c0';g.fillRect(i*w/48,0,w/48,h);}g.fillStyle='rgba(60,35,20,.35)';g.fillRect(0,h-10,w,10);grain(g,w,h,9000,.10);}),
@@ -54,7 +76,7 @@ const BUILD={
       for(const x of [-1,1])for(const y of [0,1])for(const z of [-1,1])c.add(mesh(new T.SphereGeometry(.020,10,8),brass,x*(w/2-.012),y?h-.012:.012,z*(d/2-.012)));return c;};
     const A=one(.68,.44,.21),B=one(.54,.36,.18);A.rotation.y=.42;B.position.set(.60,0,.24);B.rotation.y=-.30;const s1=shadow(.95,.5),s2=shadow(.8,.45);s2.position.x=.60;s2.position.z=.24;o.add(A,B,s1,s2);return o;}
 };
-const PLACE={hatbox:[.62,0,-2.45,-.4],suitcases:[.55,0,-2.35,.0],robin:[-.02,0,-1.02,.06],maid:[.08,0,-1.02,.06]};
+const PLACE={hatbox:[.62,0,-2.45,-.4],suitcases:[.55,0,-2.35,.0],robin:[-.02,0,-1.02,.06],maid:[.08,0,-1.02,.06],clock:[-1.55,0,-.55,.45]};
 export function prop(name){if(!made.has(name)){const light=figureLight(),o=BUILD[name](light);o.name=name;o.userData.light=light;o.traverse(q=>{q.userData.actor=true;});const p=PLACE[name];if(p){o.position.set(p[0],p[1],p[2]);o.rotation.y=p[3];}made.set(name,o);}return made.get(name);}
 export function lightProp(o,probe,lift){o.getWorldPosition(at);updateFigure(o.userData.light,probe,at.x,at.z,1,lift);}
 const at=new T.Vector3();

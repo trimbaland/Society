@@ -2,6 +2,10 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.20.1 — easier hands, no waiting for voices, sound that wakes
+
+After the first play on a real Quest. Choosing on the card forgives a trembling hand, a finger can press the card directly, a story starts without waiting for its recording, and a pinch wakes the sound if the headset has put it to sleep. Not yet tried again on a Quest.
+
 ## v0.20.0 — The Entertainment is voiced
 - Every line of **The Entertainment** is now spoken, Olivant's thoughts included, by Ming, a free, open speech model run offline (`tools/build_voices_ming.py`), so nothing is sent to a paid service. The Invitation and The Valuation keep the voices they had.
 - The voices have been checked by machine, not by ear, and not yet tried on a real phone or Quest.

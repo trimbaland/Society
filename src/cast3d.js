@@ -4,6 +4,7 @@ import {THOMAS} from '../assets/characters/thomas.js';
 import {decodeCharacter} from './character.js';
 import {dressWoman,preparePeople,mountHead,skeletonOf,weave,swatch,changes,WEAVE_GLSL} from './women3d.js';
 import {figureLight,lightFigure} from './figure-light.js';
+import {cutCoat} from './coats.js';
 import {createMotion} from './motion3d.js';
 const T=globalThis.THREE;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -28,9 +29,9 @@ export const LOOKS={
   honoria:{sex:'f',height:1.65},
   clementine:{sex:'f',height:1.67},
   daisy:{sex:'f',height:1.60},
-  garrick:{sex:'m',height:1.81,hair:'#3a2c22',coat:'#7a5a3a',trousers:'#3b3026',tie:'#4a2f20',skin:[1,1,1],head:true},
+  garrick:{sex:'m',height:1.81,hair:'#3a2c22',coat:'#7a5a3a',trousers:'#3b3026',tie:'#4a1f1c',skin:[1,1,1],head:true,cut:'lounge'},
   finch:{sex:'m',height:1.80,hair:'#6a665f',coat:'#1d1f22',trousers:'#2a2b2f',tie:'#0e0e10',skin:[1,1,1],head:true,stoop:.03},
-  rudd:{sex:'m',height:1.82,hair:'#7a5836',coat:'#123a24',trousers:'#14201a',tie:'#0e0e10',skin:[1,1,1],head:true}
+  rudd:{sex:'m',height:1.82,hair:'#7a5836',coat:'#123a24',trousers:'#14201a',tie:'#0e0e10',skin:[1,1,1],head:true,cut:'tunic'}
 };
 let source=null;
 function image(uri){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=uri;});}
@@ -58,6 +59,7 @@ const FACE_FRAGMENT=`#include <map_fragment>
   if(abs(vRest.x)>0.30&&vRest.y<0.99&&vRest.y>0.70&&dot(diffuseColor.rgb,vec3(1.0))>0.12)discard; // the scan's cuffs and hands: new ones are fitted
   vec3 c0=diffuseColor.rgb;float hi=max(c0.r,max(c0.g,c0.b)),lo=min(c0.r,min(c0.g,c0.b)),sat=(hi-lo)/max(hi,0.001),lum=dot(c0,vec3(0.2126,0.7152,0.0722));
   if(uSit>0.5&&vRest.y<0.90&&vRest.y>0.50&&vRest.z<0.05&&lum<0.020)discard; // seated: the coat-tails are behind him
+  if(uRecut>.5&&vRest.y>1.425&&vRest.z>0.0&&abs(vRest.x)<mix(0.054,0.068,(vRest.y-1.43)/0.07)*smoothstep(1.415,1.437,vRest.y))discard; // the wing collar and bow, where coats.js fits others
 #ifdef WEAVE
   float over=vRest.y-1.497-clamp(0.028-vRest.z,-0.02,0.13)*0.44;
   if(vRest.y>1.47&&(over>0.020||(over>0.002&&lum<0.22)||(sat>0.20&&hi>0.05&&c0.r>c0.b)))discard; // his own neck, down to the edge of the linen
@@ -85,7 +87,7 @@ const FACE_FRAGMENT=`#include <map_fragment>
   float lid=(1.0-smoothstep(0.9,1.25,eyeD))*front*smoothstep(1.0-uBlink*2.1,1.12-uBlink*2.1,lidUv.y);
   c0=mix(c0,skinTone*0.80,lid);c0=mix(c0,vec3(0.05,0.03,0.025),lid*exp(-pow((lidUv.y+0.55)/0.22,2.0))*step(0.85,uBlink));
   // Tailoring: recolour the near-black coat and the grey trousers, leave linen alone.
-  float body=1.0-smoothstep(1.50,1.53,vRest.y),dull=max(1.0-smoothstep(0.16,0.30,sat),1.0-smoothstep(0.022,0.040,lum)),coat=body*dull*(1.0-smoothstep(0.030,0.055,lum))*(1.0-(1.0-smoothstep(0.90,0.94,vRest.y))*max(smoothstep(-0.03,0.0,vRest.z),1.0-smoothstep(0.52,0.56,vRest.y))),leg=body*dull*(1.0-smoothstep(0.16,0.24,lum))*max(smoothstep(0.030,0.055,lum)*(1.0-smoothstep(0.93,1.0,vRest.y)),(1.0-smoothstep(0.90,0.94,vRest.y))*max(smoothstep(-0.03,0.0,vRest.z),1.0-smoothstep(0.52,0.56,vRest.y)));
+  float body=1.0-smoothstep(1.50+uRecut*0.06,1.53+uRecut*0.06,vRest.y),dull=max(1.0-smoothstep(0.16,0.30,sat),1.0-smoothstep(0.022,0.040,lum)),coat=body*dull*(1.0-smoothstep(0.030,0.055,lum))*(1.0-(1.0-smoothstep(0.90,0.94,vRest.y))*max(smoothstep(-0.03,0.0,vRest.z),1.0-smoothstep(0.52,0.56,vRest.y))),leg=body*dull*(1.0-smoothstep(0.16,0.24,lum))*max(smoothstep(0.030,0.055,lum)*(1.0-smoothstep(0.93,1.0,vRest.y)),(1.0-smoothstep(0.90,0.94,vRest.y))*max(smoothstep(-0.03,0.0,vRest.z),1.0-smoothstep(0.52,0.56,vRest.y)));
   float shoe=(1.0-smoothstep(0.10,0.13,vRest.y))*(1.0-smoothstep(0.030,0.050,lum)*smoothstep(0.06,0.08,vRest.y));
   // Nothing on the legs is linen: pale flecks and the scan's own turn-up take the trouser cloth too.
   float shin=(1.0-smoothstep(0.76,0.80,vRest.y))*max(smoothstep(-0.03,0.0,vRest.z),1.0-smoothstep(0.52,0.56,vRest.y));leg=max(leg,shin);
@@ -96,21 +98,30 @@ const FACE_FRAGMENT=`#include <map_fragment>
   float vest=uVest*step(0.0,vRest.z)*(1.0-smoothstep(opening-0.002,opening+0.002,abs(vRest.x)))*smoothstep(0.96,0.97,vRest.y)*(1.0-smoothstep(1.425,1.430,vRest.y));
   if(vest>0.0)cloth=mix(cloth,weave(uVestMap,uVestScale,vRest,normalize(vRestN))*0.62,vest);
 #endif
-  c0=mix(c0,cloth*(0.95+lum*26.0),coat*(1.0-shoe));c0=mix(c0,uTrousers*(0.45+min(lum,mix(1.0,0.10,shin))*7.5),leg*(1.0-shoe));
+  c0=mix(c0,cloth*(0.95+lum*26.0),coat*(1.0-shoe));c0=mix(c0,mix(uTrousers,cloth*1.25,uSuiting)*(0.45+min(lum,mix(1.0,0.10,shin))*7.5),leg*(1.0-shoe));
   float tie=coat*smoothstep(1.435,1.440,vRest.y)*(1.0-smoothstep(1.495,1.500,vRest.y))*(1.0-smoothstep(0.051,0.056,abs(vRest.x)))*smoothstep(0.018,0.026,vRest.z);
   c0=mix(c0,uTie*(0.7+lum*20.0),tie*uTieMix);
   diffuseColor.rgb=c0;`;
 function headMaterial(id,src,look,state){
   const m=new T.MeshStandardMaterial({map:src.map,normalMap:src.normal,roughnessMap:src.orm,roughness:1,metalness:0,envMapIntensity:.3,skinning:true});
   m.normalScale.set(.8,.8);
-  const u={uVest:{value:look.vest?1:0},uSit:state.sit,uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
+  const u={uRecut:{value:look.cut?1:0},uSuiting:{value:look.cut==='lounge'?1:0},uVest:{value:look.vest?1:0},uSit:state.sit,uTalk:state.talk,uSmile:state.smile,uBlink:state.blink,uAge:{value:look.age??0},uLipMix:{value:look.lips?.72:0},uTieMix:{value:look.tie?1:0},
     uSkin:{value:new T.Vector3(...look.skin)},uHair:{value:rgb(look.hair)},uLips:{value:rgb(look.lips??'#a06058')},uCoat:{value:rgb(look.coat??'#111111')},uTrousers:{value:rgb(look.trousers??'#444444')},uTie:{value:rgb(look.tie??'#111111')}};
-  if(look.head){m.defines={...m.defines,WEAVE:1};const w=weave(id);u.uWeave={value:w.map};u.uWeaveScale={value:w.scale};const v=look.vest?swatch(...look.vest):w;u.uVestMap={value:v.map};u.uVestScale={value:v.scale};m.wear=day=>{const w=weave(id,day);u.uWeave.value=w.map;u.uWeaveScale.value=w.scale;u.uTrousers.value=rgb(day&&look.dayTrousers||look.trousers);};}
+  if(look.head){m.defines={...m.defines,WEAVE:1};const w=weave(id);u.uWeave={value:w.map};u.uWeaveScale={value:w.scale};const v=look.vest?swatch(...look.vest):w;u.uVestMap={value:v.map};u.uVestScale={value:v.scale};m.cloth=u;m.wear=day=>{const w=weave(id,day);u.uWeave.value=w.map;u.uWeaveScale.value=w.scale;u.uTrousers.value=rgb(day&&look.dayTrousers||look.trousers);};}
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);lightFigure(s,state.light);
     s.vertexShader='attribute vec3 rest;varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n#endif\nuniform float uTalk,uSmile;\n'+s.vertexShader.replace('#include <begin_vertex>',FACE_VERTEX);
-    s.fragmentShader='varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n'+WEAVE_GLSL+'#endif\nuniform float uSit,uVest,uVestScale,uTalk,uBlink,uAge,uLipMix,uTieMix;uniform vec3 uSkin,uHair,uLips,uCoat,uTrousers,uTie;uniform sampler2D uVestMap;\n'+s.fragmentShader.replace('#include <map_fragment>',FACE_FRAGMENT);};
-  m.customProgramCacheKey=()=>'ashbourne-face-7';return m;
+    s.fragmentShader='varying vec3 vRest;\n#ifdef WEAVE\nvarying vec3 vRestN;\n'+WEAVE_GLSL+'#endif\nuniform float uRecut,uSuiting,uSit,uVest,uVestScale,uTalk,uBlink,uAge,uLipMix,uTieMix;uniform vec3 uSkin,uHair,uLips,uCoat,uTrousers,uTie;uniform sampler2D uVestMap;\n'+s.fragmentShader.replace('#include <map_fragment>',FACE_FRAGMENT).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{float wool=1.0-max(coat,leg)*(1.0-shoe)*.9;reflectedLight.directSpecular*=wool;reflectedLight.indirectSpecular*=wool;} // wool has no sheen: without this the insides of the sleeves shone white');};
+  m.customProgramCacheKey=()=>'ashbourne-face-10';return m;
 }
+// Cloth and trimmings of a new cut (coats.js). The cloth is the suit's own, so it matches the sleeves.
+function coatMaterial(u,state){
+  const m=new T.MeshStandardMaterial({roughness:.92,envMapIntensity:.3,side:T.DoubleSide,skinning:true});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWeave:u.uWeave,uWeaveScale:u.uWeaveScale,uSit:state.sit});lightFigure(s,state.light);
+    s.vertexShader='varying vec3 vRest,vRestN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;vRestN=normal;');
+    s.fragmentShader='uniform float uSit;varying vec3 vRest,vRestN;\n'+WEAVE_GLSL+s.fragmentShader.replace('#include <map_fragment>','if(uSit>.5&&vRest.y<.93)discard;diffuseColor.rgb=weave(uWeave,uWeaveScale,vRest,normalize(vRestN))*(gl_FrontFacing?1.2:.25);').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.1;reflectedLight.indirectSpecular*=.1;');};
+  m.customProgramCacheKey=()=>'coat-1';return m;
+}
+function trimMaterial(state){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,envMapIntensity:.4,side:T.DoubleSide,skinning:true});m.onBeforeCompile=s=>lightFigure(s,state.light);m.customProgramCacheKey=()=>'trim-1';return m;}
 // The scan came with nine joints. Give its trousers and shoes jointed legs, let the end of each sleeve turn with the
 // wrist, and bend the sleeve over a soft elbow. The scan's own hands are not used, so nothing follows the hand joint.
 function rigScan(p,j,w,at,tail){
@@ -158,8 +169,10 @@ export function createActor(id){
     const src=source,d=src.mesh,rest=d.p;
     bones=data.map(b=>{const o=new T.Bone();o.name=b.name;o.position.fromArray(b.at);if(b.parent>=0)o.position.sub(new T.Vector3().fromArray(data[b.parent].at));return o;});
     data.forEach((b,i)=>{if(b.parent>=0)bones[b.parent].add(bones[i]);});
-    inner=new T.Group();actor.add(inner);inner.add(bones[0]);inner.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones),[J,W]=rigScan(d.p,d.j,d.w,data.map(b=>b.at),i=>{const y=d.p[i*3+1],z=d.p[i*3+2];if(y<.56||z>.0)return false;const k=(clamp(Math.floor(d.u[i*2+1]*512),0,511)*512+clamp(Math.floor(d.u[i*2]*512),0,511))*4;return Math.max(src.pixels[k],src.pixels[k+1],src.pixels[k+2])<34;});
-    const suit=headMaterial(id,src,look,state),cut=subset(d,rest,J,W,look.head?below(d):()=>true),body=new T.SkinnedMesh(look.belly?letOut(cut,look.belly):cut,suit);wear=suit.wear??null;body.bind(skeleton,new T.Matrix4());body.frustumCulled=false;inner.add(body);
+    const isTail=i=>{const y=d.p[i*3+1],z=d.p[i*3+2];if(y<.56||z>.0)return false;const k=(clamp(Math.floor(d.u[i*2+1]*512),0,511)*512+clamp(Math.floor(d.u[i*2]*512),0,511))*4;return Math.max(src.pixels[k],src.pixels[k+1],src.pixels[k+2])<34;};
+    inner=new T.Group();actor.add(inner);inner.add(bones[0]);inner.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones),[J,W]=rigScan(d.p,d.j,d.w,data.map(b=>b.at),isTail);
+    const suit=headMaterial(id,src,look,state),tail=i=>d.p[i*3+1]<.95&&Math.abs(d.p[i*3])<.25&&isTail(i),under=below(d),old=look.cut?t=>t.some(tail):()=>false,cut=subset(d,rest,J,W,look.head?t=>under(t)&&!old(t):()=>true),body=new T.SkinnedMesh(look.belly?letOut(cut,look.belly):cut,suit);wear=suit.wear??null;body.bind(skeleton,new T.Matrix4());body.frustumCulled=false;inner.add(body);
+    if(look.cut){const {cloth,trim}=cutCoat(d,tail,look);for(const [g,mat] of [[cloth,coatMaterial(suit.cloth,state)],[trim,trimMaterial(state)]]){const o=new T.SkinnedMesh(g,mat);o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;inner.add(o);}}
     if(look.head)mountHead(id,skeleton,inner,state);
   }
   const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,31);gr.addColorStop(0,'rgba(15,9,6,.62)');gr.addColorStop(1,'rgba(15,9,6,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);

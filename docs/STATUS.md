@@ -5,7 +5,7 @@ To make another person: a front-and-side sheet at 1728 by 1152 in `assets/art-so
 
 Clothes follow the room: a set whose name ends in `_day` means day clothes, for those listed in `DAY` in `women3d.js`. Thomas and Mrs Hale keep their livery. Linen is packed but nobody wears it yet.
 
-`cut:'lounge'` or `cut:'tunic'` in `LOOKS` gives a man another coat: `src/coats.js` measures the scan and lays a new front, skirt and collar over it, in the same cloth, for about 4,000 triangles. Garrick and Rudd use it.
+`cut:'lounge'` or `cut:'tunic'` in `LOOKS` gives a man another coat: `src/coats.js` measures the scan and lays a new front, skirt and collar over it, in the same cloth, for 5,000 to 6,300 triangles. Garrick and Rudd use it.
 
 Known limits: the other men still share the scanned tailcoat, so the Count and Lovell differ from James in cloth and head only, and James and Lord Ashbourne still wear tails with their day cloth; a recut coat's skirt is left out when he sits, as the tails are; Mr Dunmore's stoutness is a reshaping of that suit. The first six visitors together come to about 502,000 triangles in the hall, over the 350,000 headset estimate, so keep three or fewer of them in one view. Existing heads were rebuilt to clear pale patches at the back; their shapes did not change. Women with Margaret's neckline have the face map turned about a line further back (`axis` in `skin.py`), or shoulder shading lands on the throat. The twelve visitors and the cloth sheets are about 26 MB of files, all in the Android app. Software renders only: no phone or headset has run this.
 

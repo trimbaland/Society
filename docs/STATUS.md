@@ -1,3 +1,21 @@
+# Development checkpoint 0.28.0 — standing, folds, shadows and builds (30 December 2026)
+
+Ollie: "Keep trying to improve the characters". Looked at full length, people stood square like shop dummies, seemed pasted on the floor, wore tubes and shared one build.
+
+- Standing (`src/motion3d.js`): the weight is on one leg, that hip is up and out, the back curves the other way, the free foot rests ahead with a loose knee. They change legs every 7 to 17 s, lifting the foot that moves. `ease` in `MANNER` says how much each person gives (Thomas and Finch little, Vivienne and Kitty most). Walking and sitting are as before.
+- Shadow (`src/figure-light.js`): eleven capsules, joint to joint, stand for the body (`bars` in `cast3d.js`). `floorShadow` is a 20 x 20 sheet shaded per vertex from them, plus the two shoes per pixel; seven of them shade the figure itself. No shadow map and no extra pass.
+- Builds: `build:[chest, waist, shoulders]` in `LOOKS` as fractions of the shared suit, with `belly` in metres; `letOut` now also fits the recut coats. The lounge coat is 2 cm longer, which covers a hole at the back of the trousers.
+- Women (`tools/women`): `slim` lightens arms, calves, shoulders and hips of the base mesh. Skirt folds are cut in the mesh, deeper, with narrow valleys. Over the hips the bodice moves as the sash does, so neither shows through the other.
+- Seated skirts (`seat` in `src/women3d.js`): a second set of skin weights lays the skirt along the thighs and drops it from the knees; before, the legs came through it.
+
+Then Ollie asked for "anything more you can do to improve the character animations" (31 December 2026). All in `src/motion3d.js` unless said:
+
+- Walk: arms used to swing with the leg on the same side and the hips rose and leaned at the wrong moments. Both now follow `apart`, where the feet are furthest apart; pelvis and shoulders turn against each other. A test holds this for all 18 people. Walkers watch where they are going and look up as they arrive; turns ease in and out (`cast3d.js`).
+- Talk: the back turns, leans and tips with the hand that speaks, shoulders rise with both hands, gestures are a fifth larger and one can run into the next (`chain`). `cueOf` in `src/lips.js` finds words that call for a movement (no, yes, me, you, all, or one said hard), and `people` in `play.js` calls `cue` just before the word; it is made if the hands are free.
+- Quiet: `ways` are other stances a person drifts into, `idle` small habits from `IDLE` (cuff, pearls, skirt). A hand in the pocket was tried and left out: it stays outside the cloth.
+- Skirts: the vertex shader moves cloth below the hips by `state.sway`, a damped spring driven by the step, the speed and the turn in `cast3d.js`. No simulation and no extra geometry.
+- Cost in a software browser, before and after: dinner 346,243 to 348,776 triangles with the same 87 draws; arrival 336,617 to 339,039. That is close to the 350,000 limit, so a further guest at that table needs something else made lighter. NOT RUN on a phone or Quest.
+
 # Development checkpoint 0.27.0 — the household's voices in The Entertainment (31 December 2026)
 
 Ollie asked for the main cast in ElevenLabs voices with the credit that was left, and chose the household.

@@ -58,6 +58,8 @@ def shape(q):
         for k,ww in (('averageweight',1-abs(wt)),('maxweight' if wt>0 else 'minweight',abs(wt))):
             v+=w*ww*(target(f'macrodetails/universal-{sx}-{a}-averagemuscle-{k}')+q['ideal']*target(f'macrodetails/proportions/{sx}-{a}-averagemuscle-{k}-idealproportions'))
     for k,x in q['d'].items():v+=x*target(k)
+    if q.get('slim'): # lighter arms, calves and shoulders than the base mesh, which is broad for a woman of the twenties
+        for k,x in {'hip/hip-scale-horiz-decr':.5,'torso/torso-scale-horiz-decr':.45,'torso/torso-vshape-decr':.5,**{f'armslegs/{h}-{n}-decr':x for h in 'lr' for n,x in {'upperarm-scale-horiz':.5,'upperarm-scale-depth':.6,'upperarm-fat':.5,'upperarm-shoulder-muscle':.8,'lowerarm-scale-horiz':.3,'lowerarm-scale-depth':.3,'lowerleg-scale-horiz':.4,'lowerleg-scale-depth':.4,'lowerleg-muscle':.4}.items()}}.items():v+=q['slim']*x*target(k)
     v-=.045*target(UNITS+'mouth-open')
     v+=q.get('lidrest',.13)*(target(UNITS+'eye-left-closure')+target(UNITS+'eye-right-closure'))+q.get('ease',.10)*target(UNITS+'mouth-corner-puller')
     return v

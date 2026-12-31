@@ -2,6 +2,10 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.27.0 — the household sounds the same in all three stories
+
+Lord Ashbourne, Lady Margaret, Mrs Hale, James and Vivienne now have their ElevenLabs voices in The Entertainment too. Olivant's thoughts and Thomas keep their free voices there.
+
 ## v0.26.0 — The Valuation has the ElevenLabs cast
 
 All 213 lines of The Valuation are spoken again by ElevenLabs, with the household's voices from The Invitation and a new one for Nell. The same terms apply as for v0.24.0 below: the game must stay free with this audio.

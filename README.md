@@ -2,8 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.27.0 — people who stand and dress like people
+## v0.28.0 — people who stand and dress like people
 Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees.
+
+## v0.27.0 — the household sounds the same in all three stories
+
+Lord Ashbourne, Lady Margaret, Mrs Hale, James and Vivienne now have their ElevenLabs voices in The Entertainment too. Olivant's thoughts and Thomas keep their free voices there.
 
 ## v0.26.0 — The Valuation has the ElevenLabs cast
 

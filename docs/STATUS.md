@@ -1,4 +1,4 @@
-# Development checkpoint 0.27.0 — standing, folds, shadows and builds (30 December 2026)
+# Development checkpoint 0.28.0 — standing, folds, shadows and builds (30 December 2026)
 
 Ollie: "Keep trying to improve the characters". Looked at full length, people stood square like shop dummies, seemed pasted on the floor, wore tubes and shared one build.
 
@@ -8,6 +8,14 @@ Ollie: "Keep trying to improve the characters". Looked at full length, people st
 - Women (`tools/women`): `slim` lightens arms, calves, shoulders and hips of the base mesh. Skirt folds are cut in the mesh, deeper, with narrow valleys. Over the hips the bodice moves as the sash does, so neither shows through the other.
 - Seated skirts (`seat` in `src/women3d.js`): a second set of skin weights lays the skirt along the thighs and drops it from the knees; before, the legs came through it.
 - Cost in a software browser, before and after: dinner 346,243 to 348,776 triangles with the same 87 draws; arrival 336,617 to 339,039. That is close to the 350,000 limit, so a further guest at that table needs something else made lighter. NOT RUN on a phone or Quest.
+
+# Development checkpoint 0.27.0 — the household's voices in The Entertainment (31 December 2026)
+
+Ollie asked for the main cast in ElevenLabs voices with the credit that was left, and chose the household.
+
+- `assets/audio/Entertainment-Voices-3.mp3` holds all 210 lines: 133 by ElevenLabs v4 for Lord Ashbourne, Lady Margaret, Mrs Hale, James and Vivienne, and the 77 Ming recordings of Olivant and Thomas, unchanged. `tools/build_voices_eleven.py story entertainment` made it; `FREE` there says who keeps the free voice.
+- **Licence:** as for 0.24.0 below, no commercial use, and `elevenlabs.io` stays in the title.
+- Every new clip was transcribed and compared with its line. The acting has not been judged by ear, and nothing here has run on a Quest.
 
 # Development checkpoint 0.26.0 — The Valuation has the ElevenLabs cast (31 December 2026)
 

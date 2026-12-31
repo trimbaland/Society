@@ -55,7 +55,7 @@ test('every line has its own clip, spoken from the words now in the script',()=>
   const V=ENTERTAINMENT_VOICES,tape=readFileSync(new URL('../assets/audio/'+V.file,import.meta.url)),all=[];
   for(const [id,n] of Object.entries(NODES)){SCRIPT[id].before.forEach((b,i)=>all.push([`${id}.b${i}`,b.who,b.text]));all.push([id,n.speaker,n.line]);for(const [c,l] of Object.entries(SCRIPT[id].replies))l.forEach((b,i)=>all.push([`${id}.${c}.${i}`,b.who,b.text]));}
   assert.equal(tape.length,V.bytes);assert.deepEqual(Object.keys(V.lines),all.map(x=>x[0]));let end=0;
-  for(const [key,who,text] of all){const [at,size,mark]=V.lines[key];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices_ming.py: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
+  for(const [key,who,text] of all){const [at,size,mark]=V.lines[key];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices_eleven.py story entertainment: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
   assert.equal(end,tape.length);
 });
 test('a saved place is replayed, and the story works offline',()=>{

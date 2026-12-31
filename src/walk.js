@@ -3,7 +3,7 @@
 const spot=(name,eye,look)=>({name,eye,look});
 export const PLACES={
   hall:{name:'The great hall',go:'The great hall',about:'Everything at Ashbourne begins and ends under these arches.',day:'hall_day',night:'hall_night',to:['library','study','drawing','dining','bedroom','kitchen','terrace'],
-    spots:[spot('Stand by the front door',[.62,1.62,4.6],[-.6,2.0,-1.5]),spot('Stand by the great fire',[-2.6,1.62,-2.2],[2.6,1.9,2.6])]},
+    spots:[spot('Stand by the front door',[.55,1.62,6.3],[-.35,3.0,-5]),spot('Stand by the great fire',[-2.5,1.62,-1.5],[3.4,2.2,3.6])]},
   library:{name:'The library',go:'The library',about:'Two rooms thrown into one, and a writing table that has seen a good many letters.',day:'library_day',night:'library_night',to:['hall','billiard'],
     spots:[spot('Stand by the window',[3.7,1.62,1.3],[-2.2,1.5,-1.0]),spot('Stand behind the columns',[-6.6,1.62,2.6],[1.0,1.4,-1.0])]},
   study:{name:'The study',go:'The study',about:'Lord Ashbourne’s own room. One knocks.',day:'study_day',to:['hall'],

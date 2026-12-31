@@ -3,7 +3,8 @@
 import {FURNITURE} from '../assets/estate/furniture.js';
 import {ART as BASE} from '../assets/estate/art.js';
 import {COMMISSION} from '../assets/estate/commission.js';
-const ART={...BASE,...COMMISSION};
+import {HALL} from '../assets/estate/hall.js';
+const ART={...BASE,...COMMISSION,...HALL};
 import {MODEL_DATA,bytesFrom,unpackSlot} from './models.js';
 const T=globalThis.THREE;
 export const TILES=Object.keys(ART).filter(n=>!n.startsWith('m_'));

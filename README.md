@@ -2,6 +2,10 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.29.0 — a new great hall, and better light everywhere
+
+The great hall is rebuilt after Highclere: a tall stone court with a carved gallery and painted shields, a pale ribbed roof lit from above, gilt leather, oak doors, a Gothic chimneypiece and a window arcade. Every room's light is solved again so that it travels from wall to wall, shade is easier to see into, and lamplight is less orange. Not yet tried on a real Quest.
+
 ## v0.27.0 — the household sounds the same in all three stories
 
 Lord Ashbourne, Lady Margaret, Mrs Hale, James and Vivienne now have their ElevenLabs voices in The Entertainment too. Olivant's thoughts and Thomas keep their free voices there.

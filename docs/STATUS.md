@@ -1,3 +1,14 @@
+# Development checkpoint 0.29.0 — the great hall after Highclere, and new light (31 December 2026)
+
+Ollie: "The great hall should resemble highclere closer reference attached. Can you improve lighting". References: a photograph of the real hall, and a picture of its four walls labelled as a layout.
+
+- `src/hall3d.js` is the hall, sizes in `HALL`. Fire on the west wall, window arcade east, two oak doors and the lady in grey north, stone arch to the front door south. 9.6 by 14.4 m, 13.4 m to the ridge. The photograph shows the house today, so its framed colour photographs are left out, and so is its tall clock: The Entertainment depends on there being none.
+- `tools/build_hall_art.py` makes the carving, shields, leather, oak and carpet from formulas (`assets/estate/hall.js`). None of it is taken from the photographs, and the coats of arms are invented. A commissioned picture can replace any of them under the same name.
+- The lady in grey now hangs in the middle of the north wall, so `val_sisters` and `val_morning` are restaged. Nothing else in the stories moved.
+- Light (`tools/bake_scenes.cpp`): light is followed for four bounces instead of one with a flat fill, and light off the room is shared between neighbouring points, which removes blotches. Sun and lamps are paler. `even` in `SETS` opens the shade and holds back glare at run time, for rooms and people alike. A full solve takes about 40 minutes on four cores.
+- Cost: the hall is GEOM triangles against 171,000 before.
+- Not done: there is no staircase in the hall, and the men and women in the gallery paintings are the ones already used below. NOT RUN on a phone or Quest.
+
 # Development checkpoint 0.27.0 — the household's voices in The Entertainment (31 December 2026)
 
 Ollie asked for the main cast in ElevenLabs voices with the credit that was left, and chose the household.

@@ -3,8 +3,12 @@ const T=globalThis.THREE;
 // The headset draws straight to the eyes, so the film curve and grade of createPicture() are applied inside each surface there.
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping(vec3 color){vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.05),0.0);return mix(c*vec3(.96,.98,1.06),c*vec3(1.04,1.0,.93),smoothstep(.05,.75,l));}');
-const VERT=`attribute vec3 irr;attribute vec3 dir;varying vec2 vUv;varying vec3 vP,vN,vI,vD;
-void main(){vUv=uv;vP=position;vN=normal;vI=irr*irr*8.0;vD=dir*2.0-1.0;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}`;
+// Eyes open up in the shade and close down in the sun. `uEven` does a little of that for each surface: 0 is a camera's view.
+const EVEN='uniform float uEven;vec3 even(vec3 i){return i*pow(max(dot(i,vec3(.3,.59,.11)),.004)/.6,-uEven);}\n';
+// For the six directions round a person it is done once for all, so that a face keeps its light and shade.
+export const evenly=(six,by,gain)=>{const l=six.reduce((a,v)=>a+v.x*.3+v.y*.59+v.z*.11,0)/6,k=gain*Math.pow(Math.max(l,.004)/.6,-by);for(const v of six)v.multiplyScalar(k);};
+const VERT=EVEN+`attribute vec3 irr;attribute vec3 dir;varying vec2 vUv;varying vec3 vP,vN,vI,vD;
+void main(){vUv=uv;vP=position;vN=normal;vI=even(irr*irr*8.0);vD=dir*2.0-1.0;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}`;
 const FRAG=`precision highp float;
 varying vec2 vUv;varying vec3 vP,vN,vI,vD;uniform vec3 uColor,uSheen;uniform vec4 uSurf,uFloorRect;uniform float uRelief,uCut,uGain;uniform vec3 uBox0,uBox1,uFrom;uniform samplerCube uEnv;
 #ifdef GRAIN
@@ -20,7 +24,7 @@ float tuft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(k
 #endif
 #ifdef FLOOR
 uniform sampler2D uFloor;
-#endif
+${EVEN}#endif
 void main(){
   vec3 N=normalize(vN),V=normalize(cameraPosition-vP);
   #ifndef LEAFY
@@ -68,7 +72,7 @@ void main(){
   #endif
   vec3 I=vI;
   #ifdef FLOOR
-  vec3 f=texture2D(uFloor,(vP.xz-uFloorRect.xy)/(uFloorRect.zw-uFloorRect.xy)).rgb;I=f*f*8.0;
+  vec3 f=texture2D(uFloor,(vP.xz-uFloorRect.xy)/(uFloorRect.zw-uFloorRect.xy)).rgb;I=even(f*f*8.0);
   #endif
   float len=clamp(length(vD),0.0,1.0);vec3 D=vD/max(length(vD),1e-3);
   float g=max(dot(G,D),.22),k=clamp(max(dot(N,D),0.0)/g,0.0,2.6);k=mix(1.0,k,min(len*1.12,.94));
@@ -98,7 +102,7 @@ void main(){
 const BLACK=(()=>{let t=null;return ()=>t??=(()=>{const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,2,2);const q=new T.CubeTexture([c,c,c,c,c,c]);q.needsUpdate=true;return q;})();})();
 export function surface(m,shared){
   const im=m.map?.image,defines={};if(m.map)defines.MAP=1;if(m.floor)defines.FLOOR=1;if(m.glass)defines.GLASS=1;if(m.cut&&m.double)defines.LEAFY=1;if(m.gild)defines.GILDED=1;if(m.grain)defines.GRAIN=1;if(m.pile&&m.map)defines.PILE=1;const f=v=>Number(v).toFixed(3);if(m.walk)Object.assign(defines,{WALK:1,WALK_W:f(m.walk.half),WALK_Z:`(${f(m.walk.z)})`,WALK_R:f(m.walk.ring),WALK_C:f(m.walk.arm),WALK_L:f(m.walk.reach)});if(m.mown)defines.MOWN=f(Math.PI/m.mown);
-  return new T.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,defines,extensions:{derivatives:true},...(m.glass?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{}),side:m.double?T.DoubleSide:T.FrontSide,uniforms:{uGrain:{value:m.grain??null},map:{value:m.map??null},uTexel:{value:new T.Vector2(1/(im?.width||512),1/(im?.height||512))},uColor:{value:new T.Vector3(...m.color)},uSheen:{value:new T.Vector3(...(m.sheen??[0,0,0]))},uSurf:{value:new T.Vector4(m.f0??.04,m.rough??.6,m.metal??0,m.mirror?1:0)},uRelief:{value:m.map?(m.relief??0):0},uCut:{value:m.cut??-1},uGain:shared.gain,uEnv:shared.env,uFloor:shared.floor,uFloorRect:shared.rect,uBox0:shared.box0,uBox1:shared.box1,uFrom:shared.from}});
+  return new T.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,defines,extensions:{derivatives:true},...(m.glass?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{}),side:m.double?T.DoubleSide:T.FrontSide,uniforms:{uGrain:{value:m.grain??null},map:{value:m.map??null},uTexel:{value:new T.Vector2(1/(im?.width||512),1/(im?.height||512))},uColor:{value:new T.Vector3(...m.color)},uSheen:{value:new T.Vector3(...(m.sheen??[0,0,0]))},uSurf:{value:new T.Vector4(m.f0??.04,m.rough??.6,m.metal??0,m.mirror?1:0)},uRelief:{value:m.map?(m.relief??0):0},uCut:{value:m.cut??-1},uGain:shared.gain,uEven:shared.even,uEnv:shared.env,uFloor:shared.floor,uFloorRect:shared.rect,uBox0:shared.box0,uBox1:shared.box1,uFrom:shared.from}});
 }
 export const blackCube=BLACK;
 // ---- Picture: linear scene -> glow -> film curve, grade and vignette -----------------------------

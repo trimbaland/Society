@@ -1,3 +1,11 @@
+# Development checkpoint 0.27.0 — the household's voices in The Entertainment (31 December 2026)
+
+Ollie asked for the main cast in ElevenLabs voices with the credit that was left, and chose the household.
+
+- `assets/audio/Entertainment-Voices-3.mp3` holds all 210 lines: 133 by ElevenLabs v4 for Lord Ashbourne, Lady Margaret, Mrs Hale, James and Vivienne, and the 77 Ming recordings of Olivant and Thomas, unchanged. `tools/build_voices_eleven.py story entertainment` made it; `FREE` there says who keeps the free voice.
+- **Licence:** as for 0.24.0 below, no commercial use, and `elevenlabs.io` stays in the title.
+- Every new clip was transcribed and compared with its line. The acting has not been judged by ear, and nothing here has run on a Quest.
+
 # Development checkpoint 0.26.0 — The Valuation has the ElevenLabs cast (31 December 2026)
 
 Ollie called the Kokoro voices "ok but not great", then chose ElevenLabs for this story and Emma for Nell from three samples.

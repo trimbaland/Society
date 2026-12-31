@@ -31,11 +31,11 @@ test('every recorded passage belongs to a line in the script, in order and witho
 test('chapter one is recorded in full',()=>{
   for(const [id,n] of Object.entries(NODES))if(n.chapter===1){const x=SCRIPT[id];const need=[id,...x.before.map((_,i)=>`${id}.b${i}`),...Object.entries(x.replies).flatMap(([c,l])=>l.map((_,i)=>`${id}.${c}.${i}`))];for(const k of need)assert.ok(CUES[k],k);}
 });
-test('every line of The Invitation is recorded once, by the cast or by the free voices, and works offline',async()=>{
+test('every line of The Invitation is recorded once, in one of the two cast recordings, and works offline',async()=>{
   const {readFileSync}=await import('node:fs'),{createHash}=await import('node:crypto'),V=BOOKS.story.more,tape=readFileSync(new URL('../assets/audio/'+V.file,import.meta.url)),all=[];
   for(const [id,n] of Object.entries(NODES)){const x=SCRIPT[id];x.before.forEach((b,i)=>all.push([`${id}.b${i}`,b.who,b.text]));all.push([id,n.speaker,n.line]);for(const [c,l] of Object.entries(x.replies))l.forEach((b,i)=>all.push([`${id}.${c}.${i}`,b.who,b.text]));}
   const rest=all.filter(x=>!CUES[x[0]]);assert.equal(tape.length,V.bytes);assert.deepEqual(Object.keys(V.lines),rest.map(x=>x[0]));let end=0;
-  for(const [key,who,text] of rest){const [at,size,mark]=V.lines[key];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices_ming.py invitation: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
+  for(const [key,who,text] of rest){const [at,size,mark]=V.lines[key];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices_eleven.py story: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
   assert.equal(end,tape.length);const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const f of ['story/invitation-voices.js','assets/audio/'+V.file])assert.ok(sw.includes(`'./${f}'`),f);
 });
 test('every line of the long recording can be cut out by itself',async()=>{const {readFileSync}=await import('node:fs'),b=BOOKS.story,all=readFileSync(new URL('../assets/audio/'+b.file,import.meta.url));assert.equal(all.length,b.bytes);

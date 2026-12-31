@@ -1,10 +1,10 @@
-# Development checkpoint 0.24.0 — every line of The Invitation is spoken (30 December 2026)
+# Development checkpoint 0.24.0 — every line of The Invitation is spoken (31 December 2026)
 
-After chapter 1, 171 of 189 lines had no recording and were silent on the Quest. Ollie: "Yes use the free voices for now."
+After chapter 1, 171 of 189 lines had no recording and were silent on the Quest. Ollie chose ElevenLabs for them: "Record now, the game stays free".
 
-- `assets/audio/Invitation-Voices-2.mp3` and `story/invitation-voices.js` hold those 171 lines, spoken by Ming with `tools/build_voices_ming.py invitation`. `src/voices.js` uses them only where the cast recording has no passage; that recording is untouched.
-- The voices are the free ones measured nearest to the cast (`tools/voices/invitation-*.mp3`), not those of the other two stories. They are not the same voices, and later scenes mix the two.
-- Every clip was transcribed and compared with its line. The acting has not been judged by ear, and nothing here has run on a Quest.
+- `assets/audio/Invitation-Voices-3.mp3` and `story/invitation-voices.js` hold those 171 lines, made with ElevenLabs v4 by `tools/build_voices_eleven.py` in the seven voices of `src/cast.js`. `src/voices.js` uses them only where the first recording has no passage; that recording is untouched.
+- **Licence:** made without a paid plan, so no commercial use, and `elevenlabs.io` must stay in the game's title: the page titles, the manifest name and the title screen, in VR too. To sell the game, take a paid plan and record these lines again.
+- Every clip was transcribed and compared with its line; four were bought again. The acting has not been judged by ear beyond an eight-line sample, and nothing here has run on a Quest.
 
 # Development checkpoint 0.22.1 — voices arrive with the characters (30 December 2026)
 

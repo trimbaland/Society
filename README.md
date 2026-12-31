@@ -4,7 +4,7 @@ An original, single-player social intrigue game prototype set in an English mano
 
 ## v0.24.0 — every line of The Invitation is spoken
 
-The 171 lines that had only captions now have a recording, made with a free voice for each character. The original cast recording is unchanged, so later scenes mix the two.
+The 171 lines that had only captions now have a recording, by the same ElevenLabs cast as chapter 1. That audio was made on a pay-as-you-go account with no commercial licence, so the game must stay free with it, and its title credits elevenlabs.io.
 
 ## v0.22.1 — voices arrive with the characters
 

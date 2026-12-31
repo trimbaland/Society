@@ -2,8 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.23.0 — people who stand and dress like people
+## v0.25.0 — people who stand and dress like people
 Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees.
+
+## v0.24.0 — every line of The Invitation is spoken
+
+The 171 lines that had only captions now have a recording, by the same ElevenLabs cast as chapter 1. That audio was made on a pay-as-you-go account with no commercial licence, so the game must stay free with it, and its title credits elevenlabs.io.
 
 ## v0.22.1 — voices arrive with the characters
 

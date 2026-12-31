@@ -1,3 +1,11 @@
+# Development checkpoint 0.26.0 — The Valuation has the ElevenLabs cast (31 December 2026)
+
+Ollie called the Kokoro voices "ok but not great", then chose ElevenLabs for this story and Emma for Nell from three samples.
+
+- `assets/audio/Valuation-Voices-3.mp3` and `story/valuation-voices.js` hold all 213 lines, made with ElevenLabs v4 by `tools/build_voices_eleven.py story valuation`. The household has the voices of `src/cast.js`.
+- **Licence:** as for 0.24.0 below, no commercial use, and `elevenlabs.io` stays in the title.
+- Every clip was transcribed and compared with its line. The acting has not been judged by ear beyond a short sample, and nothing here has run on a Quest.
+
 # Development checkpoint 0.24.0 — every line of The Invitation is spoken (31 December 2026)
 
 After chapter 1, 171 of 189 lines had no recording and were silent on the Quest. Ollie chose ElevenLabs for them: "Record now, the game stays free".

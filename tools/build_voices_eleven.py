@@ -19,7 +19,7 @@ NELL='8XoxFGcVDUidEmTAvZu7' # Emma: her thoughts are the narrator of The Valuati
 STORIES={'invitation':('story','Invitation-Voices-3.mp3',['thomas_confides.b0','hale','margaret','lord','james','vivienne','narrator']),
   'valuation':('valuation','Valuation-Voices-3.mp3',['val_charlotte.cleaned.0','val_ladder.three.0','val_candle.hear.0','val_arrival.initial.0','val_charlotte.temper.0','val_dinner.chairs.0','val_dinner.people.0'])}
 # Lines that came out wrong as written, and what to send instead. These are only for the ear: captions keep the script's words.
-AGAIN={'thomas_terms.b1':('It is not that I am timid.','It is not that I am... timid.'),'james_war.now.0':('Vale','Vail'),'end_villain.b2':('Vale','Vail'),'will_entry.b0':('Vale','Vail')}
+AGAIN={'thomas_terms.b1':('It is not that I am timid.','It is not that I am... timid.'),'james_war.now.0':('Vale','Vail'),'end_villain.b2':('Vale','Vail'),'will_entry.b0':('Vale','Vail'),'val_father.silent.1':('Mr Dunmore','Mister Dunmore')}
 def say(key,text):return plain(text).replace(*AGAIN[key]) if key in AGAIN else plain(text)
 def call(path,body=None):
     q=urllib.request.Request(API+path,data=json.dumps(body).encode() if body else None,headers={'Content-Type':'application/json'})

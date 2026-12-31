@@ -164,7 +164,7 @@ function below(d){return t=>{let y=0,z=0;for(const i of t){y+=d.p[i*3+1]/3;z+=d.
   if(y<1.47)return true;const h=y-1.497-clamp(.028-z,-.02,.13)*.44;return h<.030;};}
 let seedCount=0;
 export function createActor(id){
-  const look=LOOKS[id],f=look.sex==='f',state={talk:{value:0},smile:{value:0},blink:{value:0},brow:{value:0},round:{value:0},wide:{value:0},press:{value:0},lift:{value:0},frown:{value:0},gaze:{value:new T.Vector2()},sit:{value:0},light:figureLight()},actor=new T.Group();actor.name=id;
+  const look=LOOKS[id],f=look.sex==='f',state={talk:{value:0},smile:{value:0},blink:{value:0},brow:{value:0},round:{value:0},wide:{value:0},press:{value:0},lift:{value:0},frown:{value:0},gaze:{value:new T.Vector2()},sit:{value:0},sway:{value:new T.Vector3()},light:figureLight()},actor=new T.Group();actor.name=id;
   let bones,inner,wear=null,seat=null,day=false;const data=skeletonOf(id);
   if(f){const w=dressWoman(id,null,state);bones=w.bones;inner=w.group;wear=w.wear;seat=w.seat;actor.add(inner);
     if(look.keys){const km=new T.MeshStandardMaterial({color:'#8b7a4e',roughness:.35,metalness:.8}),at=w.data.bones[SPINE].at;for(let i=0;i<5;i++){const o=new T.Mesh(new T.BoxGeometry(.0045,.052+.008*(i%2),.003),km),ring=new T.Mesh(new T.TorusGeometry(.0065,.0016,6,14),km);o.position.set(-.095-i*.006-at[0],1.000-at[1],.088-i*.004-at[2]);o.rotation.set(.08,-.5,(i-2)*.13);ring.position.y=.034;o.add(ring);bones[SPINE].add(o);}}
@@ -187,7 +187,7 @@ export function createActor(id){
   const shadow=floorShadow(state.light);shadow.position.y=.016;shadow.frustumCulled=false;actor.add(shadow);
   inner.scale.setScalar(look.height/1.77);
   const jaw=new T.Vector3(),eyes=eyesOf(id),chin=new T.Vector3(0,eyes[1]-.050-data[HEAD].at[1],eyes[2]-.030-data[HEAD].at[2]),seed=++seedCount*1.7,m={id,actor,bones,look,pose:'stand',lookAt:null,speaking:false,energy:0,path:null,speed:f?.62:.78,nod:0,away:0,smileTo:0};
-  let last=0,talk=0,speed=0;
+  let last=0,talk=0,speed=0,spin=0;const sway={x:0,xV:0,z:0,zV:0,r:0,rV:0},hang=(k,to,dt)=>{const v=k+'V';sway[v]+=((to-sway[k])*62-sway[v]*6.5)*dt;sway[k]+=sway[v]*dt;}; // cloth follows late, passes its mark and settles
   if(f)for(const i of [3,6]){bones[i].position.y-=.020;bones[i].position.x*=.955;} // shoulders down
   else if(look.build)for(const i of [LU,RU])bones[i].position.x*=1+look.build[2]; // the sleeves go with the joint
   const motion=createMotion(id,bones,data,{height:look.height,girth:look.girth,stoop:look.stoop,seed}),world=new T.Vector3(),local=new T.Vector3();
@@ -200,20 +200,23 @@ export function createActor(id){
     for(const [s,a] of [[LS,LA],[RS,RA]])bar(k++,joint(s,P0),joint(a,P1),.048);
     [LA,RA].forEach((a,i)=>{const m=bones[a].matrixWorld;joint(a,P0);P1.set(0,-.055,.145).applyMatrix4(m);P0.set(0,-.055,-.035).applyMatrix4(m);shoes[2*i].set(P0.x,P0.y,P0.z,.040*big);shoes[2*i+1].set(P1.x,P1.y,P1.z,0);bar(k++,P0,P1,0);});};
   const around=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  m.place=(x,z,face=0,pose='stand')=>{actor.position.set(x,0,z);actor.rotation.y=face;m.pose=pose;m.path=null;last=0;speed=0;motion.reset();};
+  m.place=(x,z,face=0,pose='stand')=>{actor.position.set(x,0,z);actor.rotation.y=face;m.pose=pose;m.path=null;last=0;speed=spin=0;for(const k in sway)sway[k]=0;motion.reset();};
+  m.cue=kind=>motion.cue(kind,last);
   m.walkTo=(x,z,face)=>{m.path={x,z,face};};
   Object.defineProperty(m,'steps',{get:()=>motion.steps});
   m.update=(t,talkLevel=0,lips=null)=>{
     const dt=last?clamp(t-last,0,.05):.016;last=t;const slow=1-Math.exp(-dt*3.2),facing=actor.rotation.y;let want=0;
     if(m.path){const dx=m.path.x-actor.position.x,dz=m.path.z-actor.position.z,dist=Math.hypot(dx,dz);
       if(dist>.03){const dA=around(Math.atan2(dx,dz)-actor.rotation.y);actor.rotation.y+=clamp(dA*4,-2.6,2.6)*dt;want=m.speed*smooth(0,.45,dist+.08)*(1-smooth(.35,1.1,Math.abs(dA)));speed+=(want-speed)*(1-Math.exp(-dt*5));const s=Math.min(dist,speed*dt);actor.position.x+=dx/dist*s;actor.position.z+=dz/dist*s;}
-      else{const dA=around(m.path.face-actor.rotation.y);actor.rotation.y+=clamp(dA*3.4,-2.2,2.2)*dt;if(Math.abs(dA)<.01)m.path=null;}}
+      else{const dA=around(m.path.face-actor.rotation.y);spin+=(clamp(dA*3.4,-2.2,2.2)-spin)*(1-Math.exp(-dt*11));actor.rotation.y+=spin*dt;if(Math.abs(dA)<.01&&Math.abs(spin)<.05){m.path=null;spin=0;}}}
     if(!want)speed*=Math.exp(-dt*9);
     {const quick=1-Math.exp(-dt*24),shut=1-Math.exp(-dt*34),loud=smooth(.02,.22,talkLevel),want=lips&&m.speaking?talkLevel*(.45+.85*lips.jaw)*(1-lips.press*.85):talkLevel; // the voice opens the jaw, the letters say how far
       talk+=(want-talk)*Math.min(1,dt*22);state.talk.value=talk;for(const [k,v,e] of [['round',.80,quick],['wide',.62,quick],['press',.85,shut]])state[k].value+=((lips&&m.speaking?lips[k]*v*(k==='press'?Math.max(.4,loud):loud):0)-state[k].value)*e;}state.smile.value+=(m.smileTo-state.smile.value)*slow;
-    let yaw=0,pitch=0;if(m.lookAt){world.copy(m.lookAt);local.copy(world).sub(actor.position);yaw=clamp(around(Math.atan2(local.x,local.z)-actor.rotation.y),-1.05,1.05);const eye=1.62*look.height/1.77-(m.pose==='sit'?.43:0);pitch=clamp(Math.atan2(eye-world.y,Math.hypot(local.x,local.z)),-.35,.40);}
+    let yaw=0,pitch=0;if(m.lookAt){world.copy(m.lookAt);local.copy(world).sub(actor.position);yaw=clamp(around(Math.atan2(local.x,local.z)-actor.rotation.y),-1.05,1.05);const eye=1.62*look.height/1.77-(m.pose==='sit'?.43:0);pitch=clamp(Math.atan2(eye-world.y,Math.hypot(local.x,local.z)),-.35,.40);
+      if(m.path){const far=smooth(.5,1.2,Math.hypot(m.path.x-actor.position.x,m.path.z-actor.position.z));yaw*=1-.88*far;pitch=pitch*(1-far)+.10*far;}} // they watch where they are going, and greet people as they arrive
     yaw+=m.away*.55;m.away*=Math.exp(-dt*.55);m.nod*=Math.exp(-dt*1.1);const sit=m.pose==='sit';inner.position.y=sit?-.43:0;state.sit.value=sit?1:0;seat?.(sit);
     const face=motion.update(t,dt,{level:talkLevel,speaking:m.speaking,pose:m.pose,moving:speed/.78,turned:Math.abs(around(actor.rotation.y-facing))/dt*(speed<.1?1:0),yaw,pitch,nod:m.nod,sit,table:m.table,mood:m.mood,heard:m.heard??0,smiling:state.smile.value});
+    if(f&&dt>0){const w=around(actor.rotation.y-facing)/dt,g=motion.gait;hang('x',g.over*.030,dt);hang('z',-speed*.055,dt);hang('r',g.swing*.10-clamp(w,-2,2)*.11,dt);state.sway.value.set(sit?0:sway.x,sit?0:sway.z,sit?0:sway.r);}
     state.blink.value=face.blink;state.brow.value=face.inner;state.lift.value=face.lift;state.frown.value=face.frown;state.smile.value=Math.max(state.smile.value,face.warm);if(m.held)for(const k in m.held)state[k].value=m.held[k];
     state.gaze.value.set(bones[45].rotation.y,bones[45].rotation.x);{const s=look.height/1.77;bones[HEAD].updateWorldMatrix(true,false);jaw.copy(chin).applyMatrix4(bones[HEAD].matrixWorld);state.light.uHead.value.set(jaw.x,jaw.y,jaw.z,.078*s);}
     bars();

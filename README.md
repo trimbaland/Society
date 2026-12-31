@@ -3,7 +3,7 @@
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
 ## v0.28.0 — people who stand and dress like people
-Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees.
+Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees. They walk with their arms against their legs, talk with the whole upper body, make a gesture on the word that asks for it, and have small habits when nobody is speaking. Skirts swing.
 
 ## v0.27.0 — the household sounds the same in all three stories
 

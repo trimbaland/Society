@@ -7,6 +7,13 @@ Ollie: "Keep trying to improve the characters". Looked at full length, people st
 - Builds: `build:[chest, waist, shoulders]` in `LOOKS` as fractions of the shared suit, with `belly` in metres; `letOut` now also fits the recut coats. The lounge coat is 2 cm longer, which covers a hole at the back of the trousers.
 - Women (`tools/women`): `slim` lightens arms, calves, shoulders and hips of the base mesh. Skirt folds are cut in the mesh, deeper, with narrow valleys. Over the hips the bodice moves as the sash does, so neither shows through the other.
 - Seated skirts (`seat` in `src/women3d.js`): a second set of skin weights lays the skirt along the thighs and drops it from the knees; before, the legs came through it.
+
+Then Ollie asked for "anything more you can do to improve the character animations" (31 December 2026). All in `src/motion3d.js` unless said:
+
+- Walk: arms used to swing with the leg on the same side and the hips rose and leaned at the wrong moments. Both now follow `apart`, where the feet are furthest apart; pelvis and shoulders turn against each other. A test holds this for all 18 people. Walkers watch where they are going and look up as they arrive; turns ease in and out (`cast3d.js`).
+- Talk: the back turns, leans and tips with the hand that speaks, shoulders rise with both hands, gestures are a fifth larger and one can run into the next (`chain`). `cueOf` in `src/lips.js` finds words that call for a movement (no, yes, me, you, all, or one said hard), and `people` in `play.js` calls `cue` just before the word; it is made if the hands are free.
+- Quiet: `ways` are other stances a person drifts into, `idle` small habits from `IDLE` (cuff, pearls, skirt). A hand in the pocket was tried and left out: it stays outside the cloth.
+- Skirts: the vertex shader moves cloth below the hips by `state.sway`, a damped spring driven by the step, the speed and the turn in `cast3d.js`. No simulation and no extra geometry.
 - Cost in a software browser, before and after: dinner 346,243 to 348,776 triangles with the same 87 draws; arrival 336,617 to 339,039. That is close to the 350,000 limit, so a further guest at that table needs something else made lighter. NOT RUN on a phone or Quest.
 
 # Development checkpoint 0.27.0 — the household's voices in The Entertainment (31 December 2026)

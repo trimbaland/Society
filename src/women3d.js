@@ -134,7 +134,11 @@ export function dressWoman(id,_,state){
     s.fragmentShader='varying float vEdge;uniform vec3 uDeep,uTip;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>','vec3 vFlow;{vec3 a=dFdx(vViewPosition),b=dFdy(vViewPosition);vec2 u=dFdx(vUv),v=dFdy(vUv);vFlow=normalize((b*u.x-a*v.x)*sign(u.x*v.y-u.y*v.x)+1e-9);}float hairy=1.0;\n#include <lights_fragment_begin>').replace('#include <map_fragment>','vec3 strand=texture2D(map,vUv).rgb;if(vEdge<strand.b*.96-.02)discard;float tone=smoothstep(.12,.92,strand.r);diffuseColor.rgb=mix(uDeep*.62,uTip,tone*tone*.62)*(.72+.45*strand.g);');};comb.key='hair';
   if(data.parts.hair)put('hair',g=>express(new T.MeshStandardMaterial({map:strands(),vertexColors:true,bumpMap:strands(),bumpScale:.0016,roughness:st.sheen,envMapIntensity:.55,side:T.DoubleSide,skinning:true}),g,state,comb,'hair'));
   const cut=st.cut,silk=cut==='vivienne'?.58:cut==='margaret'?.70:.88,gown=new T.MeshStandardMaterial({map:dressMap(id,st,data.dress),bumpScale:cut==='hale'?.0008:.0022,vertexColors:true,roughness:silk,envMapIntensity:.55,side:T.DoubleSide,skinning:true});gown.bumpMap=gown.map;
-  put('dress',g=>express(gown,g,state));
+  // The skirt hangs from the hips: it trails, sways and swings round a little behind the body.
+  const hem=data.dress.bottom,from=data.bones[9].at[1]-.06,skirt=s=>{s.uniforms.uSway=state.sway;s.vertexShader='uniform vec3 uSway;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    {float k=clamp((${from.toFixed(4)}-position.y)/${(from-hem).toFixed(4)},0.0,1.0);k*=k*(1.6-.6*k);vec2 out2=smoothstep(vec2(-.10),vec2(.10),transformed.xz*sign(uSway.xy)); // cloth leaves the leg on the side it swings to, and rests on it on the other
+     transformed.xz*=1.0+k*min(.11,abs(uSway.y)*3.4);transformed.xz+=k*(uSway.xy*out2+uSway.z*vec2(transformed.z,-transformed.x));}`);};skirt.key='skirt'+from.toFixed(3)+hem.toFixed(3);
+  put('dress',g=>express(gown,g,state,skirt));
   const w0=weave(id),wm={value:w0.map},ws={value:w0.scale},sleeve=s=>{s.uniforms.uWeave=wm;s.uniforms.uWeaveScale=ws;
     s.vertexShader='attribute float edge;varying float vEdge;varying vec3 vRest,vRestN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEdge=edge;vRest=position;vRestN=normal;');
     s.fragmentShader='varying float vEdge;varying vec3 vRest,vRestN;\n'+WEAVE_GLSL+s.fragmentShader.replace('#include <roughnessmap_fragment>','if(vEdge>.5)diffuseColor.rgb*=weave(uWeave,uWeaveScale,vRest,vRestN);\n#include <roughnessmap_fragment>');};sleeve.key='weave';

@@ -5,3 +5,5 @@
 - **The Entertainment**, and the lines of The Invitation named above: Ming-3.0-tts-0.5B by inclusionAI, MIT licence, https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B, run on a computer by `tools/build_voices_ming.py`. Each part follows a short reference clip in `tools/voices/`, every one of them made by a speech model, so no real person's voice is copied.
 
 Which voice each character has, with its speed and pitch, is the `CAST` table in `tools/build_voices.py`. After changing a line or a voice, run that tool: only the changed lines are spoken again if `.voices/` is still there. The model files are not in the repository.
+
+Ming can stop before the end of a line. Transcribe every clip and compare it with its words; speak a short one again with another seed (`speak(..., seeds=(11,))`). In The Invitation, `closed_account.frame.0` lost its last words every time, so it was spoken as two halves, split before "And everybody", and joined with a 0.2 s pause.

@@ -1,3 +1,11 @@
+# Development checkpoint 0.24.0 — every line of The Invitation is spoken (30 December 2026)
+
+After chapter 1, 171 of 189 lines had no recording and were silent on the Quest. Ollie: "Yes use the free voices for now."
+
+- `assets/audio/Invitation-Voices-2.mp3` and `story/invitation-voices.js` hold those 171 lines, spoken by Ming with `tools/build_voices_ming.py invitation`. `src/voices.js` uses them only where the cast recording has no passage; that recording is untouched.
+- The voices are the free ones measured nearest to the cast (`tools/voices/invitation-*.mp3`), not those of the other two stories. They are not the same voices, and later scenes mix the two.
+- Every clip was transcribed and compared with its line. The acting has not been judged by ear, and nothing here has run on a Quest.
+
 # Development checkpoint 0.22.1 — voices arrive with the characters (30 December 2026)
 
 Ollie, on the Quest: a woman walked up and only spoke about 20 seconds later, then the voices came, and later lines had trouble too. What the Quest itself did is unknown, but one stuck request gives the same result here: it was given up after 20 seconds, the lines behind it waited for it, and a line went on without its voice after 8. With every third request swallowed, 0.22.0 showed the first line silent at 14 s, the first voice at 21 s and the third line silent.
@@ -7,7 +15,7 @@ Ollie, on the Quest: a woman walked up and only spoke about 20 seconds later, th
 - `sw.js` brings in a new version two files at a time, not all at once.
 - In a headset, a line waits up to 6 s, once, for sleeping sound to wake.
 - **How it ran** on the title screen shows, from this device only, late voices, sleeping sound and the share of late pictures in VR.
-- `tools/late_qa.py` plays the opening of each story with every third request swallowed. NOT RUN on a Quest. Many later lines of The Invitation have no recording and stay silent.
+- `tools/late_qa.py` plays the opening of each story with every third request swallowed. NOT RUN on a Quest.
 
 # Development checkpoint 0.22.0 — speaking the lines on the Quest (30 December 2026)
 

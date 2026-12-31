@@ -68,7 +68,8 @@ def dress(q,b):
     C=gaussian_filter(C,(3.0,2.0),mode=('nearest','wrap'))
     th=ang[None,:];ph=rng.uniform(0,6.28,8);drop=np.clip((seam-y)/(seam-hem),0,1)[:,None]
     fold=sum(np.cos(th*n+ph[k]+1.6*drop*np.sin(th*2+ph[k+3]))/ (1+.5*k) for k,n in enumerate(S['folds']))
-    C=C+drop**.8*(S['flare']+S['fold']*fold)*smooth(0,.12,drop)
+    fold=fold-.30*fold*fold+.25 # round ridges, narrow valleys
+    C=C+drop**.8*S['flare']*smooth(0,.12,drop)+drop**.55*S['fold']*fold*smooth(0,S.get('gather',.12),drop)
     C+=S['wr']*smooth(seam-.02,seam+.05,y)[:,None]*smooth(1.27,1.18,y)[:,None]*(np.sin(y[:,None]*95+3*np.sin(th*2+1)+1.5*np.sin(th*5))*.6+np.sin(y[:,None]*61+4*np.cos(th*3)))
     if S.get('blouse'):C+=S['blouse']*np.exp(-((y[:,None]-seam-.035)/.030)**2) # fullness gathered over the belt
     # Bodice and sleeves from the figure's own surface.
@@ -83,8 +84,10 @@ def dress(q,b):
     x,yy,zz=data['p'].T;nk=S['neck'];line=np.where(zz>cz,nk['front']+nk['curve']*np.abs(x)**nk['pow'],nk['back']+nk['curveb']*np.abs(x)**2);t,data=clip(t,data,line-yy)
     if S.get('armhole') is not None:t,data=clip(t,data,S['armhole']-data['am'])
     else:t,data=clip(t,data,(S['cuff']-data['al'])+(data['am']<.5)*1.)
+    # Over the hips the bodice moves as the sash and skirt do, not as the thighs beneath it.
+    near_=smooth(seam+.17,seam+.03,data['p'][:,1])*(1-smooth(.02,.15,data['am']));hang=np.zeros_like(data['w']);hang[:,1]=smooth(.86,1.10,data['p'][:,1]);hang[:,0]=1-hang[:,1];data['w']=data['w']*(1-near_[:,None])+hang*near_[:,None]
     # Skirt.
-    rows=np.r_[np.linspace(seam+.012,seam-.05,5)[:-1],np.linspace(seam-.05,hem,S.get('rows',26))];na=90;aa=np.arange(na+1)/na*2*np.pi;P=[];UV=[]
+    rows=np.r_[np.linspace(seam+.012,seam-.05,5)[:-1],np.linspace(seam-.05,hem,S.get('rows',16))];na=108;aa=np.arange(na+1)/na*2*np.pi;P=[];UV=[]
     for r in rows:
         Hm=S.get('dip',0)*smooth(seam,hem,r)*np.cos(aa*S.get('dipn',4));rad=sample(ang,y,C,aa%(2*np.pi-1e-9),np.full(na+1,r))-.0015;P.append(np.c_[np.cos(aa)*rad,np.full(na+1,r)+Hm,np.sin(aa)*rad+cz])
     P=np.concatenate(P);m=len(rows);I=np.array([(i*(na+1)+j,(i+1)*(na+1)+j,i*(na+1)+j+1,i*(na+1)+j+1,(i+1)*(na+1)+j,(i+1)*(na+1)+j+1) for i in range(m-1) for j in range(na)]).reshape(-1,3)[:,::-1]

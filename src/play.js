@@ -5,7 +5,7 @@ import {loadState,saveState,clearState} from './save.js';
 import {prepareEstate} from './estate.js';
 import {createPicture} from './shine.js';
 import {updateFigure} from './figure-light.js';
-import {sounds,mouthAt,wordTimes,moodOf,lengthOf,pauseAfter} from './lips.js';
+import {sounds,mouthAt,wordTimes,moodOf,lengthOf,pauseAfter,cueOf} from './lips.js';
 import {assembleSet,captureSet} from './rooms3d.js';
 import {textures} from './kit3d.js';
 import {prepareCast,createActor} from './cast3d.js';
@@ -201,6 +201,7 @@ const sight=new T.Frustum(),sightM=new T.Matrix4(),around=new T.Sphere(new T.Vec
 function inView(){const c=inVR()?renderer.xr.getCamera(camera):camera;sight.setFromProjectionMatrix(sightM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of present){around.center.copy(a.actor.position).setY(.95);a.fresh=Math.max(0,(a.fresh??3)-1);a.actor.visible=a.fresh>0||sight.intersectsSphere(around);}}
 let review=null; // stepped time for looking at movement frame by frame
 function people(t,level,speaker,shape=REST){
+  const said=review?review.said:line;if(speaker&&said){const q=review?t-said.from:(performance.now()-said.start)/1000;let i=said.cued??-1;while(i+1<said.times.length&&said.times[i+1]<=q+.18){const kind=cueOf(said.words[++i]);if(kind)speaker.cue?.(kind);}said.cued=i;} // hands start a little before the word
   for(const a of present){a.table=TABLES[shot?.set];a.lookAt??=new T.Vector3();updateFigure(a.light,current.probe,a.actor.position.x,a.actor.position.z,a.lit===current?.08:1,FACES[shot?.set]??current.set.lift??1);a.lit=current;if(!speaker||a===speaker||a.id===nodeOf(state).speaker)a.lookAt.copy(inVR()?vr.viewer:camera.position);else a.lookAt.copy(speaker.actor.position).setY(1.5);const walking=Boolean(a.path);a.heard=speaker&&a!==speaker?level:0;a.update(t,a===speaker?level:0,a===speaker?shape:REST);if(walking&&a.path){const s=a.steps;if(s!==steps&&a.path&&Math.hypot(a.path.x-a.actor.position.x,a.path.z-a.actor.position.z)>.15){steps=s;ambience.step();}}}
 }
 function frame(now,xrFrame){

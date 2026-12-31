@@ -15,4 +15,4 @@ The original country material bundle also supplies yew and charlog, used for the
 Seven images made by the owner with an image generator from prompts written for this project, supplied 28 December 2026. Originals: `assets/art-source/commission`. Prepared by `tools/import_commission.py` into `assets/estate/commission.js`.
 
 ## v0.29.0 great hall
-`assets/estate/hall.js` (stone carving, painted shields, gilt leather, linenfold and plain oak, carpet) is original, drawn from formulas by `tools/build_hall_art.py`. The owner's photographs of Highclere were used only to look at: no pixel of them is in the game, and the coats of arms are invented.
+Four sheets made by the owner with an image generator from prompts written for this project, supplied 31 December 2026: stone carving, oak doors and panelling, gilt leather, carpet. Originals: `assets/art-source/commission/hall-*.jpg`. `tools/build_hall_art.py` cuts them up into `assets/estate/hall.js` and draws the string course, blind tracery and painted shields from formulas. The owner's photographs of Highclere were used only to look at: no pixel of them is in the game, and the coats of arms are invented.

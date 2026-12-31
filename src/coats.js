@@ -52,7 +52,7 @@ const round=(k,c)=>c>0?mix(k[1],k[0],c*c):mix(k[1],k[2],c*c);
 function band(C,rows,tint,gap,sides=48){C.grid(rows.map(([y,r])=>span(gap,TAU-gap,sides).map(a=>{const c=Math.cos(a),R=round(r,c);return [R*Math.sin(a),round(y,c),-.03+R*c];})),tint,SPINE);}
 const LINEN=[.92,.90,.85],HORN=[.055,.035,.022],BRASS=[.62,.43,.16];
 function lounge(C,D,tie){
-  const S=C.S,ys=span(1.265,.805,30),edge=y=>curve([[1.265,.046],[1.20,-.018],[.95,-.018],[.86,.004],[.805,.060]],y),cols=[...span(0,.08,5),...span(.1,.9,44),...span(.92,1,5)];
+  const S=C.S,ys=span(1.265,.783,32),edge=y=>curve([[1.265,.046],[1.20,-.018],[.95,-.018],[.86,.004],[.783,.066]],y),cols=[...span(0,.08,5),...span(.1,.9,44),...span(.92,1,5)];
   const off=(s,under)=>(a,y)=>{const x=Math.abs(Math.sin(a))*S.reach(a,y),front=Math.cos(a)>0?(1-smooth(.06,.13,x))*smooth(1.262,1.225,y):0;return Math.max(mix(-.005,.005,smooth(1.23,1.12,y)),mix(-.005,.0045,front))+.004*smooth(1.0,.82,y)-(under&&x<.05&&Math.cos(a)>0?.0035:0);};
   sheet(C,ys,span(0,1,30),y=>[angleAt(S,edge(y),y),Math.PI],off(1,false));
   sheet(C,ys,span(0,1,30),y=>[Math.PI,TAU-angleAt(S,edge(y),y)],off(-1,true)); // buttons left over right

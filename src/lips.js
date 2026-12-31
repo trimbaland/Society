@@ -34,6 +34,9 @@ export function wordTimes(words,samples,rate,length){
   for(const w of words){const target=want/total*voiced;while(i<n&&(seen<target||!on[i])){seen+=on[i];i++;}times.push(Math.min(i,n-1)*hop/rate);want+=lengthOf(w);}
   return times;
 }
+// Words that move the body: a no, a yes, oneself, the other person, everyone, or a word said hard.
+const CUES=[['no',/^(no|never|nothing|nobody)$/],['yes',/^(yes|indeed|certainly|quite|agreed)$/],['me',/^(i|my|me|myself|mine)$/],['you',/^(you|your|yours|yourself)$/],['all',/^(all|every|everyone|everything|everybody|we|us|house|family)$/]];
+export function cueOf(word){const w=word.toLowerCase().replace(/[^a-z’']/g,'').replace(/[’'].*$/,'');for(const [kind,r] of CUES)if(r.test(w))return kind;HARD.lastIndex=0;return w!=='not'&&HARD.test(w)||/!”?$/.test(word)?'hard':null;}
 // The mood of a line, from its words and stops: a question lifts the brows, a hard word draws them down.
 const HARD=/\b(never|not|no|nothing|lie|lies|lied|liar|liars|dead|death|die|died|murder|poison|stole|stolen|steal|thief|threat|threaten|afraid|fear|danger|dangerous|wrong|warn|warning|careful|ruin|ruined|hate|shame|betray|betrayed|guilty|trust|debt|debts|blame|refuse|leave|stop)\b/gi;
 const WARM=/\b(welcome|glad|delighted|pleasure|thank|thanks|kind|dear|lovely|charming|laugh|happy|friend|friends|enjoy|beautiful|wonderful|please|darling|marvellous|splendid)\b/gi;

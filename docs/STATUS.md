@@ -3,11 +3,29 @@
 Ollie: "The great hall should resemble highclere closer reference attached. Can you improve lighting". References: a photograph of the real hall, and a picture of its four walls labelled as a layout.
 
 - `src/hall3d.js` is the hall, sizes in `HALL`. Fire on the west wall, window arcade east, two oak doors and the lady in grey north, stone arch to the front door south. 9.6 by 14.4 m, 13.4 m to the ridge. The photograph shows the house today, so its framed colour photographs are left out, and so is its tall clock: The Entertainment depends on there being none.
-- `tools/build_hall_art.py` makes the carving, shields, leather, oak and carpet from formulas (`assets/estate/hall.js`). None of it is taken from the photographs, and the coats of arms are invented. A commissioned picture can replace any of them under the same name.
+- Ollie supplied four sheets (stone carving, oak, gilt leather, carpet), made with an image generator from our prompts: `assets/art-source/commission/hall-*.jpg`. `tools/build_hall_art.py` cuts them up in `sheets()` and draws the rest from formulas (string course, blind tracery, painted shields), into `assets/estate/hall.js`. The carved shields are blank and the invented coats are laid over them. Nothing is taken from the photographs.
 - The lady in grey now hangs in the middle of the north wall, so `val_sisters` and `val_morning` are restaged. Nothing else in the stories moved.
 - Light (`tools/bake_scenes.cpp`): light is followed for four bounces instead of one with a flat fill, and light off the room is shared between neighbouring points, which removes blotches. Sun and lamps are paler. `even` in `SETS` opens the shade and holds back glare at run time, for rooms and people alike. A full solve takes about 40 minutes on four cores.
 - Cost: the hall is GEOM triangles against 171,000 before.
 - Not done: there is no staircase in the hall, and the men and women in the gallery paintings are the ones already used below. NOT RUN on a phone or Quest.
+
+# Development checkpoint 0.28.0 — standing, folds, shadows and builds (30 December 2026)
+
+Ollie: "Keep trying to improve the characters". Looked at full length, people stood square like shop dummies, seemed pasted on the floor, wore tubes and shared one build.
+
+- Standing (`src/motion3d.js`): the weight is on one leg, that hip is up and out, the back curves the other way, the free foot rests ahead with a loose knee. They change legs every 7 to 17 s, lifting the foot that moves. `ease` in `MANNER` says how much each person gives (Thomas and Finch little, Vivienne and Kitty most). Walking and sitting are as before.
+- Shadow (`src/figure-light.js`): eleven capsules, joint to joint, stand for the body (`bars` in `cast3d.js`). `floorShadow` is a 20 x 20 sheet shaded per vertex from them, plus the two shoes per pixel; seven of them shade the figure itself. No shadow map and no extra pass.
+- Builds: `build:[chest, waist, shoulders]` in `LOOKS` as fractions of the shared suit, with `belly` in metres; `letOut` now also fits the recut coats. The lounge coat is 2 cm longer, which covers a hole at the back of the trousers.
+- Women (`tools/women`): `slim` lightens arms, calves, shoulders and hips of the base mesh. Skirt folds are cut in the mesh, deeper, with narrow valleys. Over the hips the bodice moves as the sash does, so neither shows through the other.
+- Seated skirts (`seat` in `src/women3d.js`): a second set of skin weights lays the skirt along the thighs and drops it from the knees; before, the legs came through it.
+
+Then Ollie asked for "anything more you can do to improve the character animations" (31 December 2026). All in `src/motion3d.js` unless said:
+
+- Walk: arms used to swing with the leg on the same side and the hips rose and leaned at the wrong moments. Both now follow `apart`, where the feet are furthest apart; pelvis and shoulders turn against each other. A test holds this for all 18 people. Walkers watch where they are going and look up as they arrive; turns ease in and out (`cast3d.js`).
+- Talk: the back turns, leans and tips with the hand that speaks, shoulders rise with both hands, gestures are a fifth larger and one can run into the next (`chain`). `cueOf` in `src/lips.js` finds words that call for a movement (no, yes, me, you, all, or one said hard), and `people` in `play.js` calls `cue` just before the word; it is made if the hands are free.
+- Quiet: `ways` are other stances a person drifts into, `idle` small habits from `IDLE` (cuff, pearls, skirt). A hand in the pocket was tried and left out: it stays outside the cloth.
+- Skirts: the vertex shader moves cloth below the hips by `state.sway`, a damped spring driven by the step, the speed and the turn in `cast3d.js`. No simulation and no extra geometry.
+- Cost in a software browser, before and after: dinner 346,243 to 348,776 triangles with the same 87 draws; arrival 336,617 to 339,039. That is close to the 350,000 limit, so a further guest at that table needs something else made lighter. NOT RUN on a phone or Quest.
 
 # Development checkpoint 0.27.0 — the household's voices in The Entertainment (31 December 2026)
 

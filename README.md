@@ -6,6 +6,9 @@ An original, single-player social intrigue game prototype set in an English mano
 
 The great hall is rebuilt after Highclere: a tall stone court with a carved gallery and painted shields, a pale ribbed roof lit from above, gilt leather, oak doors, a Gothic chimneypiece and a window arcade. Every room's light is solved again so that it travels from wall to wall, shade is easier to see into, and lamplight is less orange. Not yet tried on a real Quest.
 
+## v0.28.0 — people who stand and dress like people
+Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees. They walk with their arms against their legs, talk with the whole upper body, make a gesture on the word that asks for it, and have small habits when nobody is speaking. Skirts swing.
+
 ## v0.27.0 — the household sounds the same in all three stories
 
 Lord Ashbourne, Lady Margaret, Mrs Hale, James and Vivienne now have their ElevenLabs voices in The Entertainment too. Olivant's thoughts and Thomas keep their free voices there.

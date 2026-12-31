@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sounds,mouthAt,wordTimes,moodOf} from '../src/lips.js';
+import {sounds,mouthAt,wordTimes,moodOf,cueOf} from '../src/lips.js';
 const kinds=w=>sounds(w).map(s=>s.k),peak=(w,k)=>Math.max(...Array.from({length:41},(_,i)=>mouthAt(sounds(w),i/40)[k]));
 test('lips meet for m, b and p, round for oo and w, and draw back for ee',()=>{
   for(const w of ['mamma','bob','paper'])assert.ok(peak(w,'press')>.8,w);for(const w of ['stone','reason'])assert.ok(peak(w,'press')<.2,w);
@@ -17,4 +17,7 @@ test('words wait for a pause in the recording',()=>{
 });
 test('the mood of a line comes from its words',()=>{
   assert.ok(moodOf('Where were you last night?').ask>.9);assert.equal(moodOf('Good evening.').ask,0);assert.ok(moodOf('You lied. The debt will ruin us.').hard>.5);assert.ok(moodOf('Welcome, dear friend.').warm>.5);assert.equal(moodOf('The train leaves at noon.').warm,0);
+});
+test('some words move the body',()=>{
+  assert.equal(cueOf('No,'),'no');assert.equal(cueOf('I’ll'),'me');assert.equal(cueOf('you?'),'you');assert.equal(cueOf('Everyone'),'all');assert.equal(cueOf('murder'),'hard');assert.equal(cueOf('it!'),'hard');assert.equal(cueOf('not'),null);assert.equal(cueOf('table'),null);
 });

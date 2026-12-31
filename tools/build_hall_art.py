@@ -1,7 +1,7 @@
 """Carves the great hall's stone, leather, oak and carpet as height fields, and packs them for the game.
 Everything here is original: leaves, stems and mouldings are drawn from formulas, then shaded by how deep each point lies.
 Usage: python3 tools/build_hall_art.py [folder for previews]   (writes assets/estate/hall.js)
-A picture commissioned later can replace any one of these: pack it under the same name."""
+Where the owner has supplied a sheet (assets/art-source/commission/hall-*.jpg), sheets() cuts it up and it takes the place of the drawn one."""
 import base64,io,json,pathlib,sys
 import cv2,numpy as np
 from PIL import Image
@@ -218,6 +218,25 @@ def carpet():
     border=paint(r,cb,green);Y,X=np.mgrid[0:H*SS,0:W*SS]/SS;d=np.minimum(np.minimum(X,W-X),np.minimum(Y,H-Y));along=np.where(np.minimum(X,W-X)<np.minimum(Y,H-Y),Y,X);c=np.where((d<140)[...,None],border,field)
     for a,b in ((8,24),(124,140)):q=(d>=a)&(d<b);c=np.where(q[...,None],np.where(((along//13)%2==0)[...,None],ivory*.9,coral*.85),c);e=(np.abs(d-a)<1.8)|(np.abs(d-b)<1.8);c=np.where(e[...,None],ink,c)
     c=np.where((d<7)[...,None],red*.7,c);w=1+.16*noise(W*SS,H*SS,220,51)+.10*noise(W*SS,H*SS,24,52);streak=1+.10*cv2.resize(noise(16,H*SS,10,53),(W*SS,H*SS));save('hallCarpet',cv2.resize(small(c*(w*streak)[...,None]).astype(np.float32),(704,1044),interpolation=cv2.INTER_AREA),84)
-carvings();shields();leather();oak();carpet()
+def seam(a,x=True,y=True,b=28):
+    """Hides the join of a tile that is one repeat of a larger pattern: a holds b more pixels than the tile on each repeating side."""
+    if x:t=np.linspace(0,1,b,dtype=np.float32)[None,:,None];n=a.shape[1]-b;a=np.concatenate([a[:,:b]*t+a[:,n:]*(1-t),a[:,b:n]],1)
+    if y:t=np.linspace(0,1,b,dtype=np.float32)[:,None,None];n=a.shape[0]-b;a=np.concatenate([a[:b]*t+a[n:]*(1-t),a[b:n]],0)
+    return a
+def sheets():
+    """Four sheets made by the owner with an image generator from prompts written for this project."""
+    src=lambda n:np.asarray(Image.open(R/f'assets/art-source/commission/hall-{n}.jpg').convert('RGB')).astype(np.float32)
+    fit=lambda a,w,h:cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA if w<a.shape[1] else cv2.INTER_CUBIC);STONEWARE=np.array([190,175,146],np.float32)
+    s=src('stone');green=s[...,1]-np.maximum(s[...,0],s[...,2]);solid=np.clip(1-(green-12)/60,0,1);s[...,1]=np.minimum(s[...,1],np.maximum(s[...,0],s[...,2])*.98)
+    body=solid>.95;s=s*(STONEWARE/s[body].mean(0));solid=cv2.erode(solid,np.ones((3,3)));near=cv2.erode(body.astype(np.float32),np.ones((3,3)));w=cv2.GaussianBlur(near,(0,0),6)+1e-4;fill=cv2.GaussianBlur(s*near[...,None],(0,0),6)/w[...,None];far=cv2.GaussianBlur(near,(0,0),6)<.02;fill[far]=STONEWARE*.7;s=np.where(near[...,None]>0,s,fill)
+    save('hallPanel',fit(s[91:341,34:716],640,236),88);save('hallSquare',fit(s[826:1190,793:1156],256,256),88)
+    half=s[476:748,371:476];save('hallLeaves',np.tile(fit(np.concatenate([half,half[:,::-1]],1),128,256),(1,4,1)),88)
+    cut=lambda y0,y1,x0,x1:np.dstack([s,solid*255])[y0:y1,x0:x1]
+    c=cut(24,394,772,1187);save('hallSpandrel',fit(np.concatenate([c[:,::-1],c],1),640,286),88);save('hallCrest',fit(cut(808,1210,84,658),640,448),88)
+    o=src('oak');o=o*np.array([.80,.80,.88],np.float32);t=o[37:150,1223:1312];save('hallOak',fit(t,176,224),90);save('hallDoor',fit(o[276:1016,120:434],320,752),88);save('hallSpray',fit(o[196:304,55:180],256,220),88)
+    g=o[236:880,602:932];g=g/(cv2.GaussianBlur(g,(0,0),60)/g.mean((0,1)));save('hallGrain',fit(seam(g,b=60),288,584),86)
+    save('hallLeather',fit(seam(src('leather')[300:300+627+24,40:40+627+24],b=24),640,640),88);save('hallCarpet',fit(src('carpet')[4:1532,4:1020],832,1248),84)
+    for n in ('hallPanel','hallOak','hallGrain','hallLeather','hallCarpet','hallDoor','hallSquare'):print(n,'#%02x%02x%02x'%tuple(int(v) for v in np.asarray(Image.open(io.BytesIO(out[n])).convert('RGB')).mean((0,1))))
+carvings();shields();sheets()
 (R/'assets/estate/hall.js').write_text("// The great hall's carving, leather, oak and carpet; original, made by tools/build_hall_art.py.\nexport const HALL="+json.dumps({k:'data:image/webp;base64,'+base64.b64encode(v).decode() for k,v in out.items()},separators=(',',':'))+';\n')
 print(sum(map(len,out.values()))//1024,'KB')

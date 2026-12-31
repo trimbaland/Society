@@ -1,6 +1,6 @@
 """Plays the staged 3D game from title to an ending by clicking the live choices, on a phone-sized screen."""
 import json,os,pathlib,subprocess,sys,time,urllib.request
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PictureLate,sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'evidence';OUT.mkdir(exist_ok=True);PORT=int(os.environ.get('SOCIETY_PORT',8768))
 server=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 from play_qa_route import story
@@ -16,10 +16,17 @@ try:
         # The software renderer is always a frame or two behind. A picture taken while the scene still draws can queue for longer than Playwright waits, so the scene holds still for it.
         g.add_init_script('{const R=requestAnimationFrame.bind(window);let held=null;window.requestAnimationFrame=f=>held?(held.push(f),0):R(f);window.holdStill=on=>{const q=held;held=on?[]:null;if(!on)q?.forEach(f=>R(f))}}')
         g.add_init_script('delete window.SpeechRecognition;window.webkitSpeechRecognition=class{start(){window.hearing=this}stop(){this.onend?.()}};window.sayAloud=t=>hearing.onresult({results:[Object.assign([{transcript:t}],{isFinal:true})]})');g.goto(f'http://127.0.0.1:{PORT}/',wait_until='load');g.wait_for_function("document.documentElement.dataset.ready==='1'",timeout=90000);g.screenshot(path=str(OUT/'play-title.png'));g.click(f'[data-tale={STORY}]');g.click('#begin')
+        frames=lambda n:g.evaluate('n=>new Promise(r=>{const f=()=>--n?requestAnimationFrame(f):r();requestAnimationFrame(f)})',n)
         def shot(name):
-            g.evaluate('holdStill(true)')
-            try:g.screenshot(path=str(OUT/name))
-            finally:g.evaluate('holdStill(false)')
+            # Now and then the browser on the build machines does not hand a picture over in time; why is not known, so the wait is written down. The scene is let run, and the picture is asked for again. Every check on the game itself stays as strict.
+            for go in (1,2,3):
+                g.evaluate('holdStill(true)');t=time.time()
+                try:g.screenshot(path=str(OUT/name),timeout=20000);return
+                except PictureLate:
+                    if go==3:raise
+                    late=time.time();g.evaluate("(()=>{const x=document.querySelector('canvas').getContext('webgl2');x.readPixels(0,0,1,1,x.RGBA,x.UNSIGNED_BYTE,new Uint8Array(4))})()");print(f'{name}: no picture after {late-t:.0f} s; the scene itself was drawn {time.time()-late:.1f} s later',flush=True)
+                finally:g.evaluate('holdStill(false)')
+                frames(3)
         seen=[];peak=0;spoke=0;heard=0;textures=0
         for i,choice in enumerate(ROUTE):
             for _ in range(1200):

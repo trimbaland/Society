@@ -1,4 +1,4 @@
-# Development checkpoint 0.25.0 — standing, folds, shadows and builds (30 December 2026)
+# Development checkpoint 0.27.0 — standing, folds, shadows and builds (30 December 2026)
 
 Ollie: "Keep trying to improve the characters". Looked at full length, people stood square like shop dummies, seemed pasted on the floor, wore tubes and shared one build.
 
@@ -8,6 +8,14 @@ Ollie: "Keep trying to improve the characters". Looked at full length, people st
 - Women (`tools/women`): `slim` lightens arms, calves, shoulders and hips of the base mesh. Skirt folds are cut in the mesh, deeper, with narrow valleys. Over the hips the bodice moves as the sash does, so neither shows through the other.
 - Seated skirts (`seat` in `src/women3d.js`): a second set of skin weights lays the skirt along the thighs and drops it from the knees; before, the legs came through it.
 - Cost in a software browser, before and after: dinner 346,243 to 348,776 triangles with the same 87 draws; arrival 336,617 to 339,039. That is close to the 350,000 limit, so a further guest at that table needs something else made lighter. NOT RUN on a phone or Quest.
+
+# Development checkpoint 0.26.0 — The Valuation has the ElevenLabs cast (31 December 2026)
+
+Ollie called the Kokoro voices "ok but not great", then chose ElevenLabs for this story and Emma for Nell from three samples.
+
+- `assets/audio/Valuation-Voices-3.mp3` and `story/valuation-voices.js` hold all 213 lines, made with ElevenLabs v4 by `tools/build_voices_eleven.py story valuation`. The household has the voices of `src/cast.js`.
+- **Licence:** as for 0.24.0 below, no commercial use, and `elevenlabs.io` stays in the title.
+- Every clip was transcribed and compared with its line. The acting has not been judged by ear beyond a short sample, and nothing here has run on a Quest.
 
 # Development checkpoint 0.24.0 — every line of The Invitation is spoken (31 December 2026)
 

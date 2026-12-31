@@ -51,7 +51,7 @@ test('everyone who speaks is on stage, and can be seen from the headset',()=>{
 });
 test('every line has its own clip, spoken from the words now in the script',()=>{
   const tape=readFileSync(new URL('../assets/audio/'+VALUATION_VOICES.file,import.meta.url)),all=lines();assert.equal(tape.length,VALUATION_VOICES.bytes);assert.equal(Object.keys(VALUATION_VOICES.lines).length,all.length);let end=0;
-  for(const [key,who,text] of all){const [at,size,mark]=VALUATION_VOICES.lines[key]??[];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices.py: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
+  for(const [key,who,text] of all){const [at,size,mark]=VALUATION_VOICES.lines[key]??[];assert.equal(mark,createHash('sha256').update(who+'|'+text).digest('hex').slice(0,8),'run tools/build_voices_eleven.py story valuation: '+key);assert.equal(at,end,key);end+=size;assert.ok(size>1500,key);assert.ok(tape[at]===0xff&&(tape[at+1]&0xe0)===0xe0,'not the start of a sound frame: '+key);}
   assert.equal(end,tape.length);for(const who of [...Object.keys(PEOPLE)])assert.ok(STAND_INS[who],who);
 });
 test('spoken choices can be told apart',()=>{for(const [id,n] of Object.entries(NODES))for(const c of n.choices)assert.equal(matchLine(c.text,n.choices).id,c.id,id+'/'+c.id);});

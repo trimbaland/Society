@@ -2,8 +2,12 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
-## v0.25.0 — people who stand and dress like people
+## v0.27.0 — people who stand and dress like people
 Everyone rests their weight on one leg and changes it now and then, casts a real shadow at the feet, and shades their own arms and legs. Each man has his own build, the women lighter shoulders and arms, the skirts real folds, and a seated skirt lies over the knees.
+
+## v0.26.0 — The Valuation has the ElevenLabs cast
+
+All 213 lines of The Valuation are spoken again by ElevenLabs, with the household's voices from The Invitation and a new one for Nell. The same terms apply as for v0.24.0 below: the game must stay free with this audio.
 
 ## v0.24.0 — every line of The Invitation is spoken
 
@@ -51,7 +55,7 @@ After the first play on a real Quest. Choosing on the card forgives a trembling 
 ## v0.16.0 — a second story: The Valuation
 - The title screen now offers two stories, **The Invitation** and **The Valuation**, on a phone, a computer or in VR. Each keeps its own saved place, and neither needs the other.
 - In The Valuation you are Nell Farrow, sent by a London auctioneer to put a figure on the house. Five chapters, 27 scenes, 213 spoken lines and four endings, in the same rooms with the same household.
-- Every line is voiced by Kokoro, a free, open speech model run offline (`tools/build_voices.py`), so nothing is sent to a paid service. The Invitation keeps its cast recording.
+- Every line was first voiced by Kokoro, a free, open speech model run offline (`tools/build_voices.py`), so nothing is sent to a paid service. The Invitation keeps its cast recording.
 - Not yet tried on a real phone or Quest, and the voices have been checked by machine, not by ear.
 
 ## v0.15.0 — the whole game in the headset

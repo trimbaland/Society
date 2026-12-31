@@ -1,3 +1,11 @@
+# Development checkpoint 0.24.0 — every line of The Invitation is spoken (31 December 2026)
+
+After chapter 1, 171 of 189 lines had no recording and were silent on the Quest. Ollie chose ElevenLabs for them: "Record now, the game stays free".
+
+- `assets/audio/Invitation-Voices-3.mp3` and `story/invitation-voices.js` hold those 171 lines, made with ElevenLabs v4 by `tools/build_voices_eleven.py` in the seven voices of `src/cast.js`. `src/voices.js` uses them only where the first recording has no passage; that recording is untouched.
+- **Licence:** made without a paid plan, so no commercial use, and `elevenlabs.io` must stay in the game's title: the page titles, the manifest name and the title screen, in VR too. To sell the game, take a paid plan and record these lines again.
+- Every clip was transcribed and compared with its line; four were bought again. The acting has not been judged by ear beyond an eight-line sample, and nothing here has run on a Quest.
+
 # Development checkpoint 0.22.1 — voices arrive with the characters (30 December 2026)
 
 Ollie, on the Quest: a woman walked up and only spoke about 20 seconds later, then the voices came, and later lines had trouble too. What the Quest itself did is unknown, but one stuck request gives the same result here: it was given up after 20 seconds, the lines behind it waited for it, and a line went on without its voice after 8. With every third request swallowed, 0.22.0 showed the first line silent at 14 s, the first voice at 21 s and the third line silent.
@@ -7,7 +15,7 @@ Ollie, on the Quest: a woman walked up and only spoke about 20 seconds later, th
 - `sw.js` brings in a new version two files at a time, not all at once.
 - In a headset, a line waits up to 6 s, once, for sleeping sound to wake.
 - **How it ran** on the title screen shows, from this device only, late voices, sleeping sound and the share of late pictures in VR.
-- `tools/late_qa.py` plays the opening of each story with every third request swallowed. NOT RUN on a Quest. Many later lines of The Invitation have no recording and stay silent.
+- `tools/late_qa.py` plays the opening of each story with every third request swallowed. NOT RUN on a Quest.
 
 # Development checkpoint 0.22.0 — speaking the lines on the Quest (30 December 2026)
 

@@ -2,6 +2,10 @@
 
 An original, single-player social intrigue game prototype set in an English manor in 1924. The intended final device is Meta Quest 3S, hands only.
 
+## v0.24.0 — every line of The Invitation is spoken
+
+The 171 lines that had only captions now have a recording, by the same ElevenLabs cast as chapter 1. That audio was made on a pay-as-you-go account with no commercial licence, so the game must stay free with it, and its title credits elevenlabs.io.
+
 ## v0.22.1 — voices arrive with the characters
 
 Each voice is fetched before it is needed, for every choice on offer, and a scene waits for its first voice before it appears. A download that gets stuck no longer holds up the lines after it. **How it ran** on the title screen lists any voice that came late. Not yet tried on a real Quest.

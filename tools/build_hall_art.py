@@ -235,7 +235,7 @@ def sheets():
     c=cut(24,394,772,1187);save('hallSpandrel',fit(np.concatenate([c[:,::-1],c],1),640,286),88);save('hallCrest',fit(cut(808,1210,84,658),640,448),88)
     o=src('oak');o=o*np.array([.80,.80,.88],np.float32);t=o[37:150,1223:1312];save('hallOak',fit(t,176,224),90);save('hallDoor',fit(o[276:1016,120:434],320,752),88);save('hallSpray',fit(o[196:304,55:180],256,220),88)
     g=o[236:880,602:932];g=g/(cv2.GaussianBlur(g,(0,0),60)/g.mean((0,1)));save('hallGrain',fit(seam(g,b=60),288,584),86)
-    save('hallLeather',fit(seam(src('leather')[300:300+627+24,40:40+627+24],b=24),640,640),88);save('hallCarpet',fit(src('carpet')[4:1532,4:1020],832,1248),84)
+    save('hallLeather',fit(seam(src('leather')[300:300+627+24,40:40+627+24],b=24),640,640),88);c=src('carpet')[4:1532,4:1020];c=c+(c.mean(2,keepdims=True)-c)*.24+6;save('hallCarpet',fit(c,832,1248),84) # sixty years of feet and sun
     for n in ('hallPanel','hallOak','hallGrain','hallLeather','hallCarpet','hallDoor','hallSquare'):print(n,'#%02x%02x%02x'%tuple(int(v) for v in np.asarray(Image.open(io.BytesIO(out[n])).convert('RGB')).mean((0,1))))
 carvings();shields();sheets()
 (R/'assets/estate/hall.js').write_text("// The great hall's carving, leather, oak and carpet; original, made by tools/build_hall_art.py.\nexport const HALL="+json.dumps({k:'data:image/webp;base64,'+base64.b64encode(v).decode() for k,v in out.items()},separators=(',',':'))+';\n')

@@ -23,7 +23,7 @@ const T=globalThis.THREE,$=id=>document.getElementById(id),reduced=matchMedia('(
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const ambience=createAmbience(),voices=createVoices({onTrouble:()=>note('A voice could not be loaded. The captions carry on.')}),wait=ms=>new Promise(r=>setTimeout(r,ms));
 let vr=null;const inVR=()=>Boolean(vr?.active);
-let brought=[];const FACES={hall_day:1.55,hall_night:1.75,dining_night:.68,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
+let brought=[];const FACES={hall_day:.90,hall_night:.88,dining_night:.50,library_day:.66,library_night:.62,study_day:.50,drawing_day:.78,drawing_night:.80,terrace_day:1.08}; // how much of the solved light a face takes, where the room's own level flatters it less
 let tale='story',state=createState(),picture,drawn={},art,renderer,camera,current=null,shot=null,actors=new Map(),sets=new Map(),present=[],token=0,phase='loading',line=null,sheet=null,steps=0;
 const view={eye:new T.Vector3(),look:new T.Vector3(),fromEye:new T.Vector3(),fromLook:new T.Vector3(),toEye:new T.Vector3(),toLook:new T.Vector3(),t0:0,dur:1},look={yaw:0,pitch:0,ty:0,tp:0};
 const pack=()=>packOf(state),letters=new Map(),letterFor=p=>{if(!letters.has(p.id)){const m=letterMap(p.letter.quote);if(p.letter.heading)retitle(m,p.letter.heading);letters.set(p.id,m);}return letters.get(p.id);};

@@ -1,8 +1,9 @@
-// Ashbourne Manor: the saloon, library, dining room, study, drawing room and garden front, to metric scale.
+// Ashbourne Manor: the library, dining room, study, drawing room and garden front, to metric scale.
 // Materials and joinery come from kit3d.js; all static light is solved offline (tools/bake_scenes.py).
 import {texture,envelopeMap} from './decor.js';
 import {Kit,lin,wrap,setKey,assemble,captureSet} from './kit3d.js';
 import {terrace} from './grounds3d.js';
+import {hall} from './hall3d.js';
 import {kitchen,billiard,bedroom,conservatory,walled,lake,clubchair} from './places3d.js';
 export {setKey,captureSet};
 const T=globalThis.THREE,PI=Math.PI;
@@ -10,56 +11,6 @@ export const rect=(x0,z0,x1,z1,t=.036)=>({at:[x0,z0,x1,z1],floor:[Math.round((x1
 export function common(k,night){
   k.photo('bluew','bluew',{avg:'#a9b6c9',rough:.14,f0:.06});k.glow('bulb','#ffcf7a',5);k.mats.set('emberBed',{map:wrap(k.img.embers),color:[7,2.6,1.2],glow:true});
   k.mats.set('dial',{map:texture((g,w,h)=>{g.fillStyle='#f3ead2';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.fillStyle='#1c1712';g.font='600 '+w*.115+'px Georgia';g.textAlign='center';g.textBaseline='middle';['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((t,i)=>{g.save();g.rotate(i*PI/6);g.fillText(t,0,-w*.385);g.restore();});g.lineCap='round';g.strokeStyle='#15110d';for(const [a,l,q] of night?[[PI*2*(10.7/12),.20,.030],[PI*2*.70,.31,.020]]:[[PI*2*(10.25/12),.20,.030],[PI*2*.25,.31,.020]]){g.lineWidth=w*q;g.beginPath();g.moveTo(0,0);g.lineTo(Math.sin(a)*w*l,-Math.cos(a)*w*l);g.stroke();}},256,256),color:[1,1,1],bounce:[.7,.65,.5],rough:.25,f0:.05});k.mats.get('dial').map.encoding=T.LinearEncoding;
-}
-// The saloon: a double-height Gothic hall with pointed arcades, a gallery and gilded leather walls.
-function hall(k,night){
-  common(k,night);const W=11.4,D=12.6,H=9.6,G=4.55;
-  k.silk('leatherGilt','damaskGold','#3a1712','#b98645',{rough:.44,f0:.16,metal:.35,relief:3.6,sheen:[.05,.03,.012]});k.silk('drape','damaskGold','#4a0f12','#a8553a',{relief:1.6});k.dyed('roof','mahog','#1a100a','#54381f',{avg:'#352214',rough:.7,relief:1.2});
-  const bays=(L,n)=>Array.from({length:n},(_,i)=>-L/2+L*(i+.5)/n),nx=3,nz=3,bw=W/nx,bd=D/nz,back=1.15;
-  k.floor(-W/2-back,W/2+back,-D/2-back,D/2+back,'parquet',1.6);
-  const tubeAlong=(pts,r,key)=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)),false,'catmullrom',.1),pts.length,r,5),key);
-  function side(face,at,c,w,y0,spring,top,recess,key){
-    const X=face==='north'||face==='south',f={north:1,south:-1,west:1,east:-1}[face],open=w-.86,R=open*.78,arch=x=>spring+Math.sqrt(Math.max(0,R*R-(Math.abs(x)+R-open/2)**2)),pt=(a,y,o)=>X?[c+a,y,at+f*o]:[at+f*o,y,c+a];
-    // Spandrel: a fine grid between the pointed curve and the string course above.
-    const N=20,M=5,p=[],n=[],uv=[],ix=[],nn=X?[0,0,f]:[f,0,0];for(let i=0;i<=N;i++){const a=-open/2+open*i/N,lo=arch(a);for(let j=0;j<=M;j++){const y=lo+(top-lo)*j/M;p.push(...pt(a,y,0));n.push(...nn);uv.push((c+a)/1.9,y/1.9);if(i<N&&j<M){const q=i*(M+1)+j,u=q+M+1,flip=(face==='north'||face==='east');ix.push(...(flip?[q,u,q+1,q+1,u,u+1]:[q,q+1,u,q+1,u+1,u]));}}}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);k.add(g,'stone');
-    // Soffit and moulded orders.
-    const sp=[],sn=[],su=[],si=[];for(let i=0;i<=N;i++){const a=-open/2+open*i/N,y=arch(a),d=.01,s=(arch(a+d)-arch(a-d))/(2*d),l=Math.hypot(1,s);for(let j=0;j<2;j++){sp.push(...pt(a,y,-j*.55));const m=[s/l,-1/l];sn.push(...(X?[m[0],m[1],0]:[0,m[1],m[0]]));su.push(i/N*2,j*.3);}if(i<N){const q=i*2;si.push(q,q+1,q+2,q+1,q+3,q+2,q,q+2,q+1,q+1,q+2,q+3);}}
-    const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setAttribute('normal',new T.Float32BufferAttribute(sn,3));sg.setAttribute('uv',new T.Float32BufferAttribute(su,2));sg.setIndex(si);k.add(sg,'dressed');
-    const curve=(o,grow)=>{const q=[];for(let i=0;i<=N;i++){const a=(-open/2+open*i/N);q.push(pt(a*(1+grow/open*2),arch(a)+grow*(1-Math.abs(a)/open),o));}return q;};tubeAlong(curve(.03,.02),.045,'dressed');tubeAlong(curve(.05,.13),.030,'gold');tubeAlong(curve(-.16,-.03),.040,'dressed');tubeAlong(curve(.05,.24),.038,'dressed');
-    if(recess&&face==='east'&&y0===0&&Math.abs(c)>.1){const wall=at-f*recess,a=c-w/2<-D/2+.01?-D/2-recess:c-w/2,b=c+w/2>D/2-.01?D/2+recess:c+w/2;k.sheet(face,wall,a,c-1.25,y0,top,key,1.15,.30);k.sheet(face,wall,c+1.25,b,y0,top,key,1.15,.30);k.sheet(face,wall,c-1.25,c+1.25,y0,1.12,key,1.15,.30);k.sheet(face,wall,c-1.25,c+1.25,3.9,top,key,1.15,.30);}else if(recess&&key==='leatherGilt'){const wall=at-f*recess,L=(X?W:D)/2,lo=c-w/2<-L+.01?-L-recess:c-w/2,hi=c+w/2>L-.01?L+recess:c+w/2;k.skin(face,wall,lo,hi,0,top-.02,'hallWall',w*1.5,c);}else if(recess){const wall=at-f*recess;const L=(X?W:D)/2;k.sheet(face,wall,c-w/2<-L+.01?-L-recess:c-w/2,c+w/2>L-.01?L+recess:c+w/2,y0,y0>0?H:top,key,key==='leatherGilt'?1.15:1.9,.30);}
-  }
-  function pier(x,z,y0,spring,top){k.box(x,(y0+top)/2,z,.62,top-y0,.62,'stone',0,1.9);for(const [a,b] of [[.33,0],[-.33,0],[0,.33],[0,-.33],[.26,.26],[-.26,.26],[.26,-.26],[-.26,-.26]]){const r=a&&b?.055:.085,h=spring-y0-.5;k.add(k.unit.rod,'dressed',x+a,y0+.34+h/2,z+b,r,h+(a&&b?.7:0),r);if(a&&b)continue;k.lathe(x+a,y0,z+b,[[r*1.9,0],[r*1.9,.16],[r*1.3,.20],[r*1.6,.27],[r,.34]],'dressed',9);k.lathe(x+a,spring-.18,z+b,[[r,0],[r*1.3,.04],[r*1.1,.07],[r*1.9,.20],[r*2.0,.26]],'gold',12);}k.box(x,spring+.10,z,.92,.10,.92,'dressed');k.box(x,y0+.08,z,.98,.16,.98,'dressed');}
-  for(const c of bays(W,nx)){side('north',-D/2,c,bw,0,2.55,G,back,'leatherGilt');side('south',D/2,c,bw,0,2.55,G,back,'leatherGilt');side('north',-D/2,c,bw,G+.35,G+1.75,H-1.2,back,'timber');side('south',D/2,c,bw,G+.35,G+1.75,H-1.2,back,'timber');}
-  for(const c of bays(D,nz)){side('west',-W/2,c,bd,0,2.55,G,back,'leatherGilt');side('east',W/2,c,bd,0,2.55,G,back,'leatherGilt');side('west',-W/2,c,bd,G+.35,G+1.75,H-1.2,back,'timber');side('east',W/2,c,bd,G+.35,G+1.75,H-1.2,back,'timber');}
-  for(let i=0;i<=nx;i++)for(const z of [-D/2,D/2]){pier(-W/2+i*bw,z,0,2.55,G);pier(-W/2+i*bw,z,G+.35,G+1.75,H-1.2);}for(let i=1;i<nz;i++)for(const x of [-W/2,W/2]){pier(x,-D/2+i*bd,0,2.55,G);pier(x,-D/2+i*bd,G+.35,G+1.75,H-1.2);}
-  // Low oak dado behind the arcade, pictures on the leather, gallery floor and pierced parapet.
-  for(const [f,at,L] of [['north',-D/2-back,W+2*back],['south',D/2+back,W+2*back],['west',-W/2-back,D+2*back],['east',W/2+back,D+2*back]]){const F=k.on(f,at,0);if(f==='east')F.dado(-L/2,L/2,1.02,'oakDark','gold','oak',1.0);else{F.box(0,.985,.035,L,.05,.07,'oakDark',1);F.box(0,.06,.03,L,.12,.06,'oakDark',1);}}
-  for(const s of [-1,1]){k.box(0,G+.17,s*(D/2),W+.9,.36,.75,'dressed');k.on(s<0?'north':'south',s*(D/2-.385)).strip(-W/2,W/2,G+.01,.0,G+.33,.02,'cornice',.62);k.box(s*(W/2),G+.17,0,.75,.36,D+.9,'dressed');k.on(s<0?'west':'east',s*(W/2-.385)).strip(-D/2,D/2,G+.01,.0,G+.33,.02,'cornice',.62);k.sheet('ceiling',G,-W/2-back,W/2+back,s*D/2-back/2-.3,s*D/2+back/2+.3,'roof',1.2,.5);k.sheet('ceiling',G,s*W/2-back/2-.3,s*W/2+back/2+.3,-D/2,D/2,'roof',1.2,.5);}
-  const parapet=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.round(L/.30),X=Math.abs(x1-x0)>.1;k.box((x0+x1)/2,G+1.30,(z0+z1)/2,X?L:.20,.10,X?.20:L,'dressed');for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;k.add(k.unit.rod,'dressed',x,G+.80,z,.028,.92,.028);k.add(k.unit.ringLow,'dressed',X?x+L/n/2:x,G+1.08,X?z:z+L/n/2,.115,.115,.115,0,X?0:PI/2);}};
-  for(const c of bays(W,nx))for(const s of [-1,1])parapet(c-bw/2+.45,s*(D/2-.12),c+bw/2-.45,s*(D/2-.12));for(const c of bays(D,nz))for(const s of [-1,1])parapet(s*(W/2-.12),c-bd/2+.45,s*(W/2-.12),c+bd/2-.45);
-  // Hammerbeam roof around a glazed lantern.
-  const top=H-1.2;for(const s of [-1,1]){k.box(0,top+.12,s*D/2,W+.9,.26,.7,'dressed');k.box(s*W/2,top+.12,0,.7,.26,D+.9,'dressed');}const lw=4.4,ld=5.8;for(const [x0,x1,z0,z1] of [[-W/2,W/2,-D/2,-ld/2],[-W/2,W/2,ld/2,D/2],[-W/2,-lw/2,-ld/2,ld/2],[lw/2,W/2,-ld/2,ld/2]])k.sheet('ceiling',H-.15,x0,x1,z0,z1,'roof',1.35,.40);
-  for(let i=0;i<=nx;i++)for(const s of [-1,1]){const x=-W/2+i*bw;if(i===0||i===nx)continue;k.box(x,top+.42,s*(D/2-1.0),.24,.26,2.2,'timber');tubeAlong([[x,top-1.05,s*(D/2-.36)],[x,top-.42,s*(D/2-.62)],[x,top+.02,s*(D/2-1.10)],[x,top+.30,s*(D/2-1.85)]],.085,'timber');k.lathe(x,top-.02,s*(D/2-2.1),[[.01,0],[.09,.10],[.05,.18],[.10,.30]],'gold',10);}
-  for(let i=1;i<nz;i++)for(const s of [-1,1]){const z=-D/2+i*bd;k.box(s*(W/2-1.0),top+.42,z,2.2,.26,.24,'timber');tubeAlong([[s*(W/2-.36),top-1.05,z],[s*(W/2-.62),top-.42,z],[s*(W/2-1.10),top+.02,z],[s*(W/2-1.85),top+.30,z]],.085,'timber');k.lathe(s*(W/2-2.1),top-.02,z,[[.01,0],[.09,.10],[.05,.18],[.10,.30]],'gold',10);}
-  for(const s of [-1,1]){k.box(0,H+.30,s*ld/2,lw+.3,1.0,.18,'timber');k.box(s*lw/2,H+.30,0,.18,1.0,ld+.3,'timber');k.box(0,H-.18,s*(ld/2+.06),lw+.5,.14,.22,'gold');k.box(s*(lw/2+.06),H-.18,0,.22,.14,ld+.5,'gold');}k.glow('lantern',night?'#0a1018':'#dfe9f2',night?.25:3.2);k.sheet('ceiling',H+.78,-lw/2,lw/2,-ld/2,ld/2,'lantern',1,2);for(let i=1;i<5;i++)k.box(-lw/2+i*lw/5,H+.70,0,.05,.09,ld,'timber');for(let i=1;i<6;i++)k.box(0,H+.70,-ld/2+i*ld/6,lw,.09,.05,'timber');k.windows.push({p:[0,H+.70,0],u:[lw/2,0,0],v:[0,0,ld/2],n:[0,-1,0]});
-  // Tall traceried windows in the two outer eastern bays, open to the evening sun.
-  for(const c of [bays(D,nz)[0],bays(D,nz)[2]]){const F=k.on('east',W/2+back,c);k.glow('glassDay','#ffe9c4',night?0:2.6);k.glow('nightGlass','#0b1422',.5);F.quad(-1.25,1.25,1.12,3.9,.012,night?'nightGlass':'glassDay',[0,0,1,1],1);for(const a of [-1.25,-.42,.42,1.25])F.box(a,2.5,.06,.10,2.8,.10,'dressed');for(const y of [1.12,2.0,2.95])F.box(0,y,.06,2.6,.08,.09,'dressed');for(const a of [-.83,0,.83]){k.add(k.unit.ring,'dressed',...F.p(a,3.35,.07),.33,.33,.33,0,PI/2);for(let i=-2;i<=2;i++)F.box(a+i*.14,2.5,.03,.010,2.7,.012,'iron');}for(let y=1.4;y<3.8;y+=.30)F.box(0,y,.03,2.5,.010,.012,'iron');k.windows.push({p:[W/2+back-.14,2.5,c],u:[0,0,1.2],v:[0,1.35,0],n:[-1,0,0]});}
-  // Boarded and beamed ceilings over the aisles and the gallery walk.
-  for(const y of [G-.02,H-.02])for(const s of [-1,1]){const z0=s*(D/2-.5),z1=s*(D/2+back),x0=s*(W/2-.5),x1=s*(W/2+back);k.sheet('ceiling',y,-W/2-back,W/2+back,Math.min(z0,z1),Math.max(z0,z1),'roof',1.1,.4);k.sheet('ceiling',y,Math.min(x0,x1),Math.max(x0,x1),-D/2,D/2,'roof',1.1,.4);for(let x=-W/2;x<=W/2;x+=1.4)k.box(x,y-.07,(z0+z1)/2,.16,.14,Math.abs(z1-z0),'timber');for(let z=-D/2+.6;z<=D/2;z+=1.4)k.box((x0+x1)/2,y-.07,z,Math.abs(x1-x0),.14,.16,'timber');}
-  // The great chimneypiece.
-  {const F=k.on('west',-W/2-.62);F.chimney(0,2.9,2.45,{depth:.46,lit:1.5});F.box(0,3.02,.16,2.5,1.02,.34,'stone',1.9);F.picture('pastoral',0,3.26,1.75,1.30,{fw:.16,cy:.45});F.quad(-.45,.45,3.95,4.45,.42,'cartouche');k.clock(...F.p(0,2.51,.40),PI/2,1.15);for(const s of [-1,1]){k.put('delft',...F.p(s*.62,2.51,.36),s,1.05);k.put('candle3',...F.p(s*1.12,2.51,.38),PI/2,1.0);}
-    k.put('wickerbasket',...F.p(-2.0,0,.95),.4,2.3);for(const [a,b,h] of [[-.08,.0,.30],[.07,.05,.33],[.0,-.08,.36],[.10,-.07,.28]])k.add(k.unit.cyl,'charlog',...F.p(-2.0+a,h,.95+b),.055,.46,.055,.2,0,a*2);}
-  // Portraits hung on the leather, each with its own sitter.
-  {const N=k.on('north',-D/2-back),S=k.on('south',D/2+back),Wl=k.on('west',-W/2-back),E=k.on('east',W/2+back);N.picture('pEarl',bays(W,nx)[0],2.25,1.02,1.36,{fw:.12});N.picture('pLady',bays(W,nx)[2],2.25,1.02,1.36,{fw:.12});E.picture('pLand',0,2.45,2.0,1.45);Wl.picture('portrait',-bays(D,nz)[0],2.25,1.10,1.42,{fw:.12});Wl.picture('pVic',-bays(D,nz)[2],2.25,1.10,1.42,{fw:.12});
-    N.door(-.55,'oakDark',1.0,2.62);N.door(.55,'oakDark',1.0,2.62);N.strip(-1.35,1.35,3.0,.10,3.32,.26,'gilding',.6);N.quad(-.55,.55,3.32,3.98,.20,'cartouche');for(const s of [-1.45,1.45])k.sconce(N,s,2.05,night?.34:0);for(const s of [-1,1])k.sconce(S,s*bays(W,nx)[2],2.2,night?.34:0);}
-  // Red damask seat furniture, centre table with flowers, palms, a great carpet.
-  k.rug(0,.3,6.4,8.6,'rugRed');const red='#7d1a1c';k.put('canape',-3.75,0,-3.3,.95,[1.15,1.25,1.15],{dye:red});k.put('canape',3.9,0,-2.7,-PI/2-.1,[1.15,1.25,1.15],{dye:red});k.put('fauteuil',-3.9,0,2.9,1.9,1.12,{dye:red});k.put('fauteuil',3.9,0,1.2,-1.75,1.12,{dye:red});k.put('fauteuil',-2.5,0,-4.6,.25,1.12,{dye:red});for(const [x,z,r] of [[-3.95,-3.05,.7],[-3.50,-3.62,1.2],[3.95,-2.35,-1.6]])k.put('cushion1',x,.62,z,r,.72,{tint:'#c9a76a'});
-  k.lathe(0,0,-3.55,[[.36,0],[.37,.05],[.12,.13],[.08,.42],[.16,.56],[.10,.71]],'mahogany',22);k.cyl(0,.745,-3.55,.66,.04,'emper');k.add(k.unit.ring,'gilt',0,.735,-3.55,.655,.655,.35,PI/2);k.flowers(0,.765,-3.55,'hydW',1.25);k.bookPile(-.42,.765,-3.35,3,.4);k.photoFrame(.40,.765,-3.32,1,.3,1.15);k.photoFrame(.18,.765,-3.12,2,-.1);k.put('burlbowl',.44,.765,-3.78,0,.8);
-  for(const [x,z] of [[-4.6,-5.0],[4.6,-5.0],[4.7,4.6],[-4.7,5.0]])k.palm(x,0,z,1.35);for(const [x,z] of [[-2.0,-5.35],[2.0,-5.35],[-4.55,2.35],[-4.55,-2.35]])k.torchere(x,z,night?.50:0);
-  for(const s of [-1,1]){k.put('commode',W/2+back-.62,0,s*1.55,-PI/2,1.12);if(s>0){k.put('horse',W/2+back-.62,.985,1.55,-PI/2,1.5);k.photoFrame(W/2+back-.55,.985,1.95,0,-PI/2,1.1);}else{k.put('bust',W/2+back-.62,.985,-1.55,-PI/2,.9);}}
-  k.chandelier(0,5.0,.2,1.30,14,night?6.2:0,3.6);if(!night){k.box(1.75,.24,4.1,.70,.46,.32,'leather',.35);for(const s of [-.22,.22])k.box(1.75+s*Math.cos(.35),.24,4.1-s*Math.sin(.35),.05,.475,.335,'dark',.35);k.box(1.75,.24,4.1,.715,.03,.335,'brass',.35);k.box(1.35,.17,4.45,.48,.34,.24,'greenLeather',-.2);k.box(1.35,.17,4.45,.49,.025,.25,'brass',-.2);}
-  return {W,D,H,rect:rect(-W/2-back,-D/2-back,W/2+back,D/2+back,.040),eye:[0,1.9,.4]};
 }
 // Two libraries thrown into one: gilded mahogany bookcases and a screen of tall gilt-capped columns.
 function library(k,night){
@@ -146,21 +97,22 @@ function drawing(k,night){
   k.chandelier(-.1,3.2,.1,.88,12,night?2.0:0,1.75,true);return {W,D,H,rect:rect(-W/2,-D/2,W/2,D/2),eye:[1.9,2.0,2.7]};
 }
 // sun: direction to it. window: sky light entering. fill: flat bounce. gain: exposure of the room.
+// even: how far shade is opened and glare held back, as an eye does it (shine.js).
 export const SETS={
-  hall_day:{build:hall,night:false,sun:[1.45,.80,.30],sunPower:6.5,window:1.5,fill:.9,gain:1.3,shaft:.06,shaftLength:9},
-  hall_night:{build:hall,night:true,sun:null,window:.05,fill:.7,gain:1.6},
-  library_day:{build:library,night:false,sun:[1.5,.78,.20],sunPower:6.5,window:1.5,fill:1.0,gain:1.55,shaft:.045},
-  library_night:{build:library,night:true,sun:null,window:.05,fill:.7,gain:1.6},
-  dining_night:{build:dining,night:true,sun:null,window:.05,fill:.7,gain:1.25},
-  study_day:{build:study,night:false,sun:[1.5,.74,-.25],sunPower:6,window:1.6,fill:1.0,gain:1.55,shaft:.045},
-  drawing_day:{build:drawing,night:false,sun:[1.5,.80,.32],sunPower:6,window:1.0,fill:.8,gain:1.05,shaft:.028},
-  drawing_night:{build:drawing,night:true,sun:null,window:.05,fill:.7,gain:1.25},
+  hall_day:{build:hall,night:false,sun:[1.25,1.02,.42],sunPower:6.5,window:1.9,fill:.9,gain:1.4,even:0.2,shaft:.03,shaftLength:9},
+  hall_night:{build:hall,night:true,sun:null,window:.05,fill:.7,gain:1.6,even:0.28},
+  library_day:{build:library,night:false,sun:[1.5,.78,.20],sunPower:6.5,window:1.5,fill:1.0,gain:1.95,even:0.34,shaft:.045},
+  library_night:{build:library,night:true,sun:null,window:.05,fill:.7,gain:2.05,even:0.34},
+  dining_night:{build:dining,night:true,sun:null,window:.05,fill:.7,gain:1.55,even:0.3},
+  study_day:{build:study,night:false,sun:[1.5,.74,-.25],sunPower:6,window:1.6,fill:1.0,gain:2.0,even:0.34,shaft:.045},
+  drawing_day:{build:drawing,night:false,sun:[1.5,.80,.32],sunPower:6,window:1.0,fill:.8,gain:1.22,even:0.26,shaft:.028},
+  drawing_night:{build:drawing,night:true,sun:null,window:.05,fill:.7,gain:1.35,even:0.26},
   terrace_day:{build:terrace,night:false,sun:[-1.0,.62,-.62],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0},
   // places3d.js
-  kitchen_day:{build:kitchen,night:false,sun:[1.5,1.0,-.45],sunPower:4.6,window:1.9,fill:1.0,gain:1.3,shaft:.045},
-  billiard_night:{build:billiard,night:true,sun:null,window:.05,fill:1.0,gain:2.0},
-  bedroom_day:{build:bedroom,night:false,sun:[1.5,.70,.35],sunPower:5.5,window:1.4,fill:.9,gain:1.2,shaft:.035},
-  bedroom_night:{build:bedroom,night:true,sun:null,window:.05,fill:.7,gain:1.45},
+  kitchen_day:{build:kitchen,night:false,sun:[1.5,1.0,-.45],sunPower:4.6,window:1.9,fill:1.0,gain:1.45,even:0.22,shaft:.045},
+  billiard_night:{build:billiard,night:true,sun:null,window:.05,fill:1.0,gain:2.5,even:0.34},
+  bedroom_day:{build:bedroom,night:false,sun:[1.5,.70,.35],sunPower:5.5,window:1.4,fill:.9,gain:1.4,even:0.22,shaft:.035},
+  bedroom_night:{build:bedroom,night:true,sun:null,window:.05,fill:.7,gain:1.7,even:0.28},
   conservatory_day:{build:conservatory,night:false,sun:[-.75,1.0,.95],sunPower:3.2,sky:[.42,.52,.66],window:0,fill:.8,gain:.80,lift:.85,sprite:1.0},
   walled_day:{build:walled,night:false,sun:[.95,.80,.55],sunPower:3.4,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0},
   lake_day:{build:lake,night:false,sun:[-1.0,.48,.35],sunPower:3.6,sky:[.42,.52,.66],window:0,fill:.8,gain:.62,lift:.78,sprite:1.0}

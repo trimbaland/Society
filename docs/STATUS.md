@@ -1,3 +1,14 @@
+# Development checkpoint 0.29.0 — the great hall after Highclere, and new light (31 December 2026)
+
+Ollie: "The great hall should resemble highclere closer reference attached. Can you improve lighting". References: a photograph of the real hall, and a picture of its four walls labelled as a layout.
+
+- `src/hall3d.js` is the hall, sizes in `HALL`. Fire on the west wall, window arcade east, two oak doors and the lady in grey north, stone arch to the front door south. 9.6 by 14.4 m, 13.4 m to the ridge. The photograph shows the house today, so its framed colour photographs are left out, and so is its tall clock: The Entertainment depends on there being none.
+- Ollie supplied four sheets (stone carving, oak, gilt leather, carpet), made with an image generator from our prompts: `assets/art-source/commission/hall-*.jpg`. `tools/build_hall_art.py` cuts them up in `sheets()` and draws the rest from formulas (string course, blind tracery, painted shields), into `assets/estate/hall.js`. The carved shields are blank and the invented coats are laid over them. Nothing is taken from the photographs.
+- The lady in grey now hangs in the middle of the north wall, so `val_sisters` and `val_morning` are restaged. Nothing else in the stories moved.
+- Light (`tools/bake_scenes.cpp`): light is followed for four bounces instead of one with a flat fill, and light off the room is shared between neighbouring points, which removes blotches. Sun and lamps are paler. `even` in `SETS` opens the shade and holds back glare at run time, for rooms and people alike. A full solve takes 30 to 40 minutes on four cores, the hall alone about four.
+- Cost: the hall draws about 160,000 triangles against 171,000 before, and 330,000 with three people in view.
+- Not done: there is no staircase in the hall, and the men and women in the gallery paintings are the ones already used below. NOT RUN on a phone or Quest.
+
 # Development checkpoint 0.28.0 — standing, folds, shadows and builds (30 December 2026)
 
 Ollie: "Keep trying to improve the characters". Looked at full length, people stood square like shop dummies, seemed pasted on the floor, wore tubes and shared one build.

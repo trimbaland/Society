@@ -13,17 +13,17 @@ const tube=(k,key,pts,r,seg=pts.length*2,round=6)=>k.add(new T.TubeGeometry(new 
 // A straight bar between two points.
 function bar(k,key,a,b,w,h=w){const A=new T.Vector3(...a),B=new T.Vector3(...b),L=A.distanceTo(B),g=new T.BoxGeometry(w,h,L,1,1,Math.max(1,Math.min(12,Math.ceil(L/.5)))),m=new T.Matrix4().lookAt(B,A,Math.abs(B.y-A.y)>L*.99?new T.Vector3(1,0,0):new T.Vector3(0,1,0));g.applyMatrix4(m);const c=A.add(B).multiplyScalar(.5);k.add(g,key,c.x,c.y,c.z);}
 // A club armchair of the 1900s: hide all over, buttoned back, scrolled arms, turned front feet on brass castors. Faces +z.
-export function clubchair(k,x,z,ry=0,hide='leather'){
+export function clubchair(k,x,z,ry=0,hide='leather',[nu,nv,dots]=[60,44,0]){ // fewer steps where several stand together
   const c=Math.cos(ry),n=Math.sin(ry),w=(a,y,b)=>[x+a*c+b*n,y,z-a*n+b*c],pw=(v,e)=>Math.sign(v)*Math.abs(v)**e,soft=(a,y,b,W,H,D,r)=>{const q=w(a,y,b);k.soft(...q,W,H,D,hide,ry,r);};
   soft(0,.255,.00,.60,.19,.70,.035);soft(0,.395,.045,.55,.15,.64,.060);
   // The back is one closed skin, leaning; pleats run between the buttons on its face.
   const Y0=.20,Y1=.94,lean=y=>-.27-.17*(y-Y0),pu=.150,pv=.165;
   loft(k,hide,(u,v)=>{const a=PI*u,f=PI*(v-.5),h=pw(Math.sin(a),.8),s=Math.sin(f),e=pw(Math.cos(f),.45),y=Y0+(Y1-.045*s*s-Y0)*h,X=.345*s*(1-.05*h),face=Math.cos(a);
     let o=.075*pw(face,.55)*e;if(face>0){const p=X/pu,q=(y-.60)/pv,m=Math.abs(Math.sin(PI*(p+q))*Math.sin(PI*(p-q)));const g=Math.min(1,face*3)*Math.min(1,e*1.6-.6>0?e*1.6-.6:0);o+=.030*Math.sqrt(m)*g;}
-    return w(X,y,lean(y)+o);},60,44,(u,v)=>[v*1.4,u*2.8],true);
-  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const X=(i+j)*pu/2,y=.60+(i-j)*pv/2;if(Math.abs(X)<.26&&y>.50&&y<.86)k.ball(...w(X,y,lean(y)+.078),.011,.011,.011,hide);}
+    return w(X,y,lean(y)+o);},nu,nv,(u,v)=>[v*1.4,u*2.8],true);
+  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const X=(i+j)*pu/2,y=.60+(i-j)*pv/2;if(Math.abs(X)<.26&&y>.50&&y<.86)dots?k.add(k.unit.ringLow,hide,...w(X,y,lean(y)+.076),.006,.006,.006):k.ball(...w(X,y,lean(y)+.078),.011,.011,.011,hide);}
   for(const s of [-1,1]){soft(s*.335,.36,.035,.115,.40,.72,.030);
-    loft(k,hide,(u,v)=>{const t=2*PI*u,q=PI*(v-.5),r=.078*pw(Math.cos(q),.28);return w(s*(.345+r*1.05*Math.cos(t)),.560+r*Math.sin(t),.025+.385*pw(Math.sin(q),.75));},20,24,(u,v)=>[u,v*1.6],s<0);
+    loft(k,hide,(u,v)=>{const t=2*PI*u,q=PI*(v-.5),r=.078*pw(Math.cos(q),.28);return w(s*(.345+r*1.05*Math.cos(t)),.560+r*Math.sin(t),.025+.385*pw(Math.sin(q),.75));},dots?14:20,dots?10:24,(u,v)=>[u,v*1.6],s<0);
     k.ball(...w(s*.345,.560,.408),.013,.013,.013,'brass');
     const a=w(s*.315,0,.335);k.lathe(...a,[[.012,0],[.022,.010],[.022,.030],[.016,.040]],'brass',14);k.lathe(a[0],.040,a[2],[[.018,0],[.024,.012],[.032,.055],[.024,.085],[.034,.100],[.034,.130]],'mahogany',14);
     bar(k,'mahogany',w(s*.30,.0,-.40),w(s*.29,.18,-.31),.042);}
